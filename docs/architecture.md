@@ -27,6 +27,7 @@ output does not establish that registry advisories were checked.
 | ------------------- | ----------------------- | ------------------------------------------------------- |
 | `apps/portfolio`    | `@portfolio/site`       | Personal portfolio, content, theme, and translations    |
 | `apps/storefront`   | `@portfolio/storefront` | Catalog demo, cart, API integration, and translations   |
+| `apps/sanitiser`    | `@portfolio/sanitiser`  | Next.js static export for the local sanitisation demo   |
 | `apps/storybook`    | `@portfolio/storybook`  | Shared component documentation and previews             |
 | `packages/ui`       | `@portfolio/ui`         | Reusable components, tokens, styles, tests, and stories |
 | `packages/tsconfig` | `@portfolio/tsconfig`   | Shared TypeScript configuration                         |
@@ -56,9 +57,11 @@ output does not establish that registry advisories were checked.
   - Preserve the document's `data-ui-theme` integration for shared UI and portaled
     components.
 
-All three apps import the shared UI styles and optional base stylesheet, and
-register shared component sources with Tailwind. The portfolio's `globals.css`
-only loads these styles and registers the component sources. Shared opt-in motion
+The portfolio, storefront, and Storybook apps import the shared UI styles and
+optional base stylesheet, and register shared component sources with Tailwind.
+The sanitiser is a standalone Next.js app and does not consume the shared UI
+package. The portfolio's `globals.css` only loads these styles and registers the
+component sources. Shared opt-in motion
 utilities provide its animations; the page owns scroll observation and layout,
 and the theme button scopes its token overrides through Tailwind classes. The
 portfolio uses shared `Header` and `Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
@@ -76,7 +79,9 @@ within the page container. Its theme provider sets `data-ui-theme` and retains t
 
 - Root scripts in [package.json](../package.json) select workspace tasks;
   [turbo.json](../turbo.json) defines dependencies, cached outputs, and environment
-  inputs. Keep build output under each app's `dist/` directory.
+  inputs. Vite and Storybook builds write to each app's `dist/`; the sanitiser's
+  Next.js static export writes to `apps/sanitiser/out/` and its build cache to
+  `apps/sanitiser/.next/`.
 - Declare environment variables that affect build output in Turbo's `env` inputs
   so they reach tasks in strict mode and participate in cache keys.
   `STORYBOOK_BASE_PATH` controls Storybook's asset base and is a build input.

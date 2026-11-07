@@ -42,10 +42,11 @@ jobs:
 
       - name: Stage Pages artifact
         run: |
-          mkdir -p dist/demo dist/storybook
+          mkdir -p dist/demo dist/storybook dist/sanitiser
           cp -R apps/portfolio/dist/. dist/
           cp -R apps/storefront/dist/. dist/demo/
           cp -R apps/storybook/dist/. dist/storybook/
+          cp -R apps/sanitiser/out/. dist/sanitiser/
           cp dist/index.html dist/404.html
 
       - name: Upload Pages artifact

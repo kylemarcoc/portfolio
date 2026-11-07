@@ -5,18 +5,20 @@ or deployment workflows. See [AGENTS.md](../AGENTS.md) for the repository entry
 point and other required guides. See [README.md](../README.md#deployment) for build
 outputs and the deployment artifact layout.
 
-- The apps are served under separate Vite/router bases: portfolio `/portfolio/`,
-  storefront `/portfolio/demo/`, and Storybook `/portfolio/storybook/`. Preserve
-  these bases and cross-app links. The apps are separate, so cross-app navigation
-  uses normal links, not router links.
-- GitHub Pages has one site-level 404 fallback, which serves the portfolio, so deep
-  links under `/portfolio/demo/` or `/portfolio/storybook/` will not reach their own
-  app. Do not add a nested route without a hosting solution for that path, and flag
-  it in your summary.
+- The portfolio, storefront, and Storybook are served under `/portfolio/`,
+  `/portfolio/demo/`, and `/portfolio/storybook/`. The sanitiser is a Next.js static
+  export at `/portfolio/sanitiser/`. Preserve these bases and cross-app links. The
+  apps are separate, so cross-app navigation uses normal links, not router links.
+- GitHub Pages has one site-level 404 fallback, which serves the portfolio. The
+  deployed app roots have static files, but unknown or unbuilt nested paths under
+  `/portfolio/demo/`, `/portfolio/storybook/`, or `/portfolio/sanitiser/` fall back
+  to the portfolio. Add nested routes only with matching static output and a
+  compatible hosting strategy.
 - For Pages build changes, inspect
   [the deployment workflow](../.github/workflows/deploy.yml): it stages the
-  portfolio at the artifact root, storefront under `demo/`, and Storybook under
-  `storybook/`, with `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build.
+  portfolio at the artifact root, storefront under `demo/`, Storybook under
+  `storybook/`, and the sanitiser under `sanitiser/`, with
+  `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build.
 
 ## Release workflow
 
@@ -54,19 +56,20 @@ Remove-Item Env:STORYBOOK_BASE_PATH
 ```
 
 Use `npm.cmd` if PowerShell blocks `npm.ps1`. Clear the variable after the build
-so later local Storybook builds use their default base. Outputs remain in each
-app's `dist/` directory; the workflow assembles the combined artifact and copies
-the portfolio's `index.html` to the site-level `404.html`.
+so later local Storybook builds use their default base. Vite and Storybook outputs
+remain in each app's `dist/` directory; the sanitiser export is in
+`apps/sanitiser/out/`. The workflow assembles the combined artifact and copies the
+portfolio's `index.html` to the site-level `404.html`.
 
 ## Release checks
 
 Check the built site at its deployed base and record any verification that could
 not be completed:
 
-- Open `/portfolio/`, `/portfolio/demo/`, and `/portfolio/storybook/` directly and reload
-  each. Check the browser console and network panel for missing scripts, styles,
-  images, or base-path errors. Open a component story as well as the Storybook
-  manager.
+- Open `/portfolio/`, `/portfolio/demo/`, `/portfolio/storybook/`, and
+  `/portfolio/sanitiser/` directly and reload each. Check the browser console and
+  network panel for missing scripts, styles, images, or base-path errors. Open a
+  component story as well as the Storybook manager.
 - Follow the storefront's home link. Open the résumé and verify portfolio images
   and contact links. Keep inactive portfolio sections hidden during these checks.
 - Switch English/Filipino in both apps. Verify the portfolio theme toggle and
@@ -78,14 +81,18 @@ not be completed:
   failed catalog request resolves to an empty catalog; failed add/clear requests
   still update the local cart. These are demo behaviors, not confirmation of a
   persistent server cart.
-- Open an unknown URL and verify the portfolio fallback. Direct nested storefront
-  or Storybook URLs are subject to the same site-level fallback described above.
+- In the sanitiser, complete both modes, use the built-in sample, edit and exclude
+  findings, rescan, approve, and download the sample PDF and JSON plan. Confirm an
+  uploaded PDF stays local and unchanged, and test the simulated request failures.
+- Open an unknown URL and verify the portfolio fallback. Unbuilt nested storefront,
+  Storybook, or sanitiser URLs are subject to the same site-level fallback above.
 
-The two Vite preview servers validate their own app builds, but production
-cross-app links stay on the same origin and do not switch preview ports. To check
-the combined artifact locally, use a static host that mounts the staged directory
-at `/` and supports the site's 404 behavior. A server that rewrites every unknown
-URL to its own index can hide Pages routing failures.
+The Vite preview servers validate their own app builds, while the sanitiser is
+validated from its static export. Production cross-app links stay on the same
+origin and do not switch preview ports. To check the combined artifact locally,
+use a static host that mounts the staged directory at `/` and supports the site's
+404 behavior. A server that rewrites every unknown URL to its own index can hide
+Pages routing failures.
 
 ## Failed releases and rollback
 

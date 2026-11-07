@@ -23,6 +23,19 @@ and other required guides.
   cannot be added; quantity updates remove a line when no stock remains. The cart resets on reload;
   it has no persistent cart, checkout, or payment flow.
 
+## Sanitiser prototype
+
+- Keep the sanitiser demo local to the current browser tab. Session creation,
+  upload, analysis, rescan, and approval are simulated; uploaded PDFs are never
+  sent to a server and their findings are fixtures rather than extracted data.
+- Preserve both anonymisation and redaction modes, PDF type and 20 MB checks,
+  sample-document flow, finding search and filters, editable drafts, selected and
+  excluded states, rescan retention, approval acknowledgement, and request-failure
+  controls.
+- Only the built-in fictional sample can generate an updated PDF. Uploaded PDFs
+  keep their original contents; the downloaded JSON plan must continue to label
+  findings as simulated. Refreshing clears the current session.
+
 ## Interaction and accessibility
 
 - Preserve loading, empty, error, disabled, and invalid states when changing UI.
