@@ -1,5 +1,5 @@
-import SanitiserPrototype from './sanitiser-prototype';
+import SanitiserWorkflowPage from '../features/workflow/SanitiserWorkflow';
 
 export default function Page() {
-  return <SanitiserPrototype />;
+  return <SanitiserWorkflowPage />;
 }

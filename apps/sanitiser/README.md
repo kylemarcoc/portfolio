@@ -5,11 +5,15 @@ Next.js, the App Router, and a static export. The installed version is recorded 
 the root [lockfile](../../package-lock.json). GitHub Pages serves the
 exported files; there is no server runtime or backend.
 
-The browser-only state machine lives in [app/prototype.js](app/prototype.js).
-[app/sanitiser-prototype.tsx](app/sanitiser-prototype.tsx) mounts it in a Client
-Component effect and releases its listeners, timers, and local PDF object URLs
-when the component is removed. [app/globals.css](app/globals.css) owns the styling;
-this app does not consume `@portfolio/ui` or Tailwind.
+The App Router page in `app/page.tsx` renders the client-side
+`features/workflow/SanitiserWorkflow.tsx` feature. Its sample data lives in
+`data/sampleFindings.ts`, and `features/workflow/samplePdf.ts` creates the
+fictional sample PDF locally. The workflow uses the shared `@portfolio/ui`
+components and stylesheet; `app/globals.css` owns sanitiser-specific layout and
+workflow styling. Tailwind scans the shared component sources, and the document
+root sets `data-ui-theme="light"` for shared UI tokens.
+Next.js App Router remains responsible for routing; the shared router adapter
+targets React Router and is not used by this app.
 
 The workflow still only simulates analysis and approval. It does not extract text
 or redact uploaded PDFs. Uploaded documents remain local, and the updated PDF
@@ -23,10 +27,10 @@ At the repository root, run `npm run dev:sanitiser` and open
 write the static site to this workspace's `out/` directory.
 
 Run `npm run typecheck --workspace=@portfolio/sanitiser` from the repository root
-to generate Next.js route types and check TypeScript. The JavaScript state machine
-is not type-checked: `allowJs` is enabled, but `checkJs` is not. This workspace has
-no test or preview script, and the root Vitest command does not test its workflow.
-Use the sanitiser steps in the [release checks](../../docs/deployment.md#release-checks)
-for manual validation, and follow the [validation guide](../../docs/validation.md)
-for repository checks. Preview the export under its configured
+to generate Next.js route types and check the TypeScript workflow. This workspace
+has no test or preview script, and the root Vitest command does not test its
+workflow. Use the sanitiser steps in the
+[release checks](../../docs/deployment.md#release-checks) for manual validation,
+and follow the [validation guide](../../docs/validation.md) for repository checks.
+Preview the export under its configured
 `/portfolio/sanitiser/` base; see [routing and deployment](../../docs/deployment.md).

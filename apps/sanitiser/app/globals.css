@@ -1,4 +1,8 @@
-@charset "UTF-8";
+@import 'tailwindcss';
+@import '@portfolio/ui/styles.css';
+@import '@portfolio/ui/base.css' layer(base);
+
+@source '../../../packages/ui/src/components';
 
 :root {
   color-scheme: light;
@@ -11,6 +15,20 @@
   --lime: #d8eea8;
   --amber: #fff0c7;
   --radius: 12px;
+  --ui-surface-canvas: var(--canvas);
+  --ui-surface-default: #fff;
+  --ui-surface-muted: #f1f3f3;
+  --ui-text-default: var(--ink);
+  --ui-text-muted: var(--muted);
+  --ui-border-default: var(--line);
+  --ui-action-background: var(--green);
+  --ui-action-hover: #183e33;
+  --ui-action-text: #fff;
+  --ui-focus-color: #638b51;
+  --ui-disabled-background: #e1e6e8;
+  --ui-disabled-text: #68747d;
+  --ui-status-success: #244f43;
+  --ui-status-error: #9d3131;
   font-family: 'Segoe UI', Arial, sans-serif;
   font-size: 14px;
   color: var(--ink);
@@ -24,6 +42,14 @@
 body {
   margin: 0;
   min-width: 320px;
+}
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+main {
+  flex: 1;
 }
 button,
 input,
@@ -118,12 +144,18 @@ p {
   z-index: 10;
   background: white;
 }
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .skip-link:focus {
   top: 12px;
 }
 .app-header {
   height: 80px;
   padding: 0 4%;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -269,6 +301,9 @@ main:focus {
   align-items: center;
   gap: 9px;
 }
+.eyebrow.centered {
+  justify-content: center;
+}
 .eyebrow::before {
   content: '';
   width: 18px;
@@ -312,6 +347,10 @@ main:focus {
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
+}
+.mode-choice {
+  display: block;
+  cursor: pointer;
 }
 .mode-card:has(input:checked) {
   border-color: var(--green);
@@ -404,23 +443,10 @@ main:focus {
   gap: 9px;
   padding: 12px 19px;
   border-radius: 7px;
-  border: 1px solid var(--line);
-  background: white;
   font-size: 12px;
   font-weight: 600;
   min-height: 42px;
   text-decoration: none;
-}
-.btn:hover:not(:disabled) {
-  background: #eff2ed;
-}
-.btn-primary {
-  background: var(--green);
-  color: white;
-  border-color: var(--green);
-}
-.btn-primary:hover:not(:disabled) {
-  background: #183e33;
 }
 .btn svg {
   width: 16px;
@@ -433,7 +459,6 @@ main:focus {
   background: transparent;
 }
 .btn-text:hover:not(:disabled) {
-  background: transparent;
   text-decoration: underline;
 }
 .full-width {
@@ -466,6 +491,7 @@ main:focus {
   justify-content: space-between;
   gap: 18px;
   min-height: 66px;
+  margin: 0;
   padding: 18px 4%;
   border-top: 1px solid var(--line);
   color: #7c858a;
@@ -1153,6 +1179,11 @@ main:focus {
   font-size: 10px;
   margin: 7px 0 0;
   line-height: 1.6;
+}
+.field-validation {
+  color: #9d3131;
+  font-size: 11px;
+  margin: 7px 0 0;
 }
 .location {
   border: 1px solid var(--line);

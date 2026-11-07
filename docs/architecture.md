@@ -38,9 +38,10 @@ output does not establish that registry advisories were checked.
   translations, state, and API code in their owning app.
 - In the Vite apps, follow the existing `src/app`, `src/routes`, and `src/features`
   organization. The sanitiser uses Next.js App Router under `apps/sanitiser/app`;
-  see its [workspace README](../apps/sanitiser/README.md) for the prototype mount
-  and state machine. Keep feature APIs and hooks together and tests beside their implementation.
-  Create additional folders or shared packages only when actual code needs them.
+  see its [workspace README](../apps/sanitiser/README.md) for its workflow
+  implementation. Keep feature APIs and hooks together and tests beside their
+  implementation. Create additional folders or shared packages only when actual
+  code needs them.
 - Redux Toolkit, Axios, and TanStack Query belong to the storefront. Preserve the
   separation between Redux cart state and Query-managed remote data.
 - Consume shared UI through public entry points: `@portfolio/ui`,
@@ -50,8 +51,8 @@ output does not establish that registry advisories were checked.
   components, tests, and stories live in `packages/ui/src/components`. Update
   relevant stories when adding component variants or changing public behavior.
   Storybook configuration lives in `apps/storybook/.storybook`.
-- Shared components use semantic `--ui-*` tokens. Keep portfolio-specific styling in
-  the portfolio app.
+- Shared components use semantic `--ui-*` tokens. Keep app-specific styling in its
+  owning app.
 - Styling integration (details in [packages/ui/README.md](../packages/ui/README.md)):
   - Consumers compile Tailwind once, import the UI stylesheet explicitly, and
     register component sources with `@source`.
@@ -59,14 +60,18 @@ output does not establish that registry advisories were checked.
   - Preserve the document's `data-ui-theme` integration for shared UI and portaled
     components.
 
-The portfolio, storefront, and Storybook apps import the shared UI styles and
-optional base stylesheet, and register shared component sources with Tailwind.
-The sanitiser is a standalone Next.js app and does not consume the shared UI
-package. The portfolio's `globals.css` only loads these styles and registers the
-component sources. Shared opt-in motion
-utilities provide its animations; the page owns scroll observation and layout,
-and the theme button scopes its token overrides through Tailwind classes. The
-portfolio uses shared `Header` and `Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
+The portfolio, storefront, Storybook, and sanitiser apps import the shared UI
+styles and optional base stylesheet, and register shared component sources with
+Tailwind. The sanitiser keeps its Next.js App Router route and owns its
+browser-only workflow in `apps/sanitiser/features/workflow`; its sample findings
+and PDF generator live in the app's `data/` and workflow feature respectively.
+It uses `@portfolio/ui` core components, while Next.js App Router owns navigation;
+the optional `@portfolio/ui/router` entry point is only for React Router consumers.
+The portfolio's `globals.css` only loads the shared styles and registers the
+component sources. Shared opt-in motion utilities provide its animations; the
+page owns scroll observation and layout, and the theme button scopes its token
+overrides through Tailwind classes. The portfolio uses shared `Header` and
+`Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
 owns the page wrapper and renders `AppHeader` before the route outlet and
 `AppFooter` after it; the router only configures routes and the deployment base.
 `AppHeader` shows the profile name, theme controls, and language selection.
