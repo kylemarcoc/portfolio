@@ -49,11 +49,12 @@ Keep app-specific features, APIs, state, tests, and translations inside their ow
 
 - Portfolio: a personal landing page at `/portfolio/` on the deployed GitHub Pages project site. Its root route renders the home screen and a catch-all 404 view. The light/dark theme toggle and English/Filipino language selector are handled by the portfolio app shell. The `AboutPage` component remains in the codebase for future routing, but the app shell does not register it.
 - Storefront: a standalone product catalog at `/portfolio/demo/` with product filters, pagination, and a cart drawer. It uses Redux for cart state, React Query for catalog fetches, and local fallback behavior when demo mutations fail. It registers its catalog at its own base URL and provides its own not-found screen.
+- Sanitiser: a browser-only PDF workflow prototype at `/portfolio/sanitiser/`, with simulated analysis and approval. See its [workspace README](./apps/sanitiser/README.md) for source locations and limitations.
 - Storybook: a component catalog for the shared UI package, used to review buttons, text, form fields, dialogs, toasts, and virtualized lists, grids, and tables in context.
 
 ## Install
 
-Use Node.js 22.22.2+ on the Node 22 release line, or a compatible newer LTS release. CI uses Node 22.
+Use Node.js 22.22.2+ on the Node 22 release line, or 24.15.0+ on Node 24, to satisfy the locked tooling's engine requirements. CI uses Node 22.
 
 The root `package.json` declares the npm version in `packageManager`. Use that version and the committed root lockfile for reproducible installs. In Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy blocks the corresponding `.ps1` launchers.
 
@@ -63,7 +64,7 @@ Run installation commands from the repository root:
 npm ci
 ```
 
-npm links local workspace packages automatically. Maintain only the root lockfile and use `npm install <dependency> --workspace=<workspace-name>` to add a dependency to its owning workspace.
+npm links local workspace packages automatically; the current workspaces need no `.npmrc` or GitHub Packages token for installation. Maintain only the root lockfile and use `npm install <dependency> --workspace=<workspace-name>` to add a dependency to its owning workspace.
 
 ## Development
 
@@ -84,29 +85,29 @@ npm run dev:storybook
 
 | App        | Workspace               | Development URL                              |
 | ---------- | ----------------------- | -------------------------------------------- |
-| Portfolio  | `@portfolio/site`       | `http://localhost:5173/`                     |
+| Portfolio  | `@portfolio/site`       | `http://localhost:5173/portfolio/`           |
 | Storefront | `@portfolio/storefront` | `http://localhost:5174/portfolio/demo/`      |
 | Sanitiser  | `@portfolio/sanitiser`  | `http://localhost:3000/portfolio/sanitiser/` |
 | Storybook  | `@portfolio/storybook`  | `http://localhost:6006/`                     |
 
-The root `dev` command starts all four workspaces through Turbo. Vite requires the configured ports to be available; Next.js uses port 3000 and Storybook requests port 6006. Development links open the other app's server, so the relevant app servers need to be running before following those links. Turbo keeps development and preview tasks running without caching them. Cross-app navigation uses normal links because these are separate applications.
+The root `dev` command starts all four workspaces through Turbo. Vite requires the configured ports to be available; Next.js uses port 3000 and Storybook requests port 6006. Use the URL printed by the server if Next.js or Storybook selects another port. Turbo keeps development and preview tasks running without caching them. Cross-app navigation uses normal links because these are separate applications; see the [routing limitations](./docs/deployment.md#current-routing-limitations) before checking cross-app navigation.
 
 ## Checks and builds
 
-| Command                      | Purpose                                                   |
-| ---------------------------- | --------------------------------------------------------- |
-| `npm run lint`               | Run Oxlint across the repository                          |
-| `npm run typecheck`          | Type-check all apps, stories, and shared UI through Turbo |
-| `npm run test`               | Run app and shared UI Vitest suites through Turbo         |
-| `npm run build`              | Build all apps and Storybook through Turbo                |
-| `npm run build:portfolio`    | Build the portfolio and its workspace dependencies        |
-| `npm run build:storefront`   | Build the storefront and its workspace dependencies       |
-| `npm run build:sanitiser`    | Build the static Next.js sanitiser export                 |
-| `npm run build:storybook`    | Build Storybook and its workspace dependencies            |
-| `npm run preview`            | Preview the portfolio build at `http://localhost:4173/`   |
-| `npm run preview:storefront` | Preview the storefront build on port 4174                 |
-| `npm run format`             | Format repository files                                   |
-| `npm run format:check`       | Check formatting without modifying files                  |
+| Command                      | Purpose                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `npm run lint`               | Run Oxlint across the repository                                        |
+| `npm run typecheck`          | Type-check all apps, stories, and shared UI through Turbo               |
+| `npm run test`               | Run portfolio, storefront, and shared UI Vitest suites through Turbo    |
+| `npm run build`              | Build all apps and Storybook through Turbo                              |
+| `npm run build:portfolio`    | Build the portfolio and its workspace dependencies                      |
+| `npm run build:storefront`   | Build the storefront and its workspace dependencies                     |
+| `npm run build:sanitiser`    | Build the static Next.js sanitiser export                               |
+| `npm run build:storybook`    | Build Storybook and its workspace dependencies                          |
+| `npm run preview`            | Preview the portfolio build at `http://localhost:4173/portfolio/`       |
+| `npm run preview:storefront` | Preview the storefront build at `http://localhost:4174/portfolio/demo/` |
+| `npm run format`             | Format repository files                                                 |
+| `npm run format:check`       | Check formatting without modifying files                                |
 
 For a focused change, format only the changed files with `npx prettier --write <changed-files>` instead of `npm run format`.
 
@@ -119,7 +120,7 @@ npm run test --workspace=@portfolio/storefront
 npm run build --workspace=@portfolio/site
 ```
 
-The apps compile any imports from the source-first `@portfolio/ui` package directly. All three apps import Tailwind once, import `@portfolio/ui/styles.css` and `@portfolio/ui/base.css`, and explicitly register shared component sources for Tailwind. Shared tokens, document defaults, and opt-in motion utilities live in the UI package. The portfolio's `globals.css` only loads those styles and registers component sources; page layout, scroll observation, and scoped theme-button token overrides stay in its React components. Shared UI edits update through Vite without a package prebuild. Components, tests, and stories live in `packages/ui/src/components/`. TypeScript settings are inherited through the configuration workspace. See [packages/ui/README.md](./packages/ui/README.md) for entry points, stylesheet imports, and theme integration.
+The portfolio, storefront, and Storybook compile imports from the source-first `@portfolio/ui` package directly. Each imports Tailwind once, imports `@portfolio/ui/styles.css` and `@portfolio/ui/base.css`, and explicitly registers shared component sources for Tailwind. The sanitiser uses its own CSS and does not consume shared UI. Shared tokens, document defaults, and opt-in motion utilities live in the UI package. The portfolio's `globals.css` only loads those styles and registers component sources; page layout, scroll observation, and scoped theme-button token overrides stay in its React components. Shared UI edits update through Vite without a package prebuild. Components, tests, and stories live in `packages/ui/src/components/`. TypeScript settings are inherited through the configuration workspace. See [packages/ui/README.md](./packages/ui/README.md) for entry points, stylesheet imports, and theme integration.
 
 Follow [AGENTS.md](./AGENTS.md) for essential repository rules and required reading in the [architecture](./docs/architecture.md), [behavior](./docs/behavior.md), [deployment](./docs/deployment.md), and [validation](./docs/validation.md) guides.
 

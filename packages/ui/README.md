@@ -269,7 +269,9 @@ The main stylesheet provides tokens, semantic Tailwind mappings, themes, and mot
 
 Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Both shared component colors and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Override semantic `--ui-*` variables in app styles to customize a brand.
 
-All three apps include these imports and source registration. The portfolio uses
+The portfolio, storefront, and Storybook include these imports and source
+registration. The sanitiser uses its own CSS and does not consume this package.
+The portfolio uses
 the shared `Button` for its theme toggle and `LinkButton` for route actions. Its
 theme button scopes token overrides with Tailwind arbitrary-property classes,
 including `dark:` overrides. Page layout and scroll observation stay in the app.
@@ -322,7 +324,7 @@ Focus** story demonstrates heading focus and a disabled action.
 
 ## Structure and checks
 
-Public exports live in `src/index.ts`; components, tests, and stories live in `src/components/`; tokens, themes, and utilities live in `src/styles/`. Import public package entry points from apps rather than reaching into package internals.
+Core exports live in [src/index.ts](src/index.ts); router and virtualized exports have their own entry points listed in [package.json](package.json). Components, tests, and stories live in `src/components/`; tokens, themes, and utilities live in `src/styles/`. Import public package entry points from apps rather than reaching into package internals.
 
 Run `npm run dev:storybook` from the repository root for the component catalog. Its Theme toolbar switches document themes, including portaled dialogs and toasts.
 

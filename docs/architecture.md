@@ -36,8 +36,10 @@ output does not establish that registry advisories were checked.
 
 - Apps must not import another app's source. Keep application providers, routes,
   translations, state, and API code in their owning app.
-- Follow the existing `src/app`, `src/routes`, and `src/features` organization.
-  Keep feature APIs and hooks together and tests beside their implementation.
+- In the Vite apps, follow the existing `src/app`, `src/routes`, and `src/features`
+  organization. The sanitiser uses Next.js App Router under `apps/sanitiser/app`;
+  see its [workspace README](../apps/sanitiser/README.md) for the prototype mount
+  and state machine. Keep feature APIs and hooks together and tests beside their implementation.
   Create additional folders or shared packages only when actual code needs them.
 - Redux Toolkit, Axios, and TanStack Query belong to the storefront. Preserve the
   separation between Redux cart state and Query-managed remote data.
@@ -65,9 +67,9 @@ component sources. Shared opt-in motion
 utilities provide its animations; the page owns scroll observation and layout,
 and the theme button scopes its token overrides through Tailwind classes. The
 portfolio uses shared `Header` and `Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
-owns the page wrapper and renders `AppHeader` before the route outlet; the router
-only configures routes and the deployment base. `AppHeader` shows the profile name,
-theme controls, and language selection, while each page owns its `main` landmark.
+owns the page wrapper and renders `AppHeader` before the route outlet and
+`AppFooter` after it; the router only configures routes and the deployment base.
+`AppHeader` shows the profile name, theme controls, and language selection.
 A shared `Container` wraps
 the home page and owns its width and responsive gutters. Semantic sections own
 headings, navigation targets, and reveal behavior; shared `Card` components group

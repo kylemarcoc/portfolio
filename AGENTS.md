@@ -1,7 +1,7 @@
 # Repository guidance
 
 This npm-workspaces monorepo uses Turborepo to manage the portfolio, storefront,
-Storybook, and shared packages. Run commands from the repository root.
+sanitiser, Storybook, and shared packages. Run commands from the repository root.
 
 Use this file as the repository entry point. Keep it concise and put detailed
 instructions in the guides below. Check the working tree before editing and

@@ -20,6 +20,16 @@ outputs and the deployment artifact layout.
   `storybook/`, and the sanitiser under `sanitiser/`, with
   `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build.
 
+## Current routing limitations
+
+The storefront's [home link](../apps/storefront/src/app/App.tsx) currently targets
+`http://localhost:5173/` in development and `/` in production. Vite redirects the
+development URL to `/portfolio/`; the production link leaves the project site
+instead of returning to `/portfolio/`. Use the explicit portfolio URL from the
+[development table](../README.md#development) or `/portfolio/` on the deployed host
+when checking the portfolio separately. The portfolio's selected-work links are
+currently hidden, and the sanitiser has no cross-app navigation.
+
 ## Release workflow
 
 1. Configure the repository's Pages source as GitHub Actions. Check any protection
@@ -70,9 +80,11 @@ not be completed:
   `/portfolio/sanitiser/` directly and reload each. Check the browser console and
   network panel for missing scripts, styles, images, or base-path errors. Open a
   component story as well as the Storybook manager.
-- Follow the storefront's home link. Open the résumé and verify portfolio images
-  and contact links. Keep inactive portfolio sections hidden during these checks.
-- Switch English/Filipino in both apps. Verify the portfolio theme toggle and
+- Follow the storefront's home link and account for the
+  [current routing limitation](#current-routing-limitations). Open the résumé and
+  verify portfolio images and contact links. Keep inactive portfolio sections hidden
+  during these checks.
+- Switch English/Filipino in the portfolio and storefront. Verify the portfolio theme toggle and
   persisted preference, and inspect narrow and wide layouts.
 - Load the catalog, filter and paginate, add items up to stock limits, change
   quantities, remove items, and clear the cart. Check dialog keyboard behavior
@@ -90,9 +102,11 @@ not be completed:
 The Vite preview servers validate their own app builds, while the sanitiser is
 validated from its static export. Production cross-app links stay on the same
 origin and do not switch preview ports. To check the combined artifact locally,
-use a static host that mounts the staged directory at `/` and supports the site's
-404 behavior. A server that rewrites every unknown URL to its own index can hide
-Pages routing failures.
+serve the staged directory under `/portfolio/` on a static host that supports the
+site's 404 behavior. For example, place the staged files in a `portfolio/` folder
+beneath that host's document root. Serving the artifact directly at `/` does not
+match the configured asset bases. A server that rewrites every unknown URL to its
+own index can hide Pages routing failures.
 
 ## Failed releases and rollback
 
