@@ -1,6 +1,6 @@
 # Kyle Marco Cabiling — frontend monorepo
 
-An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a static export for GitHub Pages. Each app has its own entry point, state, styles, dependencies, and build.
+An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a Node.js API and PDF worker. Each app has its own entry point, state, styles, dependencies, and build.
 
 ## Documentation
 
@@ -11,7 +11,7 @@ An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a 
 | [Deployment](./docs/deployment.md)      | Base paths, GitHub Pages assembly, release checks, and rollback                    |
 | [Validation](./docs/validation.md)      | Required checks by change type and CI coverage                                     |
 | [Shared UI](./packages/ui/README.md)    | Public entry points, component contracts, styling, and accessibility               |
-| [Sanitiser](./apps/sanitiser/README.md) | Prototype scope, source ownership, commands, and limitations                       |
+| [Sanitiser](./apps/sanitiser/README.md) | Backend, runtime requirements, commands, and limitations                           |
 
 Coding agents should start with [AGENTS.md](./AGENTS.md), which identifies the
 guides required for each kind of change.
@@ -41,8 +41,11 @@ apps/
     tsconfig.json
     vite.config.js
   sanitiser/                  # @portfolio/sanitiser (Next.js App Router)
-    app/                      # Static route, metadata, and prototype mount
-    next.config.ts            # GitHub Pages base path and static export
+    src/app/                  # UI, metadata, and API routes
+    src/features/workflow/    # Workflow UI, API client, and PDF worker
+    src/server/               # SQLite, token verification, and PDF worker integration
+    scripts/                  # GitHub Pages handoff generator
+    next.config.ts            # App base path
   storybook/                  # @portfolio/storybook
     .storybook/               # Storybook configuration
     package.json
@@ -63,7 +66,7 @@ Keep app-specific features, APIs, state, tests, and translations inside their ow
 
 - Portfolio: a personal landing page at `/portfolio/` on the deployed GitHub Pages project site. Its root route renders the home screen and a catch-all 404 view. The light/dark theme toggle and English/Filipino language selector are handled by the portfolio app shell. The `AboutPage` component remains in the codebase for future routing, but the app shell does not register it.
 - Storefront: a standalone product catalog at `/portfolio/demo/` with product filters, pagination, and a cart drawer. It uses Redux for cart state, React Query for catalog fetches, and local fallback behavior when demo mutations fail. It registers its catalog at its own base URL and provides its own not-found screen.
-- Sanitiser: a browser-only PDF workflow prototype at `/portfolio/sanitiser/`, with simulated analysis and approval. See its [workspace README](./apps/sanitiser/README.md) for source locations and limitations.
+- Sanitiser: a Next.js PDF workflow at `/portfolio/sanitiser/`, backed by authenticated API routes, temporary private storage, SQLite, and a PDF worker. GitHub Pages serves a handoff page because it cannot run the backend. See its [workspace README](./apps/sanitiser/README.md) for runtime requirements and limitations.
 - Storybook: a component catalog for the shared UI package, used to review buttons, text, form fields, dialogs, toasts, and virtualized lists, grids, and tables in context.
 
 ## Install
@@ -116,7 +119,7 @@ The root `dev` command starts all four workspaces through Turbo. Vite requires t
 | `npm run build`              | Build all apps and Storybook through Turbo                              |
 | `npm run build:portfolio`    | Build the portfolio and its workspace dependencies                      |
 | `npm run build:storefront`   | Build the storefront and its workspace dependencies                     |
-| `npm run build:sanitiser`    | Build the static Next.js sanitiser export                               |
+| `npm run build:sanitiser`    | Build the Next.js sanitiser Node app                                    |
 | `npm run build:storybook`    | Build Storybook and its workspace dependencies                          |
 | `npm run preview`            | Preview the portfolio build at `http://localhost:4173/portfolio/`       |
 | `npm run preview:storefront` | Preview the storefront build at `http://localhost:4174/portfolio/demo/` |
@@ -125,7 +128,7 @@ The root `dev` command starts all four workspaces through Turbo. Vite requires t
 
 For a focused change, format only the changed files with `npx prettier --write <changed-files>` instead of `npm run format`.
 
-Turbo caches Vite and Storybook `dist/` output plus the sanitiser's `.next/` and `out/` output locally. Build before previewing. Each app runs independently. Production links use paths on the same origin and do not switch between preview ports. Use the development servers to check development navigation and the combined Pages site to check production navigation; see the [release checks](./docs/deployment.md#release-checks).
+Turbo caches Vite and Storybook `dist/` output plus the sanitiser's `.next/` output locally. Build before previewing. Each app runs independently. Production links use paths on the same origin and do not switch between preview ports. Use the development servers to check development navigation and the combined Pages site to check production navigation; see the [release checks](./docs/deployment.md#release-checks).
 
 To run a command for one app:
 
@@ -149,11 +152,11 @@ The portfolio includes professional experience, skills, education, contact links
 
 The storefront fetches catalog data from DummyJSON carts using Axios and TanStack Query. Redux owns the visible cart, which resets on reload. Add and clear operations still apply locally when demo mutation requests fail. Catalog request failures currently return an empty catalog. This is a demonstration without persistent carts, checkout, or real purchases. Its translations and providers belong to the storefront, and the portfolio does not depend on Redux, Axios, or TanStack Query.
 
-The sanitiser is a browser-only workflow prototype at `/portfolio/sanitiser/`. It simulates session creation, PDF analysis, rescan, and approval. Uploaded PDFs remain local and use fixture findings; only the built-in fictional sample can produce an updated sample PDF. Refreshing clears the session. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for its scope and commands.
+The sanitiser uploads PDFs to its Node API for text analysis, review, and PDF generation. Sessions and files are temporary, and automatic matching does not guarantee that all sensitive details are found. The backend needs a persistent disk and one long-lived Node process. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for its runtime requirements and [deployment guide](./docs/deployment.md#sanitiser-runtime) for the container approach.
 
 ## Deployment
 
-`npm run build` creates outputs under `apps/portfolio/dist/`, `apps/storefront/dist/`, `apps/storybook/dist/`, and `apps/sanitiser/out/`. The private UI package has no separate build output. After a successful CI run for a push to `main`, the deployment workflow stages the app outputs into this GitHub Pages artifact layout and deploys it:
+`npm run build` creates outputs under `apps/portfolio/dist/`, `apps/storefront/dist/`, `apps/storybook/dist/`, and the sanitiser's `apps/sanitiser/.next/` runtime build. The private UI package has no separate build output. After a successful CI run for a push to `main`, the deployment workflow stages the static apps and a sanitiser handoff page into this GitHub Pages artifact layout and deploys it:
 
 ```text
 dist/
@@ -169,13 +172,12 @@ dist/
     index.html                # Storybook at /portfolio/storybook/
     assets/
   sanitiser/
-    index.html                # Sanitiser at /portfolio/sanitiser/
-    _next/
+    index.html                # Handoff to the separately hosted Node app
 ```
 
 The [CI workflow](./.github/workflows/ci.yml) installs dependencies, lints, tests, type-checks, and builds on pull requests and pushes to `main`. After CI succeeds for a push to `main`, the [deployment workflow](./.github/workflows/deploy.yml) checks out the exact commit validated by CI, builds the apps and Storybook (with `STORYBOOK_BASE_PATH=/portfolio/storybook/`), stages the Pages artifact, and deploys it. Turbo declares that variable as a build input so the default Storybook build and the Pages build have different cache keys. Shared packages are local workspaces and do not require a registry token. Configure the repository's Pages source as GitHub Actions and satisfy any `github-pages` environment protection rules before releasing. See the [deployment guide](./docs/deployment.md) for release checks and rollback.
 
-This repository is deployed as the GitHub Pages project site `https://kylemarcoc.github.io/portfolio/`. The portfolio uses `/portfolio/`, the storefront uses `/portfolio/demo/`, the Storybook build uses `/portfolio/storybook/`, and the sanitiser uses `/portfolio/sanitiser/`. The artifact is staged at the site root; GitHub Pages serves it under the repository's `/portfolio/` prefix. GitHub Pages provides one site-level custom 404 document, so unmatched direct URLs, including unbuilt paths under the app prefixes, fall back to the portfolio. The storefront and sanitiser currently have only their root content route; adding nested content routes requires corresponding static output and a hosting strategy.
+This repository is deployed as the GitHub Pages project site `https://kylemarcoc.github.io/portfolio/`. The portfolio uses `/portfolio/`, the storefront uses `/portfolio/demo/`, the Storybook build uses `/portfolio/storybook/`, and the sanitiser handoff uses `/portfolio/sanitiser/`. Set the repository Actions variable `SANITISER_PUBLIC_URL` to the separately hosted app URL to enable its redirect. GitHub Pages provides one site-level custom 404 document, so unmatched direct URLs, including unbuilt paths under the static app prefixes, fall back to the portfolio. The sanitiser runtime serves its own UI and API under the same base path.
 
 This is a monorepo with three independently buildable user-facing apps, a
 separately buildable Storybook catalog, and one combined Pages deployment. It

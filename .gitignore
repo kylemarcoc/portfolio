@@ -17,6 +17,7 @@ dist-ssr
 # Sanitiser generated files
 /apps/sanitiser/.next/
 /apps/sanitiser/out/
+/apps/sanitiser/.private/
 /apps/sanitiser/next-env.d.ts
 
 # Editor directories and files

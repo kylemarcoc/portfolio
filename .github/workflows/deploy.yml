@@ -46,8 +46,10 @@ jobs:
           cp -R apps/portfolio/dist/. dist/
           cp -R apps/storefront/dist/. dist/demo/
           cp -R apps/storybook/dist/. dist/storybook/
-          cp -R apps/sanitiser/out/. dist/sanitiser/
+          node apps/sanitiser/scripts/create-pages-handoff.mjs dist/sanitiser/index.html
           cp dist/index.html dist/404.html
+        env:
+          SANITISER_PUBLIC_URL: ${{ vars.SANITISER_PUBLIC_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

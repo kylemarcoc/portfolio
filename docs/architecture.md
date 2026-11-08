@@ -27,7 +27,7 @@ output does not establish that registry advisories were checked.
 | ------------------- | ----------------------- | ------------------------------------------------------- |
 | `apps/portfolio`    | `@portfolio/site`       | Personal portfolio, content, theme, and translations    |
 | `apps/storefront`   | `@portfolio/storefront` | Catalog demo, cart, API integration, and translations   |
-| `apps/sanitiser`    | `@portfolio/sanitiser`  | Next.js static export for the local sanitisation demo   |
+| `apps/sanitiser`    | `@portfolio/sanitiser`  | Next.js UI and Node API for temporary PDF sanitisation  |
 | `apps/storybook`    | `@portfolio/storybook`  | Shared component documentation and previews             |
 | `packages/ui`       | `@portfolio/ui`         | Reusable components, tokens, styles, tests, and stories |
 | `packages/tsconfig` | `@portfolio/tsconfig`   | Shared TypeScript configuration                         |
@@ -43,11 +43,38 @@ as architecture sources.
 - Apps must not import another app's source. Keep application providers, routes,
   translations, state, and API code in their owning app.
 - In the Vite apps, follow the existing `src/app`, `src/routes`, and `src/features`
-  organization. The sanitiser uses Next.js App Router under `apps/sanitiser/app`;
-  see its [workspace README](../apps/sanitiser/README.md) for its workflow
-  implementation. Keep feature APIs and hooks together and tests beside their
-  implementation. Create additional folders or shared packages only when actual
-  code needs them.
+  organization. Next.js apps follow the server-first, feature-based pattern below.
+  Pages compose features; Server Actions validate with shared Zod schemas and
+  authorize every private operation. Reads and persistence are server-only.
+  Feature code may depend on shared UI, `lib`, and `server`, but must not import
+  another feature's internals. Use kebab-case names and colocate feature tests.
+  Add optional layers only when the implementation needs them.
+
+The Next.js source pattern is (feature and route names vary by app):
+
+```text
+src/
+|-- app/                            Routing, layouts, styles, and thin pages
+|   `-- api/                        HTTP only when needed (binary files, webhooks, public APIs)
+|-- features/<feature>/
+|   |-- components/                 Feature UI; client boundaries for interactivity
+|   |-- hooks/                      Optional interactive state and polling
+|   |-- queries.ts                  Private reads; import "server-only"
+|   |-- actions.ts                  Validated, authorized Server Actions
+|   |-- data.ts                     Optional feature persistence; import "server-only"
+|   |-- service.ts                  Optional complex domain operations; server-only
+|   |-- schemas.ts                  Shared Zod input schemas
+|   |-- types.ts                    Feature types
+|   `-- <feature>.test.ts           Feature regression tests
+|-- components/ui/                  Shared app-local UI, only if needed
+|-- hooks/                          Global client hooks, only if needed
+|-- lib/                            Environment-agnostic utilities
+`-- server/                         Shared server-only infrastructure
+    |-- db.ts                       Database connection
+    |-- auth.ts                     Authentication helpers
+    `-- integrations/               Optional integration adapters
+```
+
 - Redux Toolkit, Axios, and TanStack Query belong to the storefront. Preserve the
   separation between Redux cart state and Query-managed remote data.
 - The portfolio and storefront own separate i18next instances and locale files.
@@ -72,11 +99,20 @@ as architecture sources.
 
 The portfolio, storefront, Storybook, and sanitiser apps import the shared UI
 styles and optional base stylesheet, and register shared component sources with
-Tailwind. The sanitiser keeps its Next.js App Router route and owns its
-browser-only workflow in `apps/sanitiser/features/workflow`; its sample findings
-and PDF generator live in the app's `data/` and workflow feature respectively.
-It uses `@portfolio/ui` core components, while Next.js App Router owns navigation;
-the optional `@portfolio/ui/router` entry point is only for React Router consumers.
+Tailwind. The sanitiser uses Next.js App Router. Its Server Component page composes the
+interactive workflow in `apps/sanitiser/src/features/workflow/components`.
+`actions.ts` validates Zod inputs and delegates authorized operations to
+`service.ts`; `queries.ts` reads live job state with explicit no-store semantics.
+Private reads are deliberately uncached, so mutations and worker updates require
+no tag invalidation. `data.ts` owns workflow persistence and session lifecycle.
+Shared `src/server/db.ts` and `auth.ts` provide the SQLite connection and token
+verification; `src/server/integrations/pdf-worker.mjs` runs PDF jobs in a worker
+thread with the `react-server` condition and a server-only guard. Interactive
+state, polling, and binary HTTP helpers live in the feature hook. Only streaming
+PDF uploads, private page previews, and PDF downloads use thin HTTP routes.
+The backend stores private files under a configurable local data directory; keep
+these out of build artifacts and version control. Next.js owns navigation; the
+optional `@portfolio/ui/router` entry point is only for React Router consumers.
 The portfolio's `globals.css` only loads the shared styles and registers the
 component sources. Shared opt-in motion utilities provide its animations; the
 page owns scroll observation and layout, and the theme provider switches the
@@ -97,13 +133,15 @@ within the page container. Its theme provider sets `data-ui-theme` and retains t
 - Root scripts in [package.json](../package.json) select workspace tasks;
   [turbo.json](../turbo.json) defines dependencies, cached outputs, and environment
   inputs. Vite and Storybook builds write to each app's `dist/`; the sanitiser's
-  Next.js static export writes to `apps/sanitiser/out/` and its build cache to
-  `apps/sanitiser/.next/`.
+  Next.js app writes its build output to `apps/sanitiser/.next/`.
 - Declare environment variables that affect build output in Turbo's `env` inputs
   so they reach tasks in strict mode and participate in cache keys.
   `STORYBOOK_BASE_PATH` controls Storybook's asset base and is a build input.
 - Browser configuration and static build output are public. Keep credentials out
   of client code, public assets, and build-time values bundled into the client.
+- The sanitiser requires a long-lived Node.js process and persistent writable
+  storage. `SANITISER_DATA_DIR` is a runtime setting; it does not change build
+  output or belong in Turbo's build inputs.
 - Follow [Deployment](deployment.md) when changing bases or build inputs and
   [Validation](validation.md) for checks spanning workspace boundaries.
 

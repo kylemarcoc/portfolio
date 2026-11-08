@@ -30,8 +30,8 @@ build commands and their coverage. Start with affected checks:
   [README.md](../README.md#development) for the app dev servers and URLs.
 - Sanitiser: use its [workspace checks](../apps/sanitiser/README.md) and the
   [release checks](deployment.md#release-checks) for manual workflow verification.
-  Its typecheck generates Next.js route types but does not check the JavaScript
-  state machine.
+  Its typecheck generates Next.js route types; the JavaScript PDF worker is not
+  type-checked. Its README also documents the colocated workflow regression tests.
 
 Run lint, tests, typecheck, and build for changes spanning apps, shared UI exports,
 tooling, or deployment.

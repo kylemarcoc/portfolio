@@ -6,19 +6,23 @@ point and other required guides. See [README.md](../README.md#deployment) for bu
 outputs and the deployment artifact layout.
 
 - The portfolio, storefront, and Storybook are served under `/portfolio/`,
-  `/portfolio/demo/`, and `/portfolio/storybook/`. The sanitiser is a Next.js static
-  export at `/portfolio/sanitiser/`. Preserve these bases and cross-app links. The
-  apps are separate, so cross-app navigation uses normal links, not router links.
+  `/portfolio/demo/`, and `/portfolio/storybook/` on GitHub Pages. The sanitiser
+  requires a Node.js host at `/portfolio/sanitiser/`; GitHub Pages only serves a
+  handoff page at that path because it cannot run the API. Preserve these bases
+  and cross-app links. The apps are separate, so cross-app navigation uses normal
+  links, not router links.
 - GitHub Pages has one site-level 404 fallback, which serves the portfolio. The
   deployed app roots have static files, but unknown or unbuilt nested paths under
-  `/portfolio/demo/`, `/portfolio/storybook/`, or `/portfolio/sanitiser/` fall back
-  to the portfolio. Add nested routes only with matching static output and a
-  compatible hosting strategy.
+  `/portfolio/demo/` or `/portfolio/storybook/` fall back to the portfolio. The
+  sanitiser handoff is a single static page. Its runtime host serves the Next.js
+  routes and API at the configured base path.
 - For Pages build changes, inspect
   [the deployment workflow](../.github/workflows/deploy.yml): it stages the
   portfolio at the artifact root, storefront under `demo/`, Storybook under
-  `storybook/`, and the sanitiser under `sanitiser/`, with
-  `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build.
+  `storybook/`, and a sanitiser handoff page under `sanitiser/`, with
+  `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build. The optional
+  `SANITISER_PUBLIC_URL` repository Actions variable sets the HTTPS runtime URL
+  and enables an automatic redirect from the handoff page.
 
 ## Current routing limitations
 
@@ -69,14 +73,39 @@ Remove-Item Env:STORYBOOK_BASE_PATH
 
 Use `npm.cmd` if PowerShell blocks `npm.ps1`. Clear the variable after the build
 so later local Storybook builds use their default base. Vite and Storybook outputs
-remain in each app's `dist/` directory; the sanitiser export is in
-`apps/sanitiser/out/`. The workflow assembles the combined artifact and copies the
-portfolio's `index.html` to the site-level `404.html`.
+remain in each app's `dist/` directory; the sanitiser's Node app is built in
+`apps/sanitiser/.next/`. The Pages workflow creates a handoff page instead of
+copying a static sanitiser export and copies the portfolio's `index.html` to the
+site-level `404.html`.
 
 This reproduces the build inputs but does not assemble or publish the Pages
 artifact. Use the deployment workflow's staging commands as the authoritative
 assembly recipe. Running those commands locally is safe; uploading or deploying
 the artifact is a separate, explicitly authorized release action.
+
+## Sanitiser runtime
+
+Build the container from the repository root:
+
+```sh
+docker build -f apps/sanitiser/Dockerfile -t portfolio-sanitiser .
+docker run --rm -p 3000:3000 -v sanitiser-data:/data portfolio-sanitiser
+```
+
+The app listens on port 3000 and serves the configured
+`/portfolio/sanitiser/` base. Put it behind an HTTPS reverse proxy and mount a
+persistent writable volume at `/data`. Configure the repository Actions variable
+`SANITISER_PUBLIC_URL` with the full public app URL, including the base path and
+trailing slash, to enable the Pages handoff redirect. Without that variable, the
+Pages route displays that the backend has not been deployed.
+
+This implementation uses Node's built-in SQLite, local files, and a worker
+thread. Run one long-lived instance with its persistent volume. Do not scale it
+across instances with separate local disks or use an ephemeral serverless
+filesystem. Put it behind an HTTPS reverse proxy that applies request size and
+rate limits. The app does not include login accounts, public-service abuse
+controls, or configuration for a hosting account, reverse proxy, TLS certificate,
+domain, or persistent disk.
 
 ## Release checks
 
@@ -100,15 +129,17 @@ not be completed:
   failed catalog request resolves to an empty catalog; failed add/clear requests
   still update the local cart. These are demo behaviors, not confirmation of a
   persistent server cart.
-- In the sanitiser, complete both modes, use the built-in sample, edit and exclude
-  findings, rescan, approve, and download the sample PDF and JSON plan. Confirm an
-  uploaded PDF stays local and unchanged, and test the simulated request failures.
-- Open an unknown URL and verify the portfolio fallback. Unbuilt nested storefront,
-  Storybook, or sanitiser URLs are subject to the same site-level fallback above.
+- In the sanitiser runtime, complete both modes, use the built-in sample, review
+  page previews, edit and exclude findings, rescan, approve, and download the PDF
+  and JSON plan. Confirm clear-session removes stored files and check the published
+  handoff URL. Review the OCR and detector limitations before sharing.
+- Open an unknown URL and verify the portfolio fallback. Unbuilt nested storefront
+  or Storybook URLs are subject to the site-level fallback above.
 
-The Vite preview servers validate their own app builds, while the sanitiser is
-validated from its static export. Production cross-app links stay on the same
-origin and do not switch preview ports. To check the combined artifact locally,
+The Vite preview servers validate their own app builds. Run the sanitiser as a
+Node process or container with a persistent data directory. Production cross-app
+links stay on the same origin and do not switch preview ports. To check the
+combined artifact locally,
 serve the staged directory under `/portfolio/` on a static host that supports the
 site's 404 behavior. For example, place the staged files in a `portfolio/` folder
 beneath that host's document root. Serving the artifact directly at `/` does not

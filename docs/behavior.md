@@ -29,20 +29,25 @@ The app-local locale resources and provider setup are the source of truth for
 translated UI. Shared components expose labels and ARIA props but do not own
 portfolio or storefront copy.
 
-## Sanitiser prototype
+## Sanitiser
 
-- Keep the sanitiser demo local to the current browser tab. Session creation,
-  upload, analysis, rescan, and approval are simulated; uploaded PDFs are never
-  sent to a server and their findings are fixtures rather than extracted data.
-- Preserve both anonymisation and redaction modes, PDF type and 20 MB checks,
-  sample-document flow, finding search and filters, editable drafts, selected and
-  excluded states, rescan retention, approval acknowledgement, and request-failure
-  controls.
-- Only the built-in fictional sample can generate an updated PDF. Uploaded PDFs
-  keep their original contents; the downloaded JSON plan must continue to label
-  findings as simulated. Refreshing clears the current session.
-- The 20 MB PDF limit and PDF media-type check are client-side demo validation,
-  not a security boundary or proof that a file is a valid PDF.
+- Preserve both anonymisation and redaction modes, the built-in sample document,
+  finding search and filters, editable replacement drafts, selected and excluded
+  states, rescan retention, and explicit approval before creating an export.
+- The browser uses an in-memory bearer token for a private server session. Uploads
+  are sent to the sanitiser API and stored temporarily on its private disk. The
+  footer clears the session and files; inactive sessions expire after one hour.
+- The server accepts PDFs up to 20 MiB and 40 pages. It analyses selectable text
+  with rules for email, phone, labelled names, addresses, and dates of birth. It
+  does not run OCR or guarantee that every sensitive detail is detected. Keep the
+  whole-document review and manual approval steps.
+- The downloaded PDF is a flattened image copy. Selected matches receive the
+  approved replacement or redaction; unselected and excluded matches keep their
+  original appearance. The output does not preserve searchable text, interactive
+  controls, or original metadata. The JSON review plan contains matched source text.
+- Treat the sample and user PDFs alike in the backend. Do not suggest that files
+  stay in the browser or that automatic matching establishes a document is safe to
+  share.
 
 ## Interaction and accessibility
 
