@@ -12,7 +12,14 @@ export default function App() {
           aria-label={t('navigation.label')}
           className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"
         >
-          <a href={import.meta.env.DEV ? 'http://localhost:5173/' : '/'} className="underline">
+          <a
+            href={
+              import.meta.env.DEV && import.meta.env.VERCEL !== '1'
+                ? 'http://localhost:5173/portfolio/'
+                : '/portfolio/'
+            }
+            className="underline"
+          >
             {t('navigation.homeLabel', { name: 'Kyle Marco Cabiling' })}
           </a>
           <label>

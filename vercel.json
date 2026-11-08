@@ -1,0 +1,55 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "services": {
+    "portfolio": {
+      "root": "apps/portfolio",
+      "framework": "vite",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "routes": [{ "handle": "filesystem" }, { "src": "/.*", "dest": "/index.html" }]
+    },
+    "sanitiser": {
+      "root": "apps/sanitiser",
+      "framework": "nextjs",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": ".next"
+    },
+    "storefront": {
+      "root": "apps/storefront",
+      "framework": "vite",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "routes": [{ "handle": "filesystem" }, { "src": "/.*", "dest": "/index.html" }]
+    },
+    "storybook": {
+      "root": "apps/storybook",
+      "framework": "storybook",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    }
+  },
+  "redirects": [{ "source": "/", "destination": "/portfolio/", "permanent": false }],
+  "rewrites": [
+    {
+      "source": "/portfolio/sanitiser/:path*",
+      "destination": { "service": "sanitiser" }
+    },
+    {
+      "source": "/portfolio/demo/:path*",
+      "destination": { "service": "storefront", "path": "/:path*" }
+    },
+    {
+      "source": "/portfolio/storybook/:path*",
+      "destination": { "service": "storybook", "path": "/:path*" }
+    },
+    {
+      "source": "/portfolio/:path*",
+      "destination": { "service": "portfolio", "path": "/:path*" }
+    }
+  ]
+}

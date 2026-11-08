@@ -140,6 +140,8 @@ within the page container. Its theme provider sets `data-ui-theme` and retains t
 - Declare environment variables that affect build output in Turbo's `env` inputs
   so they reach tasks in strict mode and participate in cache keys.
   `STORYBOOK_BASE_PATH` controls Storybook's asset base and is a build input.
+  `VERCEL` is also a build input because Storybook defaults to its public service
+  prefix on Vercel. See [Vercel services](deployment.md#vercel-services).
 - Browser configuration and static build output are public. Keep credentials out
   of client code, public assets, and build-time values bundled into the client.
 - The sanitiser uses server-only Supabase and Inngest runtime credentials,

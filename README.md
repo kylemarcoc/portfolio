@@ -107,7 +107,7 @@ npm run dev:storybook
 | Sanitiser  | `@portfolio/sanitiser`  | `http://localhost:3000/portfolio/sanitiser/` |
 | Storybook  | `@portfolio/storybook`  | `http://localhost:6006/`                     |
 
-The root `dev` command starts all four workspaces through Turbo. Vite requires the configured ports to be available; Next.js uses port 3000 and Storybook requests port 6006. Use the URL printed by the server if Next.js or Storybook selects another port. Turbo keeps development and preview tasks running without caching them. Cross-app navigation uses normal links because these are separate applications; see the [routing limitations](./docs/deployment.md#current-routing-limitations) before checking cross-app navigation.
+The root `dev` command starts all four workspaces through Turbo. Vite requires the configured ports to be available; Next.js uses port 3000 and Storybook requests port 6006. Use the URL printed by the server if Next.js or Storybook selects another port. Turbo keeps development and preview tasks running without caching them. Cross-app navigation uses normal links because these are separate applications; see [cross-app navigation](./docs/deployment.md#cross-app-navigation). For the combined Vercel project, use `vercel dev` as described in [Vercel services](./docs/deployment.md#vercel-services).
 
 ## Checks and builds
 
@@ -154,6 +154,11 @@ The storefront fetches catalog data from DummyJSON carts using Axios and TanStac
 The sanitiser uploads PDFs directly to private Supabase Storage after server authorization, with PostgreSQL session state and Inngest analysis/export jobs. Sessions and files are temporary, and automatic matching does not guarantee that all sensitive details are found. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for Vercel setup, environment variables, cleanup semantics, free-tier limits, and workflow checks.
 
 ## Deployment
+
+The root [vercel.json](./vercel.json) configures all four apps as services in one
+Vercel project. See [Vercel services](./docs/deployment.md#vercel-services) for the
+public routes, independent builds, environment configuration, and local checks.
+The GitHub Pages deployment described below remains available.
 
 `npm run build` creates outputs under `apps/portfolio/dist/`, `apps/storefront/dist/`, `apps/storybook/dist/`, and the sanitiser's `apps/sanitiser/.next/` runtime build. The private UI package has no separate build output. After a successful CI run for a push to `main`, the deployment workflow stages the static apps and a sanitiser handoff page into this GitHub Pages artifact layout and deploys it:
 

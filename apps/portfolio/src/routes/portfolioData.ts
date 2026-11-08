@@ -9,9 +9,10 @@ export const projects = [
     id: 'storefront',
     technologies: ['React', 'TypeScript', 'Redux Toolkit', 'TanStack Query', 'Tailwind CSS'],
     screenshot: 'images/storefront-demo.png',
-    demoHref: import.meta.env.DEV
-      ? 'http://localhost:5174/portfolio/demo/'
-      : `${import.meta.env.BASE_URL}demo/`,
+    demoHref:
+      import.meta.env.DEV && import.meta.env.VERCEL !== '1'
+        ? 'http://localhost:5174/portfolio/demo/'
+        : `${import.meta.env.BASE_URL}demo/`,
     sourceHref: 'https://github.com/KyleMarco/portfolio',
   },
   {

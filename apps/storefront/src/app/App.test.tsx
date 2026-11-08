@@ -27,9 +27,30 @@ vi.mock('../features/cart/api/cartApi', () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe('standalone storefront', () => {
+  it.each([
+    { dev: true, vercel: '', href: 'http://localhost:5173/portfolio/' },
+    { dev: true, vercel: '1', href: '/portfolio/' },
+    { dev: false, vercel: '1', href: '/portfolio/' },
+    { dev: false, vercel: '', href: '/portfolio/' },
+  ])('links home to $href (dev=$dev, VERCEL=$vercel)', ({ dev, vercel, href }) => {
+    vi.stubEnv('DEV', dev);
+    vi.stubEnv('VERCEL', vercel);
+    window.history.replaceState(null, '', `${import.meta.env.BASE_URL}missing`);
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Kyle Marco Cabiling, home' }).getAttribute('href'),
+    ).toBe(href);
+  });
+
   it('loads its own providers and keeps cart actions working when mutations fail', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});

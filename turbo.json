@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["STORYBOOK_BASE_PATH"],
+      "env": ["STORYBOOK_BASE_PATH", "VERCEL"],
       "outputs": ["dist/**", "out/**", ".next/**"]
     },
     "dev": {

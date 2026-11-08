@@ -8,7 +8,9 @@ const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   viteFinal: async (config) =>
     mergeConfig(config, {
-      base: process.env.STORYBOOK_BASE_PATH ?? '/',
+      base:
+        process.env.STORYBOOK_BASE_PATH ??
+        (process.env.VERCEL === '1' ? '/portfolio/storybook/' : '/'),
       plugins: [tailwindcss()],
     }),
 };

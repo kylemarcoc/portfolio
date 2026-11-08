@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: '/portfolio/demo/',
+  define: { 'import.meta.env.VERCEL': JSON.stringify(process.env.VERCEL ?? '') },
   plugins: [react(), tailwindcss()],
   server: { port: 5174, strictPort: true },
   preview: { port: 4174, strictPort: true },

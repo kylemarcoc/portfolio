@@ -1,7 +1,8 @@
 # Sanitiser
 
-A Next.js App Router PDF workflow at `/portfolio/sanitiser/`, deployable as a
-separate Vercel project from this monorepo. Supabase provides PostgreSQL and private
+A Next.js App Router PDF workflow at `/portfolio/sanitiser/`, deployable in the
+repository's combined Vercel services project or as a separate Vercel project.
+Supabase provides PostgreSQL and private
 object storage; Inngest invokes retryable analysis/export jobs and scheduled
 cleanup on the app's Node.js endpoint. No local database, persistent filesystem,
 worker thread, or always-running process is required.
@@ -50,7 +51,8 @@ or late uploads are also collected when the session expires.
 - `supabase/schema.sql`: tables, private bucket, grants, and transactional state
   transitions. Anonymous and authenticated Supabase roles have no table or RPC
   access; only the backend's service-role key can operate on workflow data.
-- `.env.example` and `vercel.json`: configuration template and build settings.
+- `.env.example` and `vercel.json`: configuration template and standalone-project
+  build settings. The combined services project uses the root `vercel.json`.
 
 ## Deploy on Vercel
 
@@ -61,7 +63,10 @@ or late uploads are also collected when the session expires.
 2. Create an **Inngest Free** account/app and obtain its event and signing keys.
    Use a dedicated production environment. Use separate Supabase projects and
    Inngest environments for previews to keep their data and events isolated.
-3. Import this Git repository into Vercel as a **new project** with:
+3. For the combined project, follow the repository's
+   [Vercel services setup](../../docs/deployment.md#vercel-services), then continue
+   with step 4 below. For a standalone sanitiser deployment, import this Git
+   repository into Vercel as a **new project** with:
    - Framework: **Next.js**.
    - Root Directory: **apps/sanitiser**.
    - Enable **Include source files outside of the Root Directory** so the shared
@@ -99,8 +104,9 @@ or late uploads are also collected when the session expires.
    `SANITISER_PUBLIC_URL` to the full production app URL above. The existing
    handoff generator will redirect there.
 
-No SPA catch-all rewrite belongs in this Next.js project. The portfolio can
-remain a separate Vercel project or retain its GitHub Pages deployment.
+No SPA catch-all rewrite belongs in this Next.js service. The combined project
+routes its full base path to Next.js. Standalone deployment can coexist with the
+portfolio's GitHub Pages deployment.
 
 ## Local development and checks
 

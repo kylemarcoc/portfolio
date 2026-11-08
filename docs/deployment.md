@@ -24,17 +24,65 @@ outputs and the deployment artifact layout.
   `SANITISER_PUBLIC_URL` repository Actions variable sets the HTTPS runtime URL
   and enables an automatic redirect from the handoff page.
 
-## Current routing limitations
+## Cross-app navigation
 
-The storefront's [home link](../apps/storefront/src/app/App.tsx) currently targets
-`http://localhost:5173/` in development and `/` in production. Vite redirects the
-development URL to `/portfolio/`; the production link leaves the project site
-instead of returning to `/portfolio/`. Use the explicit portfolio URL from the
-[development table](../README.md#development) or `/portfolio/` on the deployed host
-when checking the portfolio separately. This is a documented implementation
-limitation, not the intended cross-app navigation contract. The portfolio's
-selected-work links are currently hidden, and the sanitiser has no cross-app
-navigation.
+The storefront's [home link](../apps/storefront/src/app/App.tsx) returns to
+`/portfolio/` on the deployed origin. Standalone Vite development uses the
+portfolio's port 5173; under `vercel dev`, links use the shared origin instead.
+The portfolio's selected-work links remain hidden, and the sanitiser has no
+cross-app navigation.
+
+## Vercel services
+
+The root [vercel.json](../vercel.json) builds all four apps as services in one
+Vercel project. Import the repository with Root Directory set to the repository
+root, and select Node.js **22.x** on a supported current patch release. Keep build
+and install overrides in the service definitions, not project-wide settings.
+Each service installs from the root lockfile with `npm ci` and runs its own
+workspace build; shared UI source is included through npm workspaces.
+
+| Service      | Public path                                                        | Build output            |
+| ------------ | ------------------------------------------------------------------ | ----------------------- |
+| `portfolio`  | `/portfolio/`                                                      | `apps/portfolio/dist/`  |
+| `storefront` | `/portfolio/demo/`                                                 | `apps/storefront/dist/` |
+| `sanitiser`  | `/portfolio/sanitiser/` (UI, API, Server Actions, Inngest webhook) | `apps/sanitiser/.next/` |
+| `storybook`  | `/portfolio/storybook/`                                            | `apps/storybook/dist/`  |
+
+All four services are public in this configuration; none is internal-only. `/`
+redirects temporarily to `/portfolio/`. More specific service prefixes precede
+the portfolio rewrite. Requests outside these prefixes have no matching service.
+The static services' destination `path` removes their public prefix for file
+lookup, while the browser retains its original URL and React Router base. Vite
+services check static files before falling back to `index.html` for client routes.
+Storybook serves its static files without an SPA fallback. The Next.js service
+receives the full path because its own `basePath` already includes the prefix.
+See [Vercel service routing](https://vercel.com/docs/services/routing).
+
+Storybook uses `/portfolio/storybook/` when Vercel sets `VERCEL=1`; an explicit
+`STORYBOOK_BASE_PATH` still takes precedence. Clear a conflicting project override.
+Both variables are Turbo build inputs. Vite exposes only the non-secret `VERCEL`
+flag to choose shared-origin development links; standalone development keeps its
+existing ports. GitHub Pages bases and the release workflow remain supported.
+
+There are no calls between these four services and therefore no bindings or bound
+URL variables. Browser navigation uses public links. Storefront calls the external
+DummyJSON API; sanitiser calls Supabase and Inngest using its existing server-only
+configuration. `http://sanitiser.internal/` in the Server Action adapter only
+constructs an in-process Request and performs no network call. Future server calls
+between services must declare a caller-side binding and read its injected URL in
+a function at runtime; bindings are unavailable during builds and in middleware.
+See [service bindings](https://vercel.com/docs/services/bindings).
+
+Configure the sanitiser's cloud services, server-only environment variables, and
+public Inngest webhook using its [workspace guide](../apps/sanitiser/README.md#deploy-on-vercel).
+Do not route sanitiser requests through an SPA fallback.
+
+With the Vercel CLI installed, run `vercel dev` from the repository root to test
+all services and routing together. `vercel dev --local` avoids cloud
+authentication. Open all four public paths, reload a client route, check assets
+and the storefront home link, and open a Storybook story and its iframe. Local
+sanitiser workflow checks still require the development Supabase and Inngest
+configuration in its guide. Verify the same URLs and webhook after deployment.
 
 ## Release workflow
 
@@ -85,7 +133,8 @@ the artifact is a separate, explicitly authorized release action.
 
 ## Sanitiser runtime
 
-The sanitiser supports a separate Vercel project using Supabase PostgreSQL and
+The sanitiser supports the combined Vercel services project above or a separate
+Vercel project using Supabase PostgreSQL and
 private Storage, plus Inngest for retryable PDF jobs and scheduled cleanup.
 Follow the [sanitiser deployment instructions](../apps/sanitiser/README.md#deploy-on-vercel)
 for schema initialization, the monorepo root setting, server-only environment
@@ -111,8 +160,7 @@ not be completed:
   `/portfolio/sanitiser/` directly and reload each. Check the browser console and
   network panel for missing scripts, styles, images, or base-path errors. Open a
   component story as well as the Storybook manager.
-- Follow the storefront's home link and account for the
-  [current routing limitation](#current-routing-limitations). Open the résumé and
+- Follow the storefront's home link back to `/portfolio/`. Open the résumé and
   verify portfolio images and contact links. Keep inactive portfolio sections hidden
   during these checks.
 - Switch English/Filipino in the portfolio and storefront. Verify the portfolio theme toggle and
