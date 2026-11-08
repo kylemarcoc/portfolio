@@ -180,6 +180,14 @@ it('runs analysis and exports through the standalone PDF worker in both modes', 
       const result = (await waitForJob(credentials, analysis.jobId)) as AnalysisResult;
       expect(result.findings.length).toBeGreaterThanOrEqual(4);
       expect(result.pageCount).toBe(1);
+      const email = result.findings.find((finding) =>
+        finding.value.includes('amelia.bennett@example.com'),
+      );
+      expect(email).toBeDefined();
+      // The sample email baseline is at PDF y=506 on an 842-point page.
+      // Its box must cover the text above that baseline, not the space below it.
+      expect(email!.rect.y).toBeLessThan(336);
+      expect(email!.rect.y + email!.rect.height).toBeGreaterThan(336);
       const review = data<{ revision: number }>(
         await reviewAction({
           ...credentials,

@@ -9,6 +9,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DatabaseSync } from 'node:sqlite';
+import { textMatchRect } from './pdf-text-geometry.mjs';
 
 const MAX_PAGES = 40;
 const MAX_PAGE_PIXELS = 16_000_000;
@@ -80,20 +81,22 @@ function detectorsFor(text) {
   return unique;
 }
 
-function rectForMatch(match, spans) {
+function rectForMatch(match, spans, viewport, context) {
   const rects = [];
   for (const span of spans) {
     const overlapStart = Math.max(match.start, span.start);
     const overlapEnd = Math.min(match.end, span.end);
     if (overlapStart >= overlapEnd || span.value.length === 0) continue;
-    const portionStart = (overlapStart - span.start) / span.value.length;
-    const portionEnd = (overlapEnd - span.start) / span.value.length;
-    rects.push({
-      x: span.rect.x + portionStart * span.rect.width,
-      y: span.rect.y,
-      width: (portionEnd - portionStart) * span.rect.width,
-      height: span.rect.height,
-    });
+    rects.push(
+      textMatchRect(
+        span.item,
+        span.style,
+        viewport,
+        context,
+        overlapStart - span.start,
+        overlapEnd - span.start,
+      ),
+    );
   }
   if (!rects.length) return null;
   const left = Math.min(...rects.map((rect) => rect.x));
@@ -159,6 +162,7 @@ async function extractDocument(path, mode, sessionId) {
     const pageSizes = [];
     let previewPixels = 0;
     let pageWithText = 0;
+    const measureContext = createCanvas(1, 1).getContext('2d');
 
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber);
@@ -189,21 +193,13 @@ async function extractDocument(path, mode, sessionId) {
         if (text) text += spans.at(-1)?.hasEOL ? '\n' : ' ';
         const start = text.length;
         text += item.str;
-        const rect = [
-          ...viewport.convertToViewportPoint(item.transform[4], item.transform[5] - item.height),
-          ...viewport.convertToViewportPoint(item.transform[4] + item.width, item.transform[5]),
-        ];
         spans.push({
           value: item.str,
           start,
           end: text.length,
           hasEOL: item.hasEOL,
-          rect: {
-            x: Math.min(rect[0], rect[2]),
-            y: Math.min(rect[1], rect[3]),
-            width: Math.max(1, Math.abs(rect[2] - rect[0])),
-            height: Math.max(1, Math.abs(rect[3] - rect[1])),
-          },
+          item,
+          style: content.styles[item.fontName],
         });
       }
 
@@ -215,7 +211,7 @@ async function extractDocument(path, mode, sessionId) {
       }
       pageWithText += 1;
       for (const match of detectorsFor(text)) {
-        const rect = rectForMatch(match, spans);
+        const rect = rectForMatch(match, spans, viewport, measureContext);
         if (rect) findings.push(createFinding(match, pageNumber, rect, mode, pageText));
       }
     }
