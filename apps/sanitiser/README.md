@@ -6,7 +6,10 @@ the root [lockfile](../../package-lock.json). GitHub Pages serves the
 exported files; there is no server runtime or backend.
 
 The App Router page in `app/page.tsx` renders the client-side
-`features/workflow/SanitiserWorkflow.tsx` feature. Its sample data lives in
+`features/workflow/sanitiser-workflow.tsx` composition. The workflow keeps session
+and interaction logic in `features/workflow/hooks/use-sanitiser-workflow.ts`, its
+step screens and shared workflow chrome in `features/workflow/components/`, and
+workflow state types in `features/workflow/types.ts`. Its sample data lives in
 `data/sampleFindings.ts`, and `features/workflow/samplePdf.ts` creates the
 fictional sample PDF locally. The workflow uses the shared `@portfolio/ui`
 components and stylesheet; `app/globals.css` owns sanitiser-specific layout and
