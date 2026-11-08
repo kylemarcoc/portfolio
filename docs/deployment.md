@@ -51,8 +51,12 @@ workspace build; shared UI source is included through npm workspaces.
 All four services are public in this configuration; none is internal-only. `/`
 redirects temporarily to `/portfolio/`. More specific service prefixes precede
 the portfolio rewrite. Requests outside these prefixes have no matching service.
-The static services' destination `path` removes their public prefix for file
-lookup, while the browser retains its original URL and React Router base. Vite
+Explicit app-root rules precede descendant rules, so trailing-slash roots do
+not depend on zero-segment `:path*` matching. Descendant rules use `:path(.*)`
+and preserve a trailing slash in the captured path. The static services'
+destination `path` selects the file lookup path; the Vite services also strip
+their public prefix in a service-scoped route before the filesystem check.
+The browser retains its original URL and React Router base. Vite
 services check static files before falling back to `index.html` for client routes.
 Storybook serves its static files without an SPA fallback. The Next.js service
 receives the full path because its own `basePath` already includes the prefix.

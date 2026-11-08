@@ -8,7 +8,20 @@
       "installCommand": "cd ../.. && npm ci",
       "buildCommand": "npm run build",
       "outputDirectory": "dist",
-      "routes": [{ "handle": "filesystem" }, { "src": "/.*", "dest": "/index.html" }]
+      "routes": [
+        {
+          "src": "/portfolio/(.*)",
+          "dest": "/$1",
+          "continue": true
+        },
+        {
+          "handle": "filesystem"
+        },
+        {
+          "src": "/.*",
+          "dest": "/index.html"
+        }
+      ]
     },
     "sanitiser": {
       "root": "apps/sanitiser",
@@ -23,7 +36,20 @@
       "installCommand": "cd ../.. && npm ci",
       "buildCommand": "npm run build",
       "outputDirectory": "dist",
-      "routes": [{ "handle": "filesystem" }, { "src": "/.*", "dest": "/index.html" }]
+      "routes": [
+        {
+          "src": "/portfolio/demo/(.*)",
+          "dest": "/$1",
+          "continue": true
+        },
+        {
+          "handle": "filesystem"
+        },
+        {
+          "src": "/.*",
+          "dest": "/index.html"
+        }
+      ]
     },
     "storybook": {
       "root": "apps/storybook",
@@ -33,23 +59,67 @@
       "outputDirectory": "dist"
     }
   },
-  "redirects": [{ "source": "/", "destination": "/portfolio/", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/portfolio/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
-      "source": "/portfolio/sanitiser/:path*",
-      "destination": { "service": "sanitiser" }
+      "source": "/portfolio/sanitiser/",
+      "destination": {
+        "service": "sanitiser"
+      }
     },
     {
-      "source": "/portfolio/demo/:path*",
-      "destination": { "service": "storefront", "path": "/:path*" }
+      "source": "/portfolio/sanitiser/:path(.*)",
+      "destination": {
+        "service": "sanitiser"
+      }
     },
     {
-      "source": "/portfolio/storybook/:path*",
-      "destination": { "service": "storybook", "path": "/:path*" }
+      "source": "/portfolio/demo/",
+      "destination": {
+        "service": "storefront",
+        "path": "/index.html"
+      }
     },
     {
-      "source": "/portfolio/:path*",
-      "destination": { "service": "portfolio", "path": "/:path*" }
+      "source": "/portfolio/demo/:path(.*)",
+      "destination": {
+        "service": "storefront",
+        "path": "/:path"
+      }
+    },
+    {
+      "source": "/portfolio/storybook/",
+      "destination": {
+        "service": "storybook",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/portfolio/storybook/:path(.*)",
+      "destination": {
+        "service": "storybook",
+        "path": "/:path"
+      }
+    },
+    {
+      "source": "/portfolio/",
+      "destination": {
+        "service": "portfolio",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/portfolio/:path(.*)",
+      "destination": {
+        "service": "portfolio",
+        "path": "/:path"
+      }
     }
   ]
 }
