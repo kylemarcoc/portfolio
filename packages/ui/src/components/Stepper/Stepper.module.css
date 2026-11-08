@@ -39,7 +39,7 @@
   }
 
   .itemCurrent {
-    color: var(--ui-stepper-current-color, var(--ui-action-background));
+    color: var(--ui-stepper-current-color, var(--ui-accent));
     font-weight: 600;
   }
 
@@ -55,10 +55,10 @@
   }
 
   .itemCurrent .number {
-    border-color: var(--ui-stepper-current-background, var(--ui-action-background));
-    background: var(--ui-stepper-current-background, var(--ui-action-background));
+    border-color: var(--ui-stepper-current-background, var(--ui-accent));
+    background: var(--ui-stepper-current-background, var(--ui-accent));
     box-shadow: 0 0 0 4px var(--ui-stepper-current-ring, var(--ui-accent-surface));
-    color: var(--ui-stepper-current-text, var(--ui-action-text));
+    color: var(--ui-stepper-current-text, var(--ui-on-accent));
   }
 
   .itemComplete .number {

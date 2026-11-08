@@ -38,6 +38,37 @@ UI icons use `lucide-react` with named imports. Decorative icons are hidden from
 assistive technology; icon-only controls need an accessible name on the control.
 Toast icons are decorative so live regions announce only the message.
 
+### Buttons
+
+`Button` renders a native `<button>` and defaults to `type="button"`. Use
+`type="submit"` explicitly for form submission. It accepts native button props,
+including `ref`, form attributes, event handlers, and ARIA attributes, with
+`variant="primary"` (default) or `"secondary"`, and `size="default"` or `"icon"`.
+Icon buttons require an accessible name, such as `aria-label`; hide decorative
+icons from assistive technology.
+
+Set `loading` while an action is pending. The button becomes natively disabled,
+sets `aria-busy="true"`, and overlays a decorative spinner while keeping its
+content mounted, its accessible name intact, and its dimensions unchanged.
+Reduced motion stops the spinner animation. When loading ends, the button uses
+the caller's `disabled` and `aria-busy` values again. Consumers own asynchronous
+work, errors, translated labels, and any live-region announcements.
+
+```tsx
+<Button type="submit" loading={isSaving} disabled={!isValid}>
+  Save changes
+</Button>
+```
+
+Storybook includes loading, icon, disabled, and wrapped-label examples. Use the
+Theme toolbar to review both themes. `LinkButton` shares the visual variants
+and remains a React Router link for navigation.
+
+Both buttons import [Button.module.css](src/components/Button/Button.module.css),
+which defines scoped CSS classes using shared theme tokens in the `components`
+cascade layer. Consumer Tailwind utilities can override these defaults. Button
+types live in [Button.types.ts](src/components/Button/Button.types.ts).
+
 ### Content containers
 
 `Container` renders a centered, full-width `<div>` with a maximum width. It exports
@@ -131,6 +162,8 @@ activated. Consumers own workflow transitions and can add local styling with
 `--ui-stepper-current-background`, `--ui-stepper-current-ring`, and
 `--ui-stepper-current-text` on the component root to customize the current step
 colors.
+The default current step uses the shared accent background and on-accent text in
+both themes.
 
 ```tsx
 import { Stepper } from '@portfolio/ui';
@@ -289,7 +322,20 @@ Each consuming app imports Tailwind once, followed by the UI stylesheet, and reg
 @source '../../../../../packages/ui/src/components';
 ```
 
-The main stylesheet provides palette primitives, semantic Tailwind mappings, light and dark themes, and motion/scrollbar utilities. Semantic color utilities include canvas and surface colors, text, borders, actions, focus, disabled states, accents, success, warnings, errors, and overlays. The optional base stylesheet applies document defaults and shared interactive-card behavior. JavaScript imports never apply global styles implicitly, and page layout stays in the app.
+The main stylesheet provides palette primitives, semantic Tailwind mappings, light and dark themes, and motion/scrollbar utilities. Semantic color utilities include canvas and surface colors, text, borders, actions, focus, disabled states, accents, success, warnings, errors, and overlays. The optional base stylesheet applies document defaults and shared interactive-card behavior. Components may import scoped CSS Modules; global tokens and base styles require explicit stylesheet imports. Page layout stays in the app.
+
+Shared controls adapt the sanitiser's compact styling: default buttons have a
+42px minimum height, 12px semibold text, 12px by 19px padding, a 9px content gap,
+and 16px icons. Secondary buttons use the default surface with a muted hover
+surface. The `rounded-ui-control`, `rounded-ui-field`, and `rounded-ui-panel` utilities map to
+7px, 5px, and 10px tokens respectively. Buttons use the control radius, fields
+use the field radius with 10px padding, and cards use the panel radius. Fields
+retain `text-base` sizing; fields and body `Text` use a 1.7 line height.
+The optional base stylesheet supplies the canvas background, inherited form
+fonts and colors, touch defaults, hidden-element handling, and visible focus
+for links, buttons, fields, and disclosure summaries. Components keep their own
+focus, disabled, and invalid states. The sanitiser retains its page typography,
+workflow layout, and context-specific compact field sizing.
 
 Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Shared component colors, semantic `ui-*` Tailwind utilities, and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Use semantic color utilities such as `bg-ui-surface`, `text-ui-text-muted`, `border-ui-border`, `bg-ui-accent`, and `text-ui-error` for app UI so palette changes stay centralized. Palette primitives are for defining shared theme tokens and content-specific artwork.
 

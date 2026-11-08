@@ -18,17 +18,16 @@ describe('LinkButton', () => {
 
     const link = screen.getByRole('link', { name: 'View project' });
     expect(link.getAttribute('href')).toBe('/projects/sample');
-    expect(link.className).toContain('border-ui-border');
   });
 
-  it('uses the primary style by default', () => {
+  it('renders a link with the default variant', () => {
     render(
       <MemoryRouter>
         <LinkButton to="/">Go home</LinkButton>
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: 'Go home' }).className).toContain('bg-ui-action');
+    expect(screen.getByRole('link', { name: 'Go home' }).getAttribute('href')).toBe('/');
   });
 
   it('forwards anchor attributes, router options, and a ref', () => {

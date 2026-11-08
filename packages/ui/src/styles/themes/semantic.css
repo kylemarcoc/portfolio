@@ -33,6 +33,9 @@
   --radius-ui-sm: var(--ui-radius-sm);
   --radius-ui-md: var(--ui-radius-md);
   --radius-ui-lg: var(--ui-radius-lg);
+  --radius-ui-control: var(--ui-radius-control);
+  --radius-ui-field: var(--ui-radius-field);
+  --radius-ui-panel: var(--ui-radius-panel);
   --shadow-ui-card: var(--ui-shadow-card);
   --shadow-ui-dialog: var(--ui-shadow-dialog);
 }

@@ -3,6 +3,7 @@
   line-height: var(--ui-line-height-normal);
   font-weight: var(--ui-font-weight-normal);
   color: var(--ui-text-default);
+  background: var(--ui-surface-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -24,16 +25,45 @@ body {
 }
 
 button,
-a,
-[role='button'],
 input,
-input[type='button'],
-input[type='submit'],
-input[type='reset'],
 textarea,
 select {
   font: inherit;
+  color: inherit;
+}
+
+button,
+a,
+[role='button'],
+input[type='button'],
+input[type='submit'],
+input[type='reset'],
+select,
+summary {
   cursor: pointer;
+}
+
+button,
+a,
+input,
+textarea,
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+a {
+  color: var(--ui-accent);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 button:disabled,
@@ -49,6 +79,7 @@ textarea:disabled {
 
 h1,
 h2,
+h3,
 p,
 ul,
 li {
@@ -60,9 +91,9 @@ li {
   transition-timing-function: ease-out;
 }
 
-:where(a, button, [role='button'], select):focus-visible {
-  outline: 2px solid var(--ui-focus-color);
-  outline-offset: 3px;
+:where(a, button, [role='button'], input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--ui-focus-color);
+  outline-offset: 4px;
 }
 
 :where(a, button, [role='button']):not(:disabled):active {

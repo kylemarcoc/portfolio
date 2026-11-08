@@ -13,7 +13,7 @@ export type TextProps<T extends TextElement = 'span'> = TextOwnProps<T> &
   Omit<ComponentPropsWithRef<T>, keyof TextOwnProps<T>>;
 
 const variants: Record<TextVariant, string> = {
-  body: 'font-ui-sans text-base leading-normal text-ui-text',
+  body: 'font-ui-sans text-base leading-[1.7] text-ui-text',
   caption: 'font-ui-sans text-sm leading-normal text-ui-text-muted',
   label: 'font-ui-sans text-sm font-semibold leading-normal text-ui-text',
 };

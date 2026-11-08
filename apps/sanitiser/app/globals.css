@@ -5,19 +5,7 @@
 @source '../../../packages/ui/src/components';
 
 :root {
-  font-family: var(--ui-font-sans);
   font-size: 14px;
-  color: var(--ui-text-default);
-  background: var(--ui-surface-canvas);
-  font-synthesis: none;
-}
-
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  min-width: 320px;
 }
 .app-shell {
   display: flex;
@@ -27,62 +15,16 @@ body {
 main {
   flex: 1;
 }
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-button,
-a,
-input,
-textarea,
-summary {
-  -webkit-tap-highlight-color: transparent;
-}
-button {
-  cursor: pointer;
-}
 button:disabled {
-  cursor: not-allowed;
   opacity: 0.55;
 }
-button,
-a {
-  touch-action: manipulation;
-}
-button,
-input,
-textarea,
-select {
-  color: inherit;
-}
-a {
-  color: var(--ui-accent);
-}
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: 3px solid var(--ui-focus-color);
-  outline-offset: 4px;
-}
-[hidden] {
-  display: none !important;
-}
-svg {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  vertical-align: middle;
-}
-h1,
-h2,
-h3,
-p {
-  margin-top: 0;
+@layer base {
+  svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
 }
 h1,
 h2,
@@ -194,12 +136,6 @@ p {
   place-items: center;
   font-size: 10px;
   font-weight: 600;
-}
-.workflow {
-  --ui-stepper-current-color: var(--ui-accent);
-  --ui-stepper-current-background: var(--ui-accent);
-  --ui-stepper-current-ring: var(--ui-accent-surface);
-  --ui-stepper-current-text: var(--ui-on-accent);
 }
 main {
   min-height: calc(100vh - 220px);
@@ -356,22 +292,6 @@ main:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 19px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  min-height: 42px;
-  text-decoration: none;
-}
-.btn svg {
-  width: 16px;
-  height: 16px;
 }
 .btn-text {
   padding: 8px 0;
@@ -717,9 +637,6 @@ main:focus {
   align-items: start;
 }
 .panel {
-  border: 1px solid var(--ui-border-default);
-  border-radius: 10px;
-  background: var(--ui-surface-default);
   overflow: hidden;
 }
 .panel-heading {
@@ -758,12 +675,9 @@ main:focus {
   color: var(--ui-text-muted);
 }
 .search input {
-  width: 100%;
-  border: 1px solid var(--ui-border-default);
-  border-radius: 5px;
   padding: 9px 9px 9px 31px;
   font-size: 11px;
-  background: var(--ui-surface-default);
+  line-height: 1.5;
 }
 .filter-tabs {
   display: flex;
@@ -1075,15 +989,8 @@ main:focus {
   overflow-wrap: anywhere;
 }
 .editor-body textarea {
-  width: 100%;
-  resize: vertical;
   min-height: 78px;
-  border: 1px solid var(--ui-border-default);
-  border-radius: 5px;
-  padding: 10px;
-  background: var(--ui-surface-default);
   font-size: 12px;
-  line-height: 1.7;
 }
 .editor-status-actions {
   display: grid;
