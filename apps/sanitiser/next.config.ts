@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@portfolio/ui'],
   serverExternalPackages: ['@napi-rs/canvas', 'pdfjs-dist'],
   outputFileTracingIncludes: {
-    '/api/inngest': ['../../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+    '/api/inngest': [
+      '../../node_modules/pdfjs-dist/package.json',
+      '../../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
+      '../../node_modules/pdfjs-dist/standard_fonts/**/*',
+    ],
   },
 };
 

@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -10,6 +12,13 @@ const MAX_PAGES = 40;
 const MAX_PAGE_PIXELS = 16_000_000;
 const MAX_TOTAL_PIXELS = 80_000_000;
 const RENDER_SCALE = 1.5;
+// Resolve with Node at runtime; bundlers can replace import.meta-based
+// require.resolve calls with internal module IDs instead of filesystem paths.
+const nodeRequire = createRequire(join(process.cwd(), 'package.json'));
+// Serverless hosts may have no system fonts. Render standard fonts from PDF.js
+// data so missing host fonts cannot silently produce text-free previews/exports.
+const standardFontDataUrl =
+  join(dirname(nodeRequire.resolve('pdfjs-dist/package.json')), 'standard_fonts') + '/';
 
 function detectorsFor(text) {
   const matches = [];
@@ -131,7 +140,8 @@ export async function extractDocument(source, mode, reviews, savePreview) {
   const task = pdfjs.getDocument({
     data: bytes,
     isEvalSupported: false,
-    useSystemFonts: true,
+    useSystemFonts: false,
+    standardFontDataUrl,
     verbosity: 0,
   });
   const document = await task.promise;
@@ -217,7 +227,8 @@ export async function renderSanitisedDocument(source, mode, findings) {
   const task = pdfjs.getDocument({
     data: bytes,
     isEvalSupported: false,
-    useSystemFonts: true,
+    useSystemFonts: false,
+    standardFontDataUrl,
     verbosity: 0,
   });
   const document = await task.promise;
