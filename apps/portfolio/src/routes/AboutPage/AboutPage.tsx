@@ -26,8 +26,8 @@ export default function AboutPage() {
   const { t } = useTranslation();
   return (
     <main className="mx-auto max-w-5xl px-5 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-2xl shadow-slate-900/5 sm:p-10">
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
+      <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 shadow-ui-card sm:p-10">
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">
           {t('about.label')}
         </p>
 
@@ -36,25 +36,25 @@ export default function AboutPage() {
             <article
               key={key}
               data-interactive-card
-              className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
+              className="rounded-2xl border border-ui-border bg-ui-surface-muted p-5"
             >
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-ui-text">
                 {t(`about.highlights.${key}.title`)}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-700">
+              <p className="mt-2 text-sm leading-6 text-ui-text-muted">
                 {t(`about.highlights.${key}.description`)}
               </p>
             </article>
           ))}
         </div>
 
-        <div className="mt-8 rounded-2xl border border-blue-100 bg-blue-50 p-5">
-          <h2 className="text-base font-semibold text-slate-900">{t('about.builtWith')}</h2>
+        <div className="mt-8 rounded-2xl border border-ui-accent/30 bg-ui-accent-surface p-5">
+          <h2 className="text-base font-semibold text-ui-text">{t('about.builtWith')}</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {stack.map((item) => (
               <span
                 key={item}
-                className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-medium text-blue-800"
+                className="rounded-full border border-ui-accent/30 bg-ui-surface px-3 py-1 text-xs font-medium text-ui-accent"
               >
                 {item}
               </span>

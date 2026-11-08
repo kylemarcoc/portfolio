@@ -38,6 +38,7 @@ function mockSystemTheme(isDark: boolean) {
 }
 
 let themeColor: HTMLMetaElement;
+let themeStyles: HTMLStyleElement;
 
 function expectTheme(theme: 'light' | 'dark') {
   expect(
@@ -45,13 +46,18 @@ function expectTheme(theme: 'light' | 'dark') {
   ).toBeTruthy();
   expect(document.documentElement.dataset.uiTheme).toBe(theme);
   expect(document.documentElement.classList.contains('dark')).toBe(theme === 'dark');
-  expect(themeColor.getAttribute('content')).toBe(theme === 'dark' ? '#11100e' : '#fbfaf7');
+  expect(themeColor.getAttribute('content')).toBe(theme === 'dark' ? '#0c0a09' : '#fbfaf7');
 }
 
 beforeEach(() => {
   themeColor = document.createElement('meta');
   themeColor.name = 'theme-color';
-  document.head.append(themeColor);
+  themeStyles = document.createElement('style');
+  themeStyles.textContent = `
+    :root[data-ui-theme='light'] { --ui-surface-canvas: #fbfaf7; }
+    :root[data-ui-theme='dark'] { --ui-surface-canvas: #0c0a09; }
+  `;
+  document.head.append(themeColor, themeStyles);
 });
 
 afterEach(() => {
@@ -62,6 +68,7 @@ afterEach(() => {
   document.documentElement.classList.remove('dark');
   delete document.documentElement.dataset.uiTheme;
   themeColor.remove();
+  themeStyles.remove();
 });
 
 describe('ThemeProvider', () => {

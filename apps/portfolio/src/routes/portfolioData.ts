@@ -29,7 +29,7 @@ export const experiences = [
     company: 'KPMG (RG Manabat & Co.)',
     startDate: { year: 2026, month: 4 },
     endDate: null,
-    accent: 'bg-blue-600',
+    accent: 'bg-ui-accent',
     technologies:
       'ReactJS, TypeScript, TanStack Query, Redux, Redux Toolkit, Tailwind CSS, Material UI, Storybook, Jest, React Testing Library, Git, GitHub Copilot',
     highlights: [
@@ -50,7 +50,7 @@ export const experiences = [
     company: 'FELIX (ZZ Connect, Inc.)',
     startDate: { year: 2021, month: 7 },
     endDate: { year: 2026, month: 3 },
-    accent: 'bg-blue-600',
+    accent: 'bg-ui-accent',
     technologies:
       'ReactJS, TypeScript, Redux, Redux Toolkit, Tailwind CSS, Sass, Storybook, Jest, React Testing Library, Git, GitHub Copilot',
     highlights: [
@@ -72,7 +72,7 @@ export const experiences = [
     company: 'FUJITSU (WeServ Systems International, Inc.)',
     startDate: { year: 2017, month: 9 },
     endDate: { year: 2021, month: 4 },
-    accent: 'bg-blue-600',
+    accent: 'bg-ui-accent',
     technologies:
       'ReactJS, Redux, Redux-Thunk, Redux-Saga, Material UI, React Hooks, Storybook, Jest, VB.NET',
     highlights: [

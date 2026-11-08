@@ -4,7 +4,7 @@ import AppFooter from './AppFooter';
 
 export default function AppLayout() {
   return (
-    <div className="min-h-screen bg-ui-canvas text-stone-950 dark:text-stone-100">
+    <div className="min-h-screen bg-ui-canvas text-ui-text">
       <AppHeader />
       <Outlet />
       <AppFooter />

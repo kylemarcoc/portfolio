@@ -55,9 +55,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.dataset.uiTheme = theme;
-    document
-      .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute('content', isDark ? '#11100e' : '#fbfaf7');
+    const canvasColor = getComputedStyle(document.documentElement)
+      .getPropertyValue('--ui-surface-canvas')
+      .trim();
+    if (canvasColor) {
+      document
+        .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        ?.setAttribute('content', canvasColor);
+    }
   }, [isDark, theme]);
 
   const toggleTheme = useCallback(() => {
