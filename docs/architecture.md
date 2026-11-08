@@ -32,6 +32,12 @@ output does not establish that registry advisories were checked.
 | `packages/ui`       | `@portfolio/ui`         | Reusable components, tokens, styles, tests, and stories |
 | `packages/tsconfig` | `@portfolio/tsconfig`   | Shared TypeScript configuration                         |
 
+Workspace names and scripts are authoritative in each `package.json`; the root
+manifest is authoritative for workspace discovery and orchestration commands.
+The lockfile records resolved versions, while package manifests record supported
+ranges. Do not treat generated `dist/`, `out/`, `.next/`, or Turbo cache contents
+as architecture sources.
+
 ## Frontend architecture
 
 - Apps must not import another app's source. Keep application providers, routes,
@@ -44,6 +50,9 @@ output does not establish that registry advisories were checked.
   code needs them.
 - Redux Toolkit, Axios, and TanStack Query belong to the storefront. Preserve the
   separation between Redux cart state and Query-managed remote data.
+- The portfolio and storefront own separate i18next instances and locale files.
+  Do not move translations into the UI package or make either app depend on the
+  other's providers.
 - Consume shared UI through public entry points: `@portfolio/ui`,
   `@portfolio/ui/router`, and `@portfolio/ui/virtualized`. Keep optional router and
   virtualization dependencies out of the core UI entry point.
@@ -97,6 +106,11 @@ within the page container. Its theme provider sets `data-ui-theme` and retains t
   of client code, public assets, and build-time values bundled into the client.
 - Follow [Deployment](deployment.md) when changing bases or build inputs and
   [Validation](validation.md) for checks spanning workspace boundaries.
+
+The application manifests own framework dependencies. `@portfolio/ui` declares
+React and its optional router and virtualization integrations as peers because it
+exports source for consumers to compile. `@portfolio/tsconfig` is configuration
+only and exports `base.json`; it has no runtime entry point.
 
 ## React
 

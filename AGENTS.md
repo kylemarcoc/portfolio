@@ -24,6 +24,11 @@ See [README.md](README.md) for installation, development commands, URLs, and
 deployment details. See [packages/ui/README.md](packages/ui/README.md) for shared
 component integration.
 
+For documentation-only work, read this file and
+[Validation](docs/validation.md), then read any guide whose claims are being
+changed. Verify documentation against its owning source; do not change runtime
+behavior merely to make a document accurate.
+
 ## Essential rules
 
 - Apps must not import another app's source. Consume shared UI through its public
@@ -35,6 +40,8 @@ component integration.
 - Update affected documentation when public exports, commands, behavior, or release
   procedures change. Verify statements against source and configuration; distinguish
   current behavior from proposed work.
+- Keep each maintained fact in one canonical document and link to it from other
+  entry points instead of copying detailed procedures.
 - Follow [Validation](docs/validation.md) before handing off changes. Report checks
   actually run, their results, and any checks that could not be completed.
 

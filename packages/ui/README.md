@@ -34,6 +34,11 @@ import { VirtualizedList } from '@portfolio/ui/virtualized';
 
 React and React DOM are peers; see `package.json` for the supported ranges. React Router is needed only for the router entry point, and TanStack Virtual only for the virtualized entry point. The root entry point imports neither. `Button` and `LinkButton` share primary and secondary styles and accept native element props, including refs; `LinkButton` also accepts router props. `TextInput` and `TextArea` accept native field props, including refs, and use shared theme tokens for their field, focus, disabled, and invalid states.
 
+Consume only the entry points declared in `package.json`; paths under `src/` are
+implementation details even though workspace bundlers compile the package source.
+When adding or removing a public export, update the owning index, this table,
+affected stories and tests, and every consuming app in the same change.
+
 UI icons use `lucide-react` with named imports. Decorative icons are hidden from
 assistive technology; icon-only controls need an accessible name on the control.
 Toast icons are decorative so live regions announce only the message.
@@ -308,6 +313,10 @@ The consuming app owns validation and uploading; `accept` is a picker hint.
 ```
 
 ## Styling
+
+Consumer setup requires all three pieces below: Tailwind, the shared stylesheet,
+and an `@source` rule for shared component classes. The base stylesheet is
+optional for an external consumer, but every app in this repository imports it.
 
 Each consuming app imports Tailwind once, followed by the UI stylesheet, and registers component sources with `@source`:
 

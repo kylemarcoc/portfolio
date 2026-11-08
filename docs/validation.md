@@ -40,6 +40,11 @@ For documentation-only changes, check formatting and relative links. Application
 checks are unnecessary unless the documentation changes executable examples or
 configuration that needs verification.
 
+The repository has no dedicated Markdown link-check script. For documentation
+changes, inspect every relative target from the document that contains it and
+confirm heading fragments against the target's rendered heading. Do not interpret
+site-root application URLs such as `/portfolio/` as repository file paths.
+
 ## Choosing checks
 
 | Change                                      | Required checks                                                                                                      |
@@ -60,6 +65,11 @@ block `.ps1` launchers, use `npm.cmd` and `npx.cmd`. Check local Markdown links
 relative to each document's directory and verify that heading fragments exist in
 their target documents. Documentation must describe the current source and scripts;
 do not mark proposed behavior as implemented.
+
+When a documentation change includes a command example, compare it with the
+owning manifest or workflow and run safe local examples when practical. Do not
+run deployment, publishing, credential, or other external mutation commands as
+documentation validation.
 
 ## CI coverage and handoff
 

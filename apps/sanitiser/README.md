@@ -28,15 +28,25 @@ finding review, edits, selection, exclusion, rescan, and a downloadable JSON rev
 plan. Refreshing clears the session. The demo controls can simulate a failed
 request or an empty scan.
 
+The 20 MB limit and PDF media-type check run in the browser and are demonstration
+validation only. They do not inspect file signatures or make untrusted documents
+safe. Object URLs are used for local previews and downloads; the app has no upload
+endpoint.
+
 At the repository root, run `npm run dev:sanitiser` and open
 `http://localhost:3000/portfolio/sanitiser/`. Run `npm run build:sanitiser` to
 write the static site to this workspace's `out/` directory.
 
-Run `npm run typecheck --workspace=@portfolio/sanitiser` from the repository root
-to generate Next.js route types and check the TypeScript workflow. This workspace
-has no test or preview script, and the root Vitest command does not test its
+| Task       | Root command                                         | Result                                            |
+| ---------- | ---------------------------------------------------- | ------------------------------------------------- |
+| Develop    | `npm run dev:sanitiser`                              | Starts Next.js with the configured base path      |
+| Type-check | `npm run typecheck --workspace=@portfolio/sanitiser` | Generates route types, then runs TypeScript       |
+| Build      | `npm run build:sanitiser`                            | Writes the static export to `apps/sanitiser/out/` |
+
+There is no workspace test or preview script. Serve the export beneath
+`/portfolio/sanitiser/` when checking built asset paths; serving `out/` directly
+at `/` does not reproduce GitHub Pages. The root Vitest command does not test this
 workflow. Use the sanitiser steps in the
 [release checks](../../docs/deployment.md#release-checks) for manual validation,
 and follow the [validation guide](../../docs/validation.md) for repository checks.
-Preview the export under its configured
-`/portfolio/sanitiser/` base; see [routing and deployment](../../docs/deployment.md).
+See [routing and deployment](../../docs/deployment.md) for the combined site.

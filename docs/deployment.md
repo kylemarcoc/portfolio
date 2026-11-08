@@ -27,8 +27,10 @@ The storefront's [home link](../apps/storefront/src/app/App.tsx) currently targe
 development URL to `/portfolio/`; the production link leaves the project site
 instead of returning to `/portfolio/`. Use the explicit portfolio URL from the
 [development table](../README.md#development) or `/portfolio/` on the deployed host
-when checking the portfolio separately. The portfolio's selected-work links are
-currently hidden, and the sanitiser has no cross-app navigation.
+when checking the portfolio separately. This is a documented implementation
+limitation, not the intended cross-app navigation contract. The portfolio's
+selected-work links are currently hidden, and the sanitiser has no cross-app
+navigation.
 
 ## Release workflow
 
@@ -70,6 +72,11 @@ so later local Storybook builds use their default base. Vite and Storybook outpu
 remain in each app's `dist/` directory; the sanitiser export is in
 `apps/sanitiser/out/`. The workflow assembles the combined artifact and copies the
 portfolio's `index.html` to the site-level `404.html`.
+
+This reproduces the build inputs but does not assemble or publish the Pages
+artifact. Use the deployment workflow's staging commands as the authoritative
+assembly recipe. Running those commands locally is safe; uploading or deploying
+the artifact is a separate, explicitly authorized release action.
 
 ## Release checks
 

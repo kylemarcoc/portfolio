@@ -7,6 +7,8 @@ and other required guides.
 - Do not register inactive routes (such as unregistered page components) or expose
   hidden sections incidentally while refactoring.
 - Portfolio content lives in `apps/portfolio/src/routes/portfolioData.ts`.
+- Portfolio routes are registered in `apps/portfolio/src/app/router/index.tsx`;
+  the presence of a component under `src/routes` does not make it reachable.
 - Portfolio header: show the profile name as a home link instead of section navigation.
   Keep the name, theme, and language controls available on both the home and not-found routes.
 - Portfolio footer: show the profile and a translated “Powered By”
@@ -23,6 +25,10 @@ and other required guides.
   cannot be added; quantity updates remove a line when no stock remains. The cart resets on reload;
   it has no persistent cart, checkout, or payment flow.
 
+The app-local locale resources and provider setup are the source of truth for
+translated UI. Shared components expose labels and ARIA props but do not own
+portfolio or storefront copy.
+
 ## Sanitiser prototype
 
 - Keep the sanitiser demo local to the current browser tab. Session creation,
@@ -35,6 +41,8 @@ and other required guides.
 - Only the built-in fictional sample can generate an updated PDF. Uploaded PDFs
   keep their original contents; the downloaded JSON plan must continue to label
   findings as simulated. Refreshing clears the current session.
+- The 20 MB PDF limit and PDF media-type check are client-side demo validation,
+  not a security boundary or proof that a file is a valid PDF.
 
 ## Interaction and accessibility
 

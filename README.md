@@ -2,6 +2,20 @@
 
 An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a static export for GitHub Pages. Each app has its own entry point, state, styles, dependencies, and build.
 
+## Documentation
+
+| Document                                | Use it for                                                                         |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Architecture](./docs/architecture.md)  | Workspace boundaries, shared UI integration, dependencies, and build configuration |
+| [Behavior](./docs/behavior.md)          | Application contracts, fallbacks, translations, themes, and accessibility          |
+| [Deployment](./docs/deployment.md)      | Base paths, GitHub Pages assembly, release checks, and rollback                    |
+| [Validation](./docs/validation.md)      | Required checks by change type and CI coverage                                     |
+| [Shared UI](./packages/ui/README.md)    | Public entry points, component contracts, styling, and accessibility               |
+| [Sanitiser](./apps/sanitiser/README.md) | Prototype scope, source ownership, commands, and limitations                       |
+
+Coding agents should start with [AGENTS.md](./AGENTS.md), which identifies the
+guides required for each kind of change.
+
 ## Workspace layout
 
 ```text
@@ -54,7 +68,7 @@ Keep app-specific features, APIs, state, tests, and translations inside their ow
 
 ## Install
 
-Use Node.js 22.22.2+ on the Node 22 release line, or 24.15.0+ on Node 24, to satisfy the locked tooling's engine requirements. CI uses Node 22.
+Use Node.js 22.22.2+ on the Node 22 release line, or 24.15.0+ on Node 24, to satisfy the locked tooling's engine requirements. CI uses the latest available Node 22 release through `actions/setup-node`.
 
 The root `package.json` declares the npm version in `packageManager`. Use that version and the committed root lockfile for reproducible installs. In Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy blocks the corresponding `.ps1` launchers.
 
@@ -120,6 +134,11 @@ npm run test --workspace=@portfolio/storefront
 npm run build --workspace=@portfolio/site
 ```
 
+Workspace names are defined in each workspace's `package.json`; use those names,
+not folder paths, with npm's `--workspace` option. Storybook and the sanitiser do
+not define test scripts, and only the portfolio and storefront define preview
+scripts. See [Validation](./docs/validation.md) before choosing checks for a change.
+
 The portfolio, storefront, sanitiser, and Storybook compile imports from the source-first `@portfolio/ui` package directly. Each imports Tailwind once, imports `@portfolio/ui/styles.css` and `@portfolio/ui/base.css`, and explicitly registers shared component sources for Tailwind. Shared palette tokens, document defaults, and opt-in motion utilities live in the UI package; apps use its semantic color utilities and keep page layout and feature styling in their own source. The portfolio's `globals.css` only loads shared styles and registers component sources. Shared UI edits update through Vite without a package prebuild. Components, tests, and stories live in `packages/ui/src/components/`. TypeScript settings are inherited through the configuration workspace. See [packages/ui/README.md](./packages/ui/README.md) for entry points, stylesheet imports, and theme integration.
 
 Follow [AGENTS.md](./AGENTS.md) for essential repository rules and required reading in the [architecture](./docs/architecture.md), [behavior](./docs/behavior.md), [deployment](./docs/deployment.md), and [validation](./docs/validation.md) guides.
@@ -158,4 +177,6 @@ The [CI workflow](./.github/workflows/ci.yml) installs dependencies, lints, test
 
 This repository is deployed as the GitHub Pages project site `https://kylemarcoc.github.io/portfolio/`. The portfolio uses `/portfolio/`, the storefront uses `/portfolio/demo/`, the Storybook build uses `/portfolio/storybook/`, and the sanitiser uses `/portfolio/sanitiser/`. The artifact is staged at the site root; GitHub Pages serves it under the repository's `/portfolio/` prefix. GitHub Pages provides one site-level custom 404 document, so unmatched direct URLs, including unbuilt paths under the app prefixes, fall back to the portfolio. The storefront and sanitiser currently have only their root content route; adding nested content routes requires corresponding static output and a hosting strategy.
 
-This is a monorepo with three independently buildable apps and one combined Pages deployment. It does not use runtime microfrontend composition.
+This is a monorepo with three independently buildable user-facing apps, a
+separately buildable Storybook catalog, and one combined Pages deployment. It
+does not use runtime microfrontend composition.
