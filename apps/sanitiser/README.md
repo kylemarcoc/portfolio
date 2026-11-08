@@ -156,10 +156,15 @@ Exports are rebuilt from page images, without searchable text, interactive forms
 or original PDF metadata. Unselected and excluded findings retain their original
 appearance. The JSON review plan contains original matched text.
 
-The server renderer bundles PDF.js standard fonts for previews and exports rather
-than relying on fonts installed on the host. After deploying a rendering fix,
+The server renderer bundles PDF.js standard fonts for previews and exports and
+registers a bundled font for match measurements and replacement text rather than
+relying on fonts installed on the host. Extraction preserves PDF.js line-break
+markers so address findings stay on their own rows. After deploying a rendering fix,
 rescan existing documents to regenerate stored previews and approve a new export;
 previously generated files are not rebuilt automatically.
+
+Completed analysis polls reload the session revision after reading the job so a
+job finishing during a poll does not leave the review with an outdated revision.
 
 A small personal demo may fit free plans; no zero-cost guarantee is implied.
 Checked November 8, 2026: [Supabase Free](https://supabase.com/pricing) includes

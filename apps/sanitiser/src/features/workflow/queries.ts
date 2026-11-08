@@ -68,7 +68,11 @@ export async function queryJob(
     return jsonSuccess({ jobId: job.id, status: job.status, error: job.error });
   const result = JSON.parse(job.result_json);
   if (job.kind === 'analysis') {
-    const reviews = JSON.parse(session.review_json);
+    // Analysis can complete after the first session read but before the job
+    // read. Reload its revision so the returned findings can be reviewed.
+    const currentSession = await requireSession(request, sessionId);
+    if (isResponse(currentSession)) return currentSession;
+    const reviews = JSON.parse(currentSession.review_json);
     const findings = (result.findings as Finding[]).map((finding) =>
       reviews[finding.id]
         ? { ...finding, ...reviews[finding.id], draft: reviews[finding.id].replacement }
@@ -81,8 +85,8 @@ export async function queryJob(
       pageCount: result.pageCount,
       pageSizes: result.pageSizes,
       warnings: result.warnings,
-      mode: session.mode,
-      revision: session.revision,
+      mode: currentSession.mode,
+      revision: currentSession.revision,
     });
   }
   return jsonSuccess({

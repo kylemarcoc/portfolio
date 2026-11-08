@@ -1,4 +1,5 @@
 import { Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { measurementFontFamily } from './pdf-fonts.mjs';
 
 // Match PDF.js text-layer positioning, including page rotation and crop offsets.
 export function textMatchRect(item, style, viewport, context, start, end) {
@@ -10,7 +11,9 @@ export function textMatchRect(item, style, viewport, context, start, end) {
   const descent = (style.descent ?? -0.2) * fontHeight;
   const advance = (style.vertical ? item.height : item.width) * viewport.scale;
 
-  context.font = `${fontHeight}px ${style.fontFamily || 'sans-serif'}`;
+  // Always use a known font for proportional measurements. Host fallback fonts
+  // can give identical widths for different substrings on serverless runtimes.
+  context.font = `${fontHeight}px "${measurementFontFamily}"`;
   const measuredWidth = context.measureText(item.str).width;
   const fractionAt = (index) =>
     measuredWidth > 0

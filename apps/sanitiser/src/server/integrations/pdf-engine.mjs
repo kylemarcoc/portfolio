@@ -1,24 +1,16 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { textMatchRect } from './pdf-text-geometry.mjs';
+import { measurementFontFamily, standardFontDataUrl } from './pdf-fonts.mjs';
 
 const MAX_PAGES = 40;
 const MAX_PAGE_PIXELS = 16_000_000;
 const MAX_TOTAL_PIXELS = 80_000_000;
 const RENDER_SCALE = 1.5;
-// Resolve with Node at runtime; bundlers can replace import.meta-based
-// require.resolve calls with internal module IDs instead of filesystem paths.
-const nodeRequire = createRequire(join(process.cwd(), 'package.json'));
-// Serverless hosts may have no system fonts. Render standard fonts from PDF.js
-// data so missing host fonts cannot silently produce text-free previews/exports.
-const standardFontDataUrl =
-  join(dirname(nodeRequire.resolve('pdfjs-dist/package.json')), 'standard_fonts') + '/';
 
 function detectorsFor(text) {
   const matches = [];
@@ -48,7 +40,7 @@ function detectorsFor(text) {
       type: 'Postal address',
       entity: 'ADDRESS',
       pattern:
-        /(?:postal\s+address|home\s+address|residential\s+address|address)\s*[:-]?\s+([^\r\n]{8,100})/giu,
+        /(?:^|\n)(?:postal\s+address|home\s+address|residential\s+address|mailing\s+address|address)[ \t]*[:-]?[ \t]+([^\r\n]{8,100})/giu,
       group: 1,
     },
     {
@@ -183,8 +175,13 @@ export async function extractDocument(source, mode, reviews, savePreview) {
       let text = '';
 
       for (const item of content.items) {
-        if (!('str' in item) || !item.str) continue;
-        if (text) text += spans.at(-1)?.hasEOL ? '\n' : ' ';
+        if (!('str' in item)) continue;
+        // PDF.js can emit an empty item solely to mark a new line.
+        if (!item.str) {
+          if (item.hasEOL && text && !text.endsWith('\n')) text += '\n';
+          continue;
+        }
+        if (text && !text.endsWith('\n')) text += spans.at(-1)?.hasEOL ? '\n' : ' ';
         const start = text.length;
         text += item.str;
         spans.push({
@@ -280,7 +277,7 @@ export async function renderSanitisedDocument(source, mode, findings) {
         context.fillRect(x, y, rectWidth, rectHeight);
         if (mode === 'anonymisation') {
           const fontSize = Math.max(7, Math.min(rectHeight * 0.72, 18));
-          context.font = `${fontSize}px sans-serif`;
+          context.font = `${fontSize}px "${measurementFontFamily}"`;
           context.fillStyle = '#374151';
           context.fillText(finding.replacement, x + 1, y + fontSize, rectWidth - 2);
         }

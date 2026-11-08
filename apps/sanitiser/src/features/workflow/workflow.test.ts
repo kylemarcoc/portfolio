@@ -150,6 +150,7 @@ import {
   jobAction,
 } from './actions';
 import { cleanupExpiredSessions, getJob, requireSession } from './data';
+import * as workflowData from './data';
 import { uploadPdf } from './service';
 import { exportPdf, previewPage } from './queries';
 import { processPdfJob } from './jobs';
@@ -219,6 +220,27 @@ it('rejects malformed input before accessing any cloud service', async () => {
   expect(await createSessionAction({ mode: 'unknown' })).toMatchObject({ ok: false, status: 400 });
   expect(await reviewAction(null)).toMatchObject({ ok: false, status: 400 });
   expect(await approvalAction({ confirmed: false })).toMatchObject({ ok: false, status: 400 });
+});
+
+it('returns the completed analysis revision when the job finishes during a poll', async () => {
+  const s = await session();
+  await upload(s);
+  const credentials = { sessionId: s.id, token: s.token };
+  const job = data<{ jobId: string }>(await analyseAction(credentials));
+  const originalGetJob = workflowData.getJob;
+  const poll = vi.spyOn(workflowData, 'getJob').mockImplementationOnce(async (sessionId, jobId) => {
+    await processPdfJob(sessionId, jobId);
+    return originalGetJob(sessionId, jobId);
+  });
+  try {
+    const result = data<AnalysisResult>(await jobAction({ ...credentials, jobId: job.jobId }));
+    expect(result.revision).toBe(1);
+    expect(
+      await reviewAction({ ...credentials, revision: result.revision, findings: result.findings }),
+    ).toMatchObject({ ok: true });
+  } finally {
+    poll.mockRestore();
+  }
 });
 
 describe.each(['anonymisation', 'redaction'] as const)('%s workflow', (mode) => {
