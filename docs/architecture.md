@@ -51,8 +51,9 @@ output does not establish that registry advisories were checked.
   components, tests, and stories live in `packages/ui/src/components`. Update
   relevant stories when adding component variants or changing public behavior.
   Storybook configuration lives in `apps/storybook/.storybook`.
-- Shared components use semantic `--ui-*` tokens. Keep app-specific styling in its
-  owning app.
+- Shared components and apps use semantic `--ui-*` tokens and `ui-*` Tailwind
+  color utilities. Keep app-specific layouts and feature styling in their owning
+  apps, and keep shared palette values in `packages/ui`.
 - Styling integration (details in [packages/ui/README.md](../packages/ui/README.md)):
   - Consumers compile Tailwind once, import the UI stylesheet explicitly, and
     register component sources with `@source`.
@@ -69,8 +70,8 @@ It uses `@portfolio/ui` core components, while Next.js App Router owns navigatio
 the optional `@portfolio/ui/router` entry point is only for React Router consumers.
 The portfolio's `globals.css` only loads the shared styles and registers the
 component sources. Shared opt-in motion utilities provide its animations; the
-page owns scroll observation and layout, and the theme button scopes its token
-overrides through Tailwind classes. The portfolio uses shared `Header` and
+page owns scroll observation and layout, and the theme provider switches the
+shared light and dark palette. The portfolio uses shared `Header` and
 `Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
 owns the page wrapper and renders `AppHeader` before the route outlet and
 `AppFooter` after it; the router only configures routes and the deployment base.

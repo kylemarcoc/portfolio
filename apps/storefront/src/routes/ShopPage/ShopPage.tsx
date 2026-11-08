@@ -43,7 +43,7 @@ function ProductPagination({
       aria-label={t('shop.pages', { position })}
       className="flex w-full min-w-0 flex-col items-center justify-between gap-3 sm:flex-row md:col-span-2"
     >
-      <p className="text-center text-sm text-stone-600 sm:text-left">
+      <p className="text-center text-sm text-ui-text-muted sm:text-left">
         {t('shop.showing', {
           from: (page - 1) * ITEMS_PER_PAGE + 1,
           to: Math.min(page * ITEMS_PER_PAGE, totalProducts),
@@ -56,7 +56,7 @@ function ProductPagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
           aria-label={t('shop.previousPage')}
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-l-md border border-stone-300 bg-ui-canvas text-stone-900 transition hover:bg-ui-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stone-950 disabled:cursor-not-allowed disabled:opacity-40"
+          className="relative inline-flex h-9 w-9 items-center justify-center rounded-l-md border border-ui-border bg-ui-canvas text-ui-text transition hover:bg-ui-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft aria-hidden="true" focusable="false" className="h-4 w-4" />
         </button>
@@ -68,11 +68,11 @@ function ProductPagination({
             aria-current={page === pageNumber ? 'page' : undefined}
             aria-label={t('shop.page', { page: pageNumber })}
             className={[
-              'relative -ml-px h-9 min-w-9 items-center justify-center border px-3 text-sm font-medium transition focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stone-950',
+              'relative -ml-px h-9 min-w-9 items-center justify-center border px-3 text-sm font-medium transition focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ui-focus',
               pageNumber === page ? 'inline-flex' : 'hidden sm:inline-flex',
               page === pageNumber
-                ? 'z-10 border-stone-950 bg-stone-950 text-white'
-                : 'border-stone-300 bg-ui-canvas text-stone-900 hover:bg-ui-surface-muted',
+                ? 'z-10 border-ui-action bg-ui-action text-ui-on-action'
+                : 'border-ui-border bg-ui-canvas text-ui-text hover:bg-ui-surface-muted',
             ].join(' ')}
           >
             {pageNumber}
@@ -83,7 +83,7 @@ function ProductPagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
           aria-label={t('shop.nextPage')}
-          className="relative -ml-px inline-flex h-9 w-9 items-center justify-center rounded-r-md border border-stone-300 bg-ui-canvas text-stone-900 transition hover:bg-ui-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stone-950 disabled:cursor-not-allowed disabled:opacity-40"
+          className="relative -ml-px inline-flex h-9 w-9 items-center justify-center rounded-r-md border border-ui-border bg-ui-canvas text-ui-text transition hover:bg-ui-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight aria-hidden="true" focusable="false" className="h-4 w-4" />
         </button>
@@ -209,21 +209,21 @@ export default function ShopPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <header className="mb-6 rounded-3xl border border-stone-200 bg-ui-surface-muted p-4 text-stone-950 shadow-lg shadow-stone-900/5 sm:mb-8 sm:rounded-[2rem] sm:p-8">
+      <header className="mb-6 rounded-3xl border border-ui-border bg-ui-surface-muted p-4 text-ui-text shadow-ui-card sm:mb-8 sm:rounded-[2rem] sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-stone-500">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-ui-text-muted">
               {t('shop.demoNotice')}
             </p>
             <h1 className="font-serif text-2xl font-medium leading-tight sm:text-4xl">
               {t('shop.title')}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ui-text-muted sm:text-base">
               {t('shop.description')}
             </p>
           </div>
 
-          <div className="w-fit max-w-full break-words rounded-2xl border border-stone-300 bg-ui-canvas px-4 py-3 text-sm text-stone-800">
+          <div className="w-fit max-w-full break-words rounded-2xl border border-ui-border bg-ui-canvas px-4 py-3 text-sm text-ui-text">
             {t('shop.cartCount', { count: totalItems })} •{' '}
             {discountedTotal < totalPrice && (
               <span className="mr-1 line-through">${totalPrice.toFixed(2)}</span>
@@ -234,13 +234,13 @@ export default function ShopPage() {
       </header>
 
       {isLoading && (
-        <div className="mb-6 rounded-2xl border border-stone-200 bg-ui-canvas p-4 text-stone-700">
+        <div className="mb-6 rounded-2xl border border-ui-border bg-ui-canvas p-4 text-ui-text">
           {t('shop.loading')}
         </div>
       )}
 
       {isError && (
-        <div className="mb-6 rounded-2xl border border-rose-700/30 bg-rose-100 p-4 text-rose-900">
+        <div className="mb-6 rounded-2xl border border-ui-error/30 bg-ui-error-surface p-4 text-ui-error">
           {t('shop.error')}
         </div>
       )}
@@ -258,8 +258,8 @@ export default function ShopPage() {
             className={[
               'rounded-full border px-4 py-2 text-sm font-medium transition',
               filter === option
-                ? 'border-stone-950 bg-stone-950 text-white'
-                : 'border-stone-300 bg-ui-canvas text-stone-900 hover:bg-ui-surface-muted',
+                ? 'border-ui-action bg-ui-action text-ui-on-action'
+                : 'border-ui-border bg-ui-canvas text-ui-text hover:bg-ui-surface-muted',
             ].join(' ')}
           >
             {option === 'all'
@@ -295,7 +295,7 @@ export default function ShopPage() {
               <article
                 key={item.id}
                 data-interactive-card
-                className="overflow-hidden rounded-3xl border border-stone-200 bg-ui-canvas shadow-lg shadow-stone-900/5"
+                className="overflow-hidden rounded-3xl border border-ui-border bg-ui-surface shadow-ui-card"
               >
                 <div className="group relative overflow-hidden">
                   <img
@@ -307,8 +307,8 @@ export default function ShopPage() {
                     className={[
                       'absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold',
                       item.available
-                        ? 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-700/30'
-                        : 'bg-amber-100 text-amber-900 ring-1 ring-amber-700/30',
+                        ? 'bg-ui-success-surface text-ui-text ring-1 ring-ui-success/30'
+                        : 'bg-ui-warning-surface text-ui-text ring-1 ring-ui-warning/30',
                     ].join(' ')}
                   >
                     {item.available ? t('shop.available') : t('shop.unavailable')}
@@ -318,24 +318,24 @@ export default function ShopPage() {
                 <div className="space-y-4 p-4 sm:p-5">
                   <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs uppercase tracking-[0.2em] text-stone-500">
+                      <p className="text-xs uppercase tracking-[0.2em] text-ui-text-muted">
                         {item.category}
                       </p>
-                      <h2 className="mt-2 break-words text-xl font-semibold text-stone-950 sm:text-2xl">
+                      <h2 className="mt-2 break-words text-xl font-semibold text-ui-text sm:text-2xl">
                         {item.name}
                       </h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 sm:flex-col sm:items-end">
                       <div className="flex items-center gap-2">
                         {hasDiscount && (
-                          <del className="text-sm text-stone-500">${item.price.toFixed(2)}</del>
+                          <del className="text-sm text-ui-text-muted">${item.price.toFixed(2)}</del>
                         )}
-                        <span className="text-lg font-bold text-stone-950">
+                        <span className="text-lg font-bold text-ui-text">
                           ${(item.discountedPrice ?? item.price).toFixed(2)}
                         </span>
                       </div>
                       {hasDiscount && item.discountPercentage !== undefined && (
-                        <span className="text-xs font-semibold text-emerald-800">
+                        <span className="text-xs font-semibold text-ui-accent">
                           {t('shop.discount', {
                             percent: item.discountPercentage.toFixed(2).replace(/\.?0+$/, ''),
                           })}
@@ -344,15 +344,15 @@ export default function ShopPage() {
                     </div>
                   </div>
 
-                  <p className="text-sm leading-6 text-stone-700">{item.description}</p>
+                  <p className="text-sm leading-6 text-ui-text-muted">{item.description}</p>
 
                   <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:items-center">
-                    <label className="flex items-center gap-2 text-sm text-stone-700">
+                    <label className="flex items-center gap-2 text-sm text-ui-text">
                       {t('shop.qty')}
                       <select
                         value={quantity}
                         onChange={(event) => handleQuantityChange(item.id, event.target.value)}
-                        className="rounded-lg border border-stone-300 bg-ui-canvas px-2 py-1.5 text-stone-900 focus:border-stone-700 focus:outline-none focus:ring-2 focus:ring-stone-700/20"
+                        className="rounded-lg border border-ui-border bg-ui-canvas px-2 py-1.5 text-ui-text focus:border-ui-focus focus:outline-none focus:ring-2 focus:ring-ui-focus/20"
                         disabled={!item.available || remainingQuantity === 0}
                       >
                         {Array.from(
@@ -400,11 +400,11 @@ export default function ShopPage() {
         aria-label={t('shop.openCart', { count: totalItems })}
         aria-haspopup="dialog"
         aria-expanded={isCartOpen}
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-stone-950 text-white shadow-xl shadow-stone-950/25 transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-950 sm:bottom-8 sm:right-8 sm:h-16 sm:w-16"
+        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-ui-action text-ui-on-action shadow-ui-card transition hover:bg-ui-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus sm:bottom-8 sm:right-8 sm:h-16 sm:w-16"
       >
         <ShoppingCart aria-hidden="true" focusable="false" className="h-7 w-7" />
         {totalItems > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white ring-2 ring-ui-canvas">
+          <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-ui-error px-1 text-xs font-bold text-ui-canvas ring-2 ring-ui-canvas">
             {totalItems}
           </span>
         )}
@@ -418,18 +418,15 @@ export default function ShopPage() {
           initialFocusRef={cartCloseRef}
           returnFocusRef={cartTriggerRef}
           overlayClassName="flex justify-end"
-          backdropClassName="bg-stone-950/50"
-          panelClassName="flex h-full w-full max-w-xl flex-col bg-ui-canvas shadow-2xl"
+          backdropClassName="bg-ui-overlay/50"
+          panelClassName="flex h-full w-full max-w-xl flex-col bg-ui-canvas shadow-ui-dialog"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-stone-200 p-4 sm:p-6">
+          <div className="flex items-center justify-between gap-3 border-b border-ui-border p-4 sm:p-6">
             <div>
-              <h2
-                id="cart-dialog-title"
-                className="font-serif text-2xl font-semibold text-stone-950"
-              >
+              <h2 id="cart-dialog-title" className="font-serif text-2xl font-semibold text-ui-text">
                 {t('shop.cart')}
               </h2>
-              <p className="mt-1 text-sm text-stone-600">
+              <p className="mt-1 text-sm text-ui-text-muted">
                 {t('shop.cartCount', { count: totalItems })}
               </p>
             </div>
@@ -438,7 +435,7 @@ export default function ShopPage() {
                 <button
                   type="button"
                   onClick={() => void handleClearCart()}
-                  className="text-sm font-medium text-stone-600 transition hover:text-stone-950"
+                  className="text-sm font-medium text-ui-text-muted transition hover:text-ui-text"
                 >
                   {t('shop.clear')}
                 </button>
@@ -448,7 +445,7 @@ export default function ShopPage() {
                 type="button"
                 onClick={closeCart}
                 aria-label={t('shop.closeCart')}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-stone-600 transition hover:bg-ui-surface-muted hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-stone-950"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-ui-text-muted transition hover:bg-ui-surface-muted hover:text-ui-text focus-visible:outline-2 focus-visible:outline-ui-focus"
               >
                 <X aria-hidden="true" focusable="false" className="h-5 w-5" />
               </button>
@@ -457,7 +454,7 @@ export default function ShopPage() {
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
             {cartProducts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-ui-surface-muted p-6 text-center text-stone-600">
+              <div className="rounded-2xl border border-dashed border-ui-border bg-ui-surface-muted p-6 text-center text-ui-text-muted">
                 {t('shop.empty')}
               </div>
             ) : (
@@ -466,7 +463,7 @@ export default function ShopPage() {
                   <li
                     key={item.id}
                     data-interactive-card
-                    className="flex gap-3 rounded-2xl border border-stone-200 bg-ui-surface-muted p-3"
+                    className="flex gap-3 rounded-2xl border border-ui-border bg-ui-surface-muted p-3"
                   >
                     <img
                       src={item.image}
@@ -477,15 +474,15 @@ export default function ShopPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="break-words font-medium text-stone-950">{item.name}</p>
-                          <p className="text-sm text-stone-600">
+                          <p className="break-words font-medium text-ui-text">{item.name}</p>
+                          <p className="text-sm text-ui-text-muted">
                             {t('shop.each', { price: item.price })}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => dispatch(removeFromCart(item.id))}
-                          className="text-xs font-medium text-rose-700 hover:text-rose-900"
+                          className="text-xs font-medium text-ui-error hover:text-ui-text"
                         >
                           {t('shop.remove')}
                         </button>
@@ -504,11 +501,11 @@ export default function ShopPage() {
                                 }),
                               )
                             }
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-ui-canvas text-lg text-stone-900 hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-stone-950"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-ui-border bg-ui-canvas text-lg text-ui-text hover:border-ui-focus focus-visible:outline-2 focus-visible:outline-ui-focus"
                           >
                             <Minus aria-hidden="true" focusable="false" className="h-4 w-4" />
                           </button>
-                          <span className="min-w-8 text-center text-sm font-semibold text-stone-900">
+                          <span className="min-w-8 text-center text-sm font-semibold text-ui-text">
                             {item.cartQuantity}
                           </span>
                           <button
@@ -523,16 +520,16 @@ export default function ShopPage() {
                               )
                             }
                             disabled={item.cartQuantity >= item.quantity}
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-ui-canvas text-lg text-stone-900 hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-stone-950 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-ui-border bg-ui-canvas text-lg text-ui-text hover:border-ui-focus focus-visible:outline-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Plus aria-hidden="true" focusable="false" className="h-4 w-4" />
                           </button>
                         </div>
 
-                        <span className="flex w-full flex-wrap items-center justify-end gap-x-2 font-semibold text-stone-950 sm:w-auto">
+                        <span className="flex w-full flex-wrap items-center justify-end gap-x-2 font-semibold text-ui-text sm:w-auto">
                           {item.discountedPrice !== undefined &&
                             item.discountedPrice < item.price && (
-                              <del className="text-sm font-normal text-stone-500">
+                              <del className="text-sm font-normal text-ui-text-muted">
                                 ${(item.price * item.cartQuantity).toFixed(2)}
                               </del>
                             )}
@@ -547,16 +544,16 @@ export default function ShopPage() {
               </ul>
             )}
 
-            <div className="mt-6 space-y-3 border-t border-stone-200 pt-5 text-sm text-stone-600">
+            <div className="mt-6 space-y-3 border-t border-ui-border pt-5 text-sm text-ui-text-muted">
               <div className="flex items-center justify-between">
                 <span>{t('shop.items')}</span>
                 <span>{totalItems}</span>
               </div>
-              <div className="flex items-center justify-between text-lg font-semibold text-stone-950">
+              <div className="flex items-center justify-between text-lg font-semibold text-ui-text">
                 <span>{t('shop.total')}</span>
                 <span className="flex items-center gap-2">
                   {discountedTotal < totalPrice && (
-                    <del className="text-sm font-normal text-stone-500">
+                    <del className="text-sm font-normal text-ui-text-muted">
                       ${totalPrice.toFixed(2)}
                     </del>
                   )}

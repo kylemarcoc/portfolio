@@ -28,7 +28,7 @@ const preview: Preview = {
       values: [
         { name: 'warm white', value: '#fbfaf7' },
         { name: 'white', value: '#ffffff' },
-        { name: 'dark', value: '#1c1917' },
+        { name: 'dark', value: '#0c0a09' },
       ],
     },
     controls: {

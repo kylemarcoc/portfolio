@@ -7,15 +7,12 @@ export default function App() {
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <div className="min-h-screen bg-ui-canvas text-stone-950 [color-scheme:light]">
+      <div className="min-h-screen bg-ui-canvas text-ui-text">
         <nav
           aria-label={t('navigation.label')}
           className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"
         >
-          <a
-            href={import.meta.env.DEV ? 'http://localhost:5173/' : '/'}
-            className="underline"
-          >
+          <a href={import.meta.env.DEV ? 'http://localhost:5173/' : '/'} className="underline">
             {t('navigation.homeLabel', { name: 'Kyle Marco Cabiling' })}
           </a>
           <label>

@@ -1,14 +1,13 @@
 'use client';
 
 import { createSamplePdf } from './samplePdf';
-import { ToastProvider } from '@portfolio/ui';
+import { Stepper, ToastProvider } from '@portfolio/ui';
 import { ApprovalStep } from './components/approval-step';
 import { ModeStep } from './components/mode-step';
 import { ReviewStep } from './components/review-step';
 import { SuccessStep } from './components/success-step';
 import { UploadStep } from './components/upload-step';
 import { WorkflowFooter, WorkflowHeader } from './components/workflow-chrome';
-import { Stepper } from './components/stepper';
 import { useSanitiserWorkflow } from './hooks/use-sanitiser-workflow';
 import { steps } from './types';
 
@@ -126,7 +125,12 @@ function SanitiserWorkflow() {
   return (
     <div className="app-shell">
       <WorkflowHeader />
-      <Stepper steps={steps} currentStep={state.step} aria-label="Sanitisation progress" />
+      <Stepper
+        steps={steps}
+        currentStep={state.step}
+        aria-label="Sanitisation progress"
+        className="workflow"
+      />
       <main id="main" ref={mainRef} tabIndex={-1}>
         {content}
       </main>

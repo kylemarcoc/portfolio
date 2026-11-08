@@ -13,8 +13,9 @@ workflow state types in `features/workflow/types.ts`. Its sample data lives in
 `data/sampleFindings.ts`, and `features/workflow/samplePdf.ts` creates the
 fictional sample PDF locally. The workflow uses the shared `@portfolio/ui`
 components and stylesheet; `app/globals.css` owns sanitiser-specific layout and
-workflow styling. Tailwind scans the shared component sources, and the document
-root sets `data-ui-theme="light"` for shared UI tokens.
+workflow styling while using the shared semantic palette tokens. Tailwind scans
+the shared component sources, and the document root sets `data-ui-theme="light"`
+for shared UI tokens.
 Next.js App Router remains responsible for routing; the shared router adapter
 targets React Router and is not used by this app.
 
