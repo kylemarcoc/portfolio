@@ -13,7 +13,15 @@
   --color-ui-disabled: var(--ui-disabled-background);
   --color-ui-on-disabled: var(--ui-disabled-text);
   --color-ui-success: var(--ui-status-success);
+  --color-ui-success-surface: var(--ui-status-success-surface);
+  --color-ui-warning: var(--ui-status-warning);
+  --color-ui-warning-surface: var(--ui-status-warning-surface);
   --color-ui-error: var(--ui-status-error);
+  --color-ui-error-surface: var(--ui-status-error-surface);
+  --color-ui-accent: var(--ui-accent);
+  --color-ui-accent-surface: var(--ui-accent-surface);
+  --color-ui-on-accent: var(--ui-on-accent);
+  --color-ui-overlay: var(--ui-overlay);
 
   --font-ui-sans: var(--ui-font-sans);
   --spacing-ui-1: var(--ui-space-1);

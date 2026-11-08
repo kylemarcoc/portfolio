@@ -4,11 +4,11 @@ This private, source-first workspace contains reusable React components, theme t
 
 ## Entry points
 
-| Import                      | Exports                                                                                                                                                          | Optional peer    |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `FileUpload`, `Footer`, `Header`, `Link`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
-| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                     | React Router     |
-| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                           | TanStack Virtual |
+| Import                      | Exports                                                                                                                                                                     | Optional peer    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `FileUpload`, `Footer`, `Header`, `Link`, `Stepper`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
+| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                                | React Router     |
+| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                                      | TanStack Virtual |
 
 ```tsx
 import {
@@ -21,6 +21,7 @@ import {
   Header,
   Link,
   PopupDialog,
+  Stepper,
   Text,
   TextArea,
   TextInput,
@@ -116,6 +117,29 @@ the Theme toolbar available for light/dark previews.
   <Text as="p">Review the latest updates from your team.</Text>
   <Link href="mailto:hello@example.com">Contact the team</Link>
 </Card>
+```
+
+### Step progress
+
+`Stepper` renders a labeled navigation landmark with an ordered list of steps. It
+exports `StepperProps`, accepts native `nav` props (including `className`, `style`,
+and `ref`), and requires an accessible `aria-label`. `currentStep` is a zero-based
+index; completed steps show a check and the current step exposes
+`aria-current="step"`. The steps are informational and do not navigate when
+activated. Consumers own workflow transitions and can add local styling with
+`className`. Set `--ui-stepper-current-color`,
+`--ui-stepper-current-background`, `--ui-stepper-current-ring`, and
+`--ui-stepper-current-text` on the component root to customize the current step
+colors.
+
+```tsx
+import { Stepper } from '@portfolio/ui';
+
+<Stepper
+  aria-label="Application progress"
+  steps={['Details', 'Documents', 'Review']}
+  currentStep={1}
+/>;
 ```
 
 ### Links
@@ -265,16 +289,14 @@ Each consuming app imports Tailwind once, followed by the UI stylesheet, and reg
 @source '../../../../../packages/ui/src/components';
 ```
 
-The main stylesheet provides tokens, semantic Tailwind mappings, themes, and motion/scrollbar utilities. The optional base stylesheet applies document defaults and shared interactive-card behavior. JavaScript imports never apply global styles implicitly, and page-level styling stays in the app.
+The main stylesheet provides palette primitives, semantic Tailwind mappings, light and dark themes, and motion/scrollbar utilities. Semantic color utilities include canvas and surface colors, text, borders, actions, focus, disabled states, accents, success, warnings, errors, and overlays. The optional base stylesheet applies document defaults and shared interactive-card behavior. JavaScript imports never apply global styles implicitly, and page layout stays in the app.
 
-Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Both shared component colors and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Override semantic `--ui-*` variables in app styles to customize a brand.
+Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Shared component colors, semantic `ui-*` Tailwind utilities, and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Use semantic color utilities such as `bg-ui-surface`, `text-ui-text-muted`, `border-ui-border`, `bg-ui-accent`, and `text-ui-error` for app UI so palette changes stay centralized. Palette primitives are for defining shared theme tokens and content-specific artwork.
 
-The portfolio, storefront, and Storybook include these imports and source
-registration. The sanitiser uses its own CSS and does not consume this package.
-The portfolio uses
-the shared `Button` for its theme toggle and `LinkButton` for route actions. Its
-theme button scopes token overrides with Tailwind arbitrary-property classes,
-including `dark:` overrides. Page layout and scroll observation stay in the app.
+The portfolio, storefront, sanitiser, and Storybook all import these styles and
+register the shared component sources. The portfolio uses the shared `Button`
+for its theme toggle and `LinkButton` for route actions. The `ThemeProvider`
+controls light and dark mode; app layout and scroll observation stay in the app.
 
 `Button` defaults to `size="default"` and also supports `size="icon"` for a compact,
 round icon control. Supply an accessible name with `aria-label` when its content

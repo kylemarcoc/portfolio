@@ -24,8 +24,8 @@ function DialogExample() {
           initialFocusRef={closeRef}
           returnFocusRef={triggerRef}
           overlayClassName="flex items-center justify-center p-4"
-          backdropClassName="bg-black/50"
-          panelClassName="rounded-xl bg-white p-4"
+          backdropClassName="bg-ui-overlay/50"
+          panelClassName="rounded-xl bg-ui-surface p-4"
         >
           <h2 id="dialog-title">Dialog title</h2>
           <button ref={closeRef} type="button" onClick={closeDialog}>

@@ -9,8 +9,16 @@
   --ui-color-stone-700: #44403c;
   --ui-color-stone-900: #1c1917;
   --ui-color-stone-950: #0c0a09;
+  --ui-color-emerald-100: #d1fae5;
   --ui-color-emerald-700: #047857;
+  --ui-color-emerald-900: #064e3b;
   --ui-color-emerald-300: #6ee7b7;
+  --ui-color-amber-100: #fef3c7;
+  --ui-color-amber-300: #fcd34d;
+  --ui-color-amber-700: #b45309;
+  --ui-color-amber-900: #78350f;
+  --ui-color-rose-100: #ffe4e6;
   --ui-color-rose-700: #be123c;
   --ui-color-rose-300: #fda4af;
+  --ui-color-rose-900: #881337;
 }

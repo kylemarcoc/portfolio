@@ -7,6 +7,7 @@ export { Footer, type FooterProps } from './components/Footer';
 export { Header, type HeaderProps } from './components/Header';
 export { Link, type LinkProps } from './components/Link';
 export { PopupDialog, type PopupDialogProps } from './components/PopupDialog';
+export { Stepper, type StepperProps } from './components/Stepper';
 export { Text, type TextProps, type TextVariant } from './components/Text';
 export { TextArea, type TextAreaProps } from './components/TextArea';
 export { TextInput, type TextInputProps } from './components/TextInput';

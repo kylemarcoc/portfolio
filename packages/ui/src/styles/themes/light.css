@@ -14,5 +14,13 @@
   --ui-disabled-background: var(--ui-color-stone-200);
   --ui-disabled-text: var(--ui-color-stone-500);
   --ui-status-success: var(--ui-color-emerald-700);
+  --ui-status-success-surface: var(--ui-color-emerald-100);
+  --ui-status-warning: var(--ui-color-amber-700);
+  --ui-status-warning-surface: var(--ui-color-amber-100);
   --ui-status-error: var(--ui-color-rose-700);
+  --ui-status-error-surface: var(--ui-color-rose-100);
+  --ui-accent: var(--ui-color-emerald-700);
+  --ui-accent-surface: var(--ui-color-emerald-100);
+  --ui-on-accent: var(--ui-color-white);
+  --ui-overlay: var(--ui-color-stone-950);
 }

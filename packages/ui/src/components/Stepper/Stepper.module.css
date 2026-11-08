@@ -1,0 +1,99 @@
+@layer components {
+  .stepper {
+    padding: var(--ui-space-6) var(--ui-space-4);
+    border-bottom: 1px solid var(--ui-border-default);
+    background: var(--ui-surface-default);
+    color: var(--ui-text-default);
+    font-family: var(--ui-font-sans);
+  }
+
+  .list {
+    display: flex;
+    align-items: center;
+    max-width: 50.625rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--ui-text-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .item:last-child {
+    flex: 0;
+  }
+
+  .item:not(:last-child)::after {
+    flex: 1;
+    height: 1px;
+    margin: 0 1.25rem 0 0.625rem;
+    background: var(--ui-border-default);
+    content: '';
+  }
+
+  .itemCurrent {
+    color: var(--ui-stepper-current-color, var(--ui-action-background));
+    font-weight: 600;
+  }
+
+  .number {
+    display: grid;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1px solid var(--ui-border-default);
+    border-radius: 50%;
+    font-size: 0.6875rem;
+  }
+
+  .itemCurrent .number {
+    border-color: var(--ui-stepper-current-background, var(--ui-action-background));
+    background: var(--ui-stepper-current-background, var(--ui-action-background));
+    box-shadow: 0 0 0 4px var(--ui-stepper-current-ring, var(--ui-accent-surface));
+    color: var(--ui-stepper-current-text, var(--ui-action-text));
+  }
+
+  .itemComplete .number {
+    border-color: var(--ui-status-success-surface);
+    background: var(--ui-status-success-surface);
+    color: var(--ui-status-success);
+  }
+
+  .number svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  @media (max-width: 700px) {
+    .stepper {
+      padding: 1.25rem 1rem;
+    }
+
+    .item {
+      flex-direction: column;
+      gap: 0.4375rem;
+      font-size: 0.5625rem;
+    }
+
+    .item:last-child {
+      flex: 1;
+    }
+
+    .item:not(:last-child)::after {
+      display: none;
+    }
+
+    .number {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+  }
+}

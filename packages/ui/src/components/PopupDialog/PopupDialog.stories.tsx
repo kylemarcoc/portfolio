@@ -61,7 +61,7 @@ const meta = {
     closeLabel: 'Dismiss dialog',
     onClose: () => undefined,
     overlayClassName: 'flex items-center justify-center p-4',
-    backdropClassName: 'bg-black/50',
+    backdropClassName: 'bg-ui-overlay/50',
     panelClassName: 'w-full max-w-md rounded-ui-lg bg-ui-surface p-6 text-ui-text shadow-ui-dialog',
   },
 } satisfies Meta<typeof PopupDialog>;
