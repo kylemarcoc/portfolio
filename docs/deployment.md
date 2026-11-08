@@ -7,7 +7,7 @@ outputs and the deployment artifact layout.
 
 - The portfolio, storefront, and Storybook are served under `/portfolio/`,
   `/portfolio/demo/`, and `/portfolio/storybook/` on GitHub Pages. The sanitiser
-  requires a Node.js host at `/portfolio/sanitiser/`; GitHub Pages only serves a
+  requires a Next.js Node.js runtime (such as Vercel) at `/portfolio/sanitiser/`; GitHub Pages only serves a
   handoff page at that path because it cannot run the API. Preserve these bases
   and cross-app links. The apps are separate, so cross-app navigation uses normal
   links, not router links.
@@ -85,27 +85,22 @@ the artifact is a separate, explicitly authorized release action.
 
 ## Sanitiser runtime
 
-Build the container from the repository root:
+The sanitiser supports a separate Vercel project using Supabase PostgreSQL and
+private Storage, plus Inngest for retryable PDF jobs and scheduled cleanup.
+Follow the [sanitiser deployment instructions](../apps/sanitiser/README.md#deploy-on-vercel)
+for schema initialization, the monorepo root setting, server-only environment
+variables, webhook registration, deployment checks, and free-tier limitations.
+Its configured URL remains `/portfolio/sanitiser/`.
 
-```sh
-docker build -f apps/sanitiser/Dockerfile -t portfolio-sanitiser .
-docker run --rm -p 3000:3000 -v sanitiser-data:/data portfolio-sanitiser
-```
+The same [workspace guide](../apps/sanitiser/README.md#local-development-and-checks)
+describes local development and the optional Docker build. Local persistent disks
+and the former `SANITISER_DATA_DIR` setting are no longer used. Existing local
+SQLite sessions are temporary and are not migrated.
 
-The app listens on port 3000 and serves the configured
-`/portfolio/sanitiser/` base. Put it behind an HTTPS reverse proxy and mount a
-persistent writable volume at `/data`. Configure the repository Actions variable
-`SANITISER_PUBLIC_URL` with the full public app URL, including the base path and
-trailing slash, to enable the Pages handoff redirect. Without that variable, the
-Pages route displays that the backend has not been deployed.
-
-This implementation uses Node's built-in SQLite, local files, and a worker
-thread. Run one long-lived instance with its persistent volume. Do not scale it
-across instances with separate local disks or use an ephemeral serverless
-filesystem. Put it behind an HTTPS reverse proxy that applies request size and
-rate limits. The app does not include login accounts, public-service abuse
-controls, or configuration for a hosting account, reverse proxy, TLS certificate,
-domain, or persistent disk.
+Set the repository Actions variable `SANITISER_PUBLIC_URL` to the full public
+HTTPS app URL, including its base path and trailing slash, to enable the existing
+Pages handoff redirect. Without that variable, the Pages route displays that the
+backend has not been deployed.
 
 ## Release checks
 
@@ -136,8 +131,7 @@ not be completed:
 - Open an unknown URL and verify the portfolio fallback. Unbuilt nested storefront
   or Storybook URLs are subject to the site-level fallback above.
 
-The Vite preview servers validate their own app builds. Run the sanitiser as a
-Node process or container with a persistent data directory. Production cross-app
+The Vite preview servers validate their own app builds. Run the sanitiser with its configured Supabase and Inngest services. Production cross-app
 links stay on the same origin and do not switch preview ports. To check the
 combined artifact locally,
 serve the staged directory under `/portfolio/` on a static host that supports the

@@ -35,8 +35,11 @@ portfolio or storefront copy.
   finding search and filters, editable replacement drafts, selected and excluded
   states, rescan retention, and explicit approval before creating an export.
 - The browser uses an in-memory bearer token for a private server session. Uploads
-  are sent to the sanitiser API and stored temporarily on its private disk. The
-  footer clears the session and files; inactive sessions expire after one hour.
+  use authorized direct uploads to private cloud storage. The footer revokes the
+  session and removes current files; inactive sessions expire after one hour.
+  Scheduled cleanup revisits expired sessions to remove late uploads and job
+  artifacts. See the [sanitiser guide](../apps/sanitiser/README.md#workflow-and-ownership)
+  for signed URL lifetimes and physical deletion timing.
 - The server accepts PDFs up to 20 MiB and 40 pages. It analyses selectable text
   with rules for email, phone, labelled names, addresses, and dates of birth. It
   does not run OCR or guarantee that every sensitive detail is detected. Keep the

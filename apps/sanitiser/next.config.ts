@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   basePath: '/portfolio/sanitiser',
   trailingSlash: true,
   transpilePackages: ['@portfolio/ui'],
-  serverExternalPackages: ['@napi-rs/canvas'],
+  serverExternalPackages: ['@napi-rs/canvas', 'pdfjs-dist'],
+  outputFileTracingIncludes: {
+    '/api/inngest': ['../../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+  },
 };
 
 export default nextConfig;

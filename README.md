@@ -1,6 +1,6 @@
 # Kyle Marco Cabiling — frontend monorepo
 
-An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a Node.js API and PDF worker. Each app has its own entry point, state, styles, dependencies, and build.
+An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a Node.js API and cloud-backed PDF jobs. Each app has its own entry point, state, styles, dependencies, and build.
 
 ## Documentation
 
@@ -42,8 +42,8 @@ apps/
     vite.config.js
   sanitiser/                  # @portfolio/sanitiser (Next.js App Router)
     src/app/                  # UI, metadata, and API routes
-    src/features/workflow/    # Workflow UI, API client, and PDF worker
-    src/server/               # SQLite, token verification, and PDF worker integration
+    src/features/workflow/    # Workflow UI, browser transport, and PDF jobs
+    src/server/               # Supabase, token verification, and PDF engine
     scripts/                  # GitHub Pages handoff generator
     next.config.ts            # App base path
   storybook/                  # @portfolio/storybook
@@ -66,7 +66,7 @@ Keep app-specific features, APIs, state, tests, and translations inside their ow
 
 - Portfolio: a personal landing page at `/portfolio/` on the deployed GitHub Pages project site. Its root route renders the home screen and a catch-all 404 view. The light/dark theme toggle and English/Filipino language selector are handled by the portfolio app shell. The `AboutPage` component remains in the codebase for future routing, but the app shell does not register it.
 - Storefront: a standalone product catalog at `/portfolio/demo/` with product filters, pagination, and a cart drawer. It uses Redux for cart state, React Query for catalog fetches, and local fallback behavior when demo mutations fail. It registers its catalog at its own base URL and provides its own not-found screen.
-- Sanitiser: a Next.js PDF workflow at `/portfolio/sanitiser/`, backed by authenticated API routes, temporary private storage, SQLite, and a PDF worker. GitHub Pages serves a handoff page because it cannot run the backend. See its [workspace README](./apps/sanitiser/README.md) for runtime requirements and limitations.
+- Sanitiser: a Next.js PDF workflow at `/portfolio/sanitiser/`, backed by authenticated API routes, private Supabase storage, PostgreSQL, and Inngest jobs. GitHub Pages serves a handoff page because it cannot run the backend. See its [workspace README](./apps/sanitiser/README.md) for runtime requirements and limitations.
 - Storybook: a component catalog for the shared UI package, used to review buttons, text, form fields, dialogs, toasts, and virtualized lists, grids, and tables in context.
 
 ## Install
@@ -115,7 +115,7 @@ The root `dev` command starts all four workspaces through Turbo. Vite requires t
 | ---------------------------- | ----------------------------------------------------------------------- |
 | `npm run lint`               | Run Oxlint across the repository                                        |
 | `npm run typecheck`          | Type-check all apps, stories, and shared UI through Turbo               |
-| `npm run test`               | Run portfolio, storefront, and shared UI Vitest suites through Turbo    |
+| `npm run test`               | Run portfolio, storefront, sanitiser, and shared UI tests through Turbo |
 | `npm run build`              | Build all apps and Storybook through Turbo                              |
 | `npm run build:portfolio`    | Build the portfolio and its workspace dependencies                      |
 | `npm run build:storefront`   | Build the storefront and its workspace dependencies                     |
@@ -138,8 +138,7 @@ npm run build --workspace=@portfolio/site
 ```
 
 Workspace names are defined in each workspace's `package.json`; use those names,
-not folder paths, with npm's `--workspace` option. Storybook and the sanitiser do
-not define test scripts, and only the portfolio and storefront define preview
+not folder paths, with npm's `--workspace` option. Storybook has no test script; only the portfolio and storefront define preview
 scripts. See [Validation](./docs/validation.md) before choosing checks for a change.
 
 The portfolio, storefront, sanitiser, and Storybook compile imports from the source-first `@portfolio/ui` package directly. Each imports Tailwind once, imports `@portfolio/ui/styles.css` and `@portfolio/ui/base.css`, and explicitly registers shared component sources for Tailwind. Shared palette tokens, document defaults, and opt-in motion utilities live in the UI package; apps use its semantic color utilities and keep page layout and feature styling in their own source. The portfolio's `globals.css` only loads shared styles and registers component sources. Shared UI edits update through Vite without a package prebuild. Components, tests, and stories live in `packages/ui/src/components/`. TypeScript settings are inherited through the configuration workspace. See [packages/ui/README.md](./packages/ui/README.md) for entry points, stylesheet imports, and theme integration.
@@ -152,7 +151,7 @@ The portfolio includes professional experience, skills, education, contact links
 
 The storefront fetches catalog data from DummyJSON carts using Axios and TanStack Query. Redux owns the visible cart, which resets on reload. Add and clear operations still apply locally when demo mutation requests fail. Catalog request failures currently return an empty catalog. This is a demonstration without persistent carts, checkout, or real purchases. Its translations and providers belong to the storefront, and the portfolio does not depend on Redux, Axios, or TanStack Query.
 
-The sanitiser uploads PDFs to its Node API for text analysis, review, and PDF generation. Sessions and files are temporary, and automatic matching does not guarantee that all sensitive details are found. The backend needs a persistent disk and one long-lived Node process. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for its runtime requirements and [deployment guide](./docs/deployment.md#sanitiser-runtime) for the container approach.
+The sanitiser uploads PDFs directly to private Supabase Storage after server authorization, with PostgreSQL session state and Inngest analysis/export jobs. Sessions and files are temporary, and automatic matching does not guarantee that all sensitive details are found. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for Vercel setup, environment variables, cleanup semantics, free-tier limits, and workflow checks.
 
 ## Deployment
 

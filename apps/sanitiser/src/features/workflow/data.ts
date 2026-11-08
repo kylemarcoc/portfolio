@@ -1,103 +1,28 @@
 import 'server-only';
-
 import { randomBytes, randomUUID } from 'node:crypto';
-import { rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
-import { getSqliteClient } from '../../server/db';
-
+import { getCloudClient, getStorage, rpc } from '../../server/db';
 import { hashToken, verifyToken } from '../../server/auth';
+import { jsonError } from '../../lib/utils';
+import type { Mode, SessionRow, DocumentRow, JobRow } from './types';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
-import { jsonError } from '../../lib/utils';
-import type { Mode, SessionRow, DocumentRow } from './types';
-
-let database: DatabaseSync | undefined;
-
-export function getDataDirectory() {
-  return resolve(
-    /* turbopackIgnore: true */ process.env.SANITISER_DATA_DIR || join(process.cwd(), '.private'),
-  );
-}
-
-export function getDatabasePath() {
-  return join(getDataDirectory(), 'sanitiser.sqlite');
-}
-
-function expireSessions(db: DatabaseSync) {
-  const expired = db.prepare('SELECT id FROM sessions WHERE expires_at < ?').all(Date.now()) as {
-    id: string;
-  }[];
-  for (const session of expired) {
-    rmSync(join(getDataDirectory(), 'files', session.id), { recursive: true, force: true });
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(session.id);
-  }
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-}
-
-export function getDatabase() {
-  if (database) {
-    expireSessions(database);
-    return database;
-  }
-
-  const db = getSqliteClient(getDatabasePath());
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      token_hash TEXT NOT NULL,
-      mode TEXT NOT NULL CHECK (mode IN ('anonymisation', 'redaction')),
-      created_at INTEGER NOT NULL,
-      expires_at INTEGER NOT NULL,
-      document_id TEXT,
-      review_json TEXT NOT NULL DEFAULT '{}',
-      revision INTEGER NOT NULL DEFAULT 0,
-      approved_revision INTEGER
-    );
-    CREATE TABLE IF NOT EXISTS documents (
-      id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-      filename TEXT NOT NULL,
-      size INTEGER NOT NULL,
-      source_path TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS jobs (
-      id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-      document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-      kind TEXT NOT NULL CHECK (kind IN ('analysis', 'export')),
-      status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
-      input_json TEXT NOT NULL,
-      result_json TEXT,
-      error TEXT,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS jobs_session_created ON jobs(session_id, created_at DESC);
-  `);
-  expireSessions(db);
-  database = db;
-  return db;
-}
-
-export function createSession(mode: Mode) {
+export async function createSession(mode: Mode) {
   const id = randomUUID();
   const token = randomBytes(32).toString('base64url');
-  const now = Date.now();
-  getDatabase()
-    .prepare(
-      'INSERT INTO sessions (id, token_hash, mode, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
-    )
-    .run(id, hashToken(token), mode, now, now + SESSION_TTL_MS);
-  return { id, token, mode, expiresAt: now + SESSION_TTL_MS };
-}
-
-export function purgeSessionFiles(sessionId: string) {
-  const base = resolve(getDataDirectory(), 'files');
-  const target = resolve(base, sessionId);
-  if (dirname(target) === base) rmSync(target, { recursive: true, force: true });
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  const { error } = await getCloudClient()
+    .from('sanitiser_sessions')
+    .insert({
+      id,
+      token_hash: hashToken(token),
+      mode,
+      created_at: Date.now(),
+      expires_at: expiresAt,
+    });
+  if (error) throw new Error('A session could not be created.');
+  return { id, token, mode, expiresAt };
 }
 
 export function safeFilename(value: string) {
@@ -109,37 +34,106 @@ export function safeFilename(value: string) {
   return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : `${cleaned || 'document'}.pdf`;
 }
 
-export function newId() {
-  return randomUUID();
-}
-export function getSessionDocument(session: SessionRow): DocumentRow | Response {
+export async function getSessionDocument(session: SessionRow): Promise<DocumentRow | Response> {
   if (!session.document_id) return jsonError('Upload a PDF before continuing.', 409);
-  const document = getDatabase()
-    .prepare('SELECT * FROM documents WHERE id = ? AND session_id = ?')
-    .get(session.document_id, session.id) as DocumentRow | undefined;
-  return (
-    document ?? jsonError('The uploaded PDF is no longer available. Start a new session.', 410)
-  );
+  const { data, error } = await getCloudClient()
+    .from('sanitiser_documents')
+    .select('*')
+    .eq('id', session.document_id)
+    .eq('session_id', session.id)
+    .maybeSingle();
+  if (error) throw new Error('The document could not be loaded.');
+  return (data as DocumentRow) ?? jsonError('The uploaded PDF is no longer available.', 410);
 }
 
-export function getAuthorizedSession(request: Request, sessionId: string) {
-  const token = request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{32,})$/)?.[1];
-  if (!token) return null;
-
-  const db = getDatabase();
-  const row = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId) as
-    SessionRow | undefined;
-  if (!row || row.expires_at < Date.now()) return null;
-  if (!verifyToken(token, row.token_hash)) {
-    return null;
+export async function requireSession(
+  request: Request,
+  sessionId: string,
+): Promise<SessionRow | Response> {
+  const token = request.headers
+    .get('authorization')
+    ?.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/)?.[1];
+  if (token) {
+    const { data, error } = await getCloudClient()
+      .from('sanitiser_sessions')
+      .select('*')
+      .eq('id', sessionId)
+      .maybeSingle();
+    if (error) throw new Error('The session could not be loaded.');
+    const row = data as SessionRow | null;
+    if (row && row.expires_at > Date.now() && verifyToken(token, row.token_hash)) {
+      const touched = await rpc<boolean>('touch', row.id);
+      if (touched === true) return { ...row, expires_at: Date.now() + SESSION_TTL_MS };
+    }
   }
-
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').run(expiresAt, sessionId);
-  return { ...row, expires_at: expiresAt };
+  return jsonError('Session expired. Start a new session to continue.', 401);
 }
 
-export function requireSession(request: Request, sessionId: string): SessionRow | Response {
-  const session = getAuthorizedSession(request, sessionId);
-  return session ?? jsonError('Session expired. Start a new session to continue.', 401);
+export async function getJob(sessionId: string, jobId: string) {
+  const { data, error } = await getCloudClient()
+    .from('sanitiser_jobs')
+    .select('*')
+    .eq('id', jobId)
+    .eq('session_id', sessionId)
+    .maybeSingle();
+  if (error) throw new Error('The PDF job could not be loaded.');
+  return data as JobRow | null;
+}
+
+export async function latestAnalysis(sessionId: string, documentId: string | null) {
+  if (!documentId) return null;
+  const { data, error } = await getCloudClient()
+    .from('sanitiser_jobs')
+    .select('*')
+    .eq('session_id', sessionId)
+    .eq('document_id', documentId)
+    .eq('kind', 'analysis')
+    .eq('status', 'completed')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error('The analysis could not be loaded.');
+  return data as JobRow | null;
+}
+
+// Objects use flat names beneath a session, including abandoned signed uploads.
+export async function purgeSessionFiles(sessionId: string) {
+  const storage = getStorage();
+  while (true) {
+    const { data, error } = await storage.list(sessionId, { limit: 100 });
+    if (error) throw new Error('Private files could not be listed for deletion.');
+    if (!data.length) return;
+    const removed = await storage.remove(data.map((file) => `${sessionId}/${file.name}`));
+    if (removed.error) throw new Error('Private files could not be deleted.');
+  }
+}
+
+export async function cleanupExpiredSessions() {
+  let cursor: string | undefined;
+  while (true) {
+    let query = getCloudClient()
+      .from('sanitiser_sessions')
+      .select('id, expires_at')
+      .lt('expires_at', Date.now())
+      .order('id')
+      .limit(100);
+    if (cursor) query = query.gt('id', cursor);
+    const { data, error } = await query;
+    if (error) throw new Error('Expired sessions could not be loaded.');
+    for (const session of data) {
+      await rpc('purge_expired', session.id);
+      await purgeSessionFiles(session.id);
+      // Retain tombstones until signed upload grants and in-flight jobs expire.
+      if (session.expires_at < Date.now() - 3 * SESSION_TTL_MS) {
+        const deleted = await getCloudClient()
+          .from('sanitiser_sessions')
+          .delete()
+          .eq('id', session.id)
+          .lt('expires_at', Date.now() - 3 * SESSION_TTL_MS);
+        if (deleted.error) throw new Error('Expired session records could not be deleted.');
+      }
+    }
+    if (data.length < 100) return;
+    cursor = data[data.length - 1].id;
+  }
 }

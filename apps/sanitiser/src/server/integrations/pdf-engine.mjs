@@ -1,23 +1,15 @@
-// The worker is launched with the react-server condition to enforce this boundary.
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { parentPort } from 'node:worker_threads';
 import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { DatabaseSync } from 'node:sqlite';
 import { textMatchRect } from './pdf-text-geometry.mjs';
 
 const MAX_PAGES = 40;
 const MAX_PAGE_PIXELS = 16_000_000;
 const MAX_TOTAL_PIXELS = 80_000_000;
 const RENDER_SCALE = 1.5;
-
-let db;
-let activeJob = false;
 
 function detectorsFor(text) {
   const matches = [];
@@ -111,11 +103,6 @@ function rectForMatch(match, spans, viewport, context) {
   };
 }
 
-function storedReviews(sessionId) {
-  const session = db.prepare('SELECT review_json FROM sessions WHERE id = ?').get(sessionId);
-  return JSON.parse(session?.review_json || '{}');
-}
-
 function createFinding(match, page, rect, mode, pageText) {
   const sourceAnchor = `${page}:${match.start}:${match.end}:${match.entity}:${match.value}`;
   const id = createHash('sha256').update(sourceAnchor).digest('hex').slice(0, 20);
@@ -139,8 +126,8 @@ function createFinding(match, page, rect, mode, pageText) {
   };
 }
 
-async function extractDocument(path, mode, sessionId) {
-  const bytes = new Uint8Array(await readFile(path));
+export async function extractDocument(source, mode, reviews, savePreview) {
+  const bytes = new Uint8Array(source);
   const task = pdfjs.getDocument({
     data: bytes,
     isEvalSupported: false,
@@ -157,7 +144,6 @@ async function extractDocument(path, mode, sessionId) {
 
     const findings = [];
     const warnings = [];
-    const reviews = storedReviews(sessionId);
     const pageText = { reviews, counters: { EMAIL: 1, PHONE: 1, PERSON: 1, ADDRESS: 1, DATE: 1 } };
     const pageSizes = [];
     let previewPixels = 0;
@@ -178,9 +164,7 @@ async function extractDocument(path, mode, sessionId) {
       previewContext.fillStyle = '#ffffff';
       previewContext.fillRect(0, 0, width, height);
       await page.render({ canvas: preview, canvasContext: previewContext, viewport }).promise;
-      await writeFile(join(dirname(path), `page-${pageNumber}.png`), await preview.encode('png'), {
-        mode: 0o600,
-      });
+      await savePreview(pageNumber, await preview.encode('png'));
       preview.width = 1;
       preview.height = 1;
       pageSizes.push({ width: viewport.width, height: viewport.height });
@@ -228,8 +212,8 @@ async function extractDocument(path, mode, sessionId) {
   }
 }
 
-async function renderSanitisedDocument(path, outputPath, mode, findings) {
-  const bytes = new Uint8Array(await readFile(path));
+export async function renderSanitisedDocument(source, mode, findings) {
+  const bytes = new Uint8Array(source);
   const task = pdfjs.getDocument({
     data: bytes,
     isEvalSupported: false,
@@ -298,102 +282,8 @@ async function renderSanitisedDocument(path, outputPath, mode, findings) {
       canvas.height = 1;
     }
 
-    await mkdir(dirname(outputPath), { recursive: true, mode: 0o700 });
-    await writeFile(outputPath, await output.save({ useObjectStreams: true }));
+    return output.save({ useObjectStreams: true });
   } finally {
     await task.destroy();
   }
 }
-
-async function runJob(job) {
-  const input = JSON.parse(job.input_json);
-  const dbRow = db.prepare('SELECT source_path FROM documents WHERE id = ?').get(job.document_id);
-  if (!dbRow) throw new Error('The uploaded document has expired. Start a new session.');
-
-  if (job.kind === 'analysis') {
-    const result = await extractDocument(dbRow.source_path, input.mode, job.session_id);
-    const stillAvailable = db
-      .prepare('SELECT id FROM documents WHERE id = ? AND session_id = ?')
-      .get(job.document_id, job.session_id);
-    if (!stillAvailable) {
-      await rm(dirname(dbRow.source_path), { recursive: true, force: true });
-      throw new Error('This document session expired during analysis. Start a new session.');
-    }
-    db.prepare(
-      'UPDATE sessions SET revision = revision + 1, approved_revision = NULL WHERE id = ?',
-    ).run(job.session_id);
-    db.prepare('UPDATE jobs SET result_json = ? WHERE id = ?').run(JSON.stringify(result), job.id);
-    return;
-  }
-
-  const outputPath = join(dirname(dbRow.source_path), `${job.id}.sanitised.pdf`);
-  await renderSanitisedDocument(dbRow.source_path, outputPath, input.mode, input.findings);
-  const stillAvailable = db
-    .prepare('SELECT id FROM documents WHERE id = ? AND session_id = ?')
-    .get(job.document_id, job.session_id);
-  if (!stillAvailable) {
-    await rm(dirname(dbRow.source_path), { recursive: true, force: true });
-    throw new Error('This document session expired during export. Start a new session.');
-  }
-  const result = {
-    outputPath,
-    filename: `sanitised-${input.filename}`,
-    receiptId: job.id,
-    revision: input.revision,
-  };
-  db.prepare('UPDATE jobs SET result_json = ? WHERE id = ?').run(JSON.stringify(result), job.id);
-}
-
-async function processJob(jobId) {
-  if (!db || activeJob) return;
-  const job = db.prepare("SELECT * FROM jobs WHERE id = ? AND status = 'queued'").get(jobId);
-  if (!job) return;
-  activeJob = true;
-  db.prepare(
-    "UPDATE jobs SET status = 'processing', error = NULL, updated_at = ? WHERE id = ?",
-  ).run(Date.now(), jobId);
-  try {
-    await runJob(job);
-    db.prepare("UPDATE jobs SET status = 'completed', updated_at = ? WHERE id = ?").run(
-      Date.now(),
-      jobId,
-    );
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'PDF processing failed.';
-    db.prepare("UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?").run(
-      message.slice(0, 500),
-      Date.now(),
-      jobId,
-    );
-    const jobRow = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
-    if (jobRow?.kind === 'export') {
-      const source = db
-        .prepare('SELECT source_path FROM documents WHERE id = ?')
-        .get(jobRow.document_id);
-      if (source)
-        await rm(join(dirname(source.source_path), `${jobId}.sanitised.pdf`), { force: true });
-    }
-  } finally {
-    activeJob = false;
-    const next = db
-      .prepare("SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1")
-      .get();
-    if (next) void processJob(next.id);
-  }
-}
-
-parentPort.on('message', (message) => {
-  if (message.type === 'initialize') {
-    db = new DatabaseSync(message.databasePath);
-    db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-    db.prepare("UPDATE jobs SET status = 'queued', updated_at = ? WHERE status = 'processing'").run(
-      Date.now(),
-    );
-    const queued = db
-      .prepare("SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at")
-      .all();
-    for (const job of queued) void processJob(job.id);
-  } else if (message.type === 'process') {
-    void processJob(message.jobId);
-  }
-});

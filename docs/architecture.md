@@ -103,15 +103,18 @@ Tailwind. The sanitiser uses Next.js App Router. Its Server Component page compo
 interactive workflow in `apps/sanitiser/src/features/workflow/components`.
 `actions.ts` validates Zod inputs and delegates authorized operations to
 `service.ts`; `queries.ts` reads live job state with explicit no-store semantics.
-Private reads are deliberately uncached, so mutations and worker updates require
+Private reads are deliberately uncached, so mutations and job updates require
 no tag invalidation. `data.ts` owns workflow persistence and session lifecycle.
-Shared `src/server/db.ts` and `auth.ts` provide the SQLite connection and token
-verification; `src/server/integrations/pdf-worker.mjs` runs PDF jobs in a worker
-thread with the `react-server` condition and a server-only guard. Interactive
-state, polling, and binary HTTP helpers live in the feature hook. Only streaming
-PDF uploads, private page previews, and PDF downloads use thin HTTP routes.
-The backend stores private files under a configurable local data directory; keep
-these out of build artifacts and version control. Next.js owns navigation; the
+Shared `src/server/db.ts` and `auth.ts` provide the server-only Supabase client
+and token verification. `jobs.ts` in the feature defines Inngest PDF processing
+and scheduled cleanup; `src/server/integrations/pdf-engine.mjs` extracts and
+renders PDFs without local disk or worker-thread dependencies. State transitions
+run under a session row lock in `supabase/schema.sql`. Browser transport lives
+in the feature's `client.ts`; interactive state stays in its React hook. HTTP
+routes authorize direct uploads and private signed preview/export downloads;
+`api/inngest` serves the signed job webhook. See the
+[sanitiser guide](../apps/sanitiser/README.md) for configuration, privacy,
+retention, and deployment limitations. Next.js owns navigation; the
 optional `@portfolio/ui/router` entry point is only for React Router consumers.
 The portfolio's `globals.css` only loads the shared styles and registers the
 component sources. Shared opt-in motion utilities provide its animations; the
@@ -139,9 +142,10 @@ within the page container. Its theme provider sets `data-ui-theme` and retains t
   `STORYBOOK_BASE_PATH` controls Storybook's asset base and is a build input.
 - Browser configuration and static build output are public. Keep credentials out
   of client code, public assets, and build-time values bundled into the client.
-- The sanitiser requires a long-lived Node.js process and persistent writable
-  storage. `SANITISER_DATA_DIR` is a runtime setting; it does not change build
-  output or belong in Turbo's build inputs.
+- The sanitiser uses server-only Supabase and Inngest runtime credentials,
+  documented in its workspace guide. They do not affect generated build output;
+  builds and tests do not need live credentials. Local environment files are
+  ignored, with a committed `.env.example` template.
 - Follow [Deployment](deployment.md) when changing bases or build inputs and
   [Validation](validation.md) for checks spanning workspace boundaries.
 
@@ -149,6 +153,12 @@ The application manifests own framework dependencies. `@portfolio/ui` declares
 React and its optional router and virtualization integrations as peers because it
 exports source for consumers to compile. `@portfolio/tsconfig` is configuration
 only and exports `base.json`; it has no runtime entry point.
+
+The Inngest dependency also uses a scoped `zod` override to the installed patched
+4.x line (it imports the compatible `zod/v3` entry point). The scoped `rimraf`
+override selects patched `glob` for its new telemetry dependency chain. Keep
+these temporary overrides until upstream dependency ranges include patched
+versions; verify any removal with an online npm audit and the sanitiser suite.
 
 ## React
 

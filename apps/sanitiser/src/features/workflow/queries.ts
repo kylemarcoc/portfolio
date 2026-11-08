@@ -1,10 +1,8 @@
 import 'server-only';
 import { unstable_noStore as noStore } from 'next/cache';
-import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { getDatabase, getSessionDocument } from './data';
-import type { Finding, JobRow } from './types';
-import { requireSession } from './data';
+import { getJob, getSessionDocument, latestAnalysis, requireSession } from './data';
+import { getStorage } from '../../server/db';
+import type { Finding } from './types';
 import { jsonError, jsonSuccess, isResponse } from '../../lib/utils';
 
 export async function exportPdf(
@@ -13,42 +11,21 @@ export async function exportPdf(
 ) {
   noStore();
   const { sessionId } = await params;
-  const session = requireSession(request, sessionId);
+  const session = await requireSession(request, sessionId);
   if (isResponse(session)) return session;
   const jobId = new URL(request.url).searchParams.get('jobId');
   if (!jobId) return jsonError('Choose a completed PDF export.', 400);
-  const job = getDatabase()
-    .prepare(
-      "SELECT result_json FROM jobs WHERE id = ? AND session_id = ? AND kind = 'export' AND status = 'completed'",
-    )
-    .get(jobId, session.id) as { result_json: string | null } | undefined;
-  if (!job?.result_json) return jsonError('The sanitised PDF is not ready to download.', 409);
-
-  try {
-    const result = JSON.parse(job.result_json) as {
-      outputPath: string;
-      filename: string;
-      revision: number;
-    };
-    if (result.revision !== session.revision || session.approved_revision !== session.revision) {
-      return jsonError('This export was superseded. Review and approve the current version.', 409);
-    }
-    const bytes = await readFile(result.outputPath);
-    return new Response(bytes, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${result.filename}"`,
-        'Content-Length': String(bytes.byteLength),
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
-  } catch {
-    return jsonError(
-      'The sanitised PDF is no longer available. Approve the review again to create a new export.',
-      410,
-    );
-  }
+  const job = await getJob(session.id, jobId);
+  if (!job || job.kind !== 'export' || job.status !== 'completed' || !job.result_json)
+    return jsonError('The sanitised PDF is not ready to download.', 409);
+  const result = JSON.parse(job.result_json);
+  if (result.revision !== session.revision || session.approved_revision !== session.revision)
+    return jsonError('This export was superseded. Review and approve the current version.', 409);
+  const signed = await getStorage().createSignedUrl(result.outputPath, 60, {
+    download: result.filename,
+  });
+  if (signed.error) return jsonError('The sanitised PDF is no longer available.', 410);
+  return jsonSuccess({ url: signed.data.signedUrl });
 }
 
 export async function previewPage(
@@ -57,27 +34,18 @@ export async function previewPage(
 ) {
   noStore();
   const { sessionId, pageNumber: value } = await params;
-  const session = requireSession(request, sessionId);
+  const session = await requireSession(request, sessionId);
   if (isResponse(session)) return session;
-  const document = getSessionDocument(session);
+  const document = await getSessionDocument(session);
   if (isResponse(document)) return document;
   const pageNumber = Number(value);
-  if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 40) {
-    return jsonError('That PDF page is not available.', 404);
-  }
-
-  try {
-    const preview = await readFile(join(dirname(document.source_path), `page-${pageNumber}.png`));
-    return new Response(new Uint8Array(preview), {
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
-  } catch {
-    return jsonError('This page preview is not ready. Rescan the PDF and try again.', 404);
-  }
+  const analysis = await latestAnalysis(session.id, document.id);
+  const result = analysis?.result_json ? JSON.parse(analysis.result_json) : null;
+  if (!result || !Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > result.pageCount)
+    return jsonError('That PDF page is not available. Rescan the PDF and try again.', 404);
+  const signed = await getStorage().createSignedUrl(`${result.previewPrefix}${pageNumber}.png`, 60);
+  if (signed.error) return jsonError('This page preview is not ready.', 404);
+  return jsonSuccess({ url: signed.data.signedUrl });
 }
 
 export async function queryJob(
@@ -86,54 +54,37 @@ export async function queryJob(
 ) {
   noStore();
   const { sessionId, jobId } = await params;
-  const session = requireSession(request, sessionId);
+  const session = await requireSession(request, sessionId);
   if (isResponse(session)) return session;
-  const job = getDatabase()
-    .prepare('SELECT * FROM jobs WHERE id = ? AND session_id = ?')
-    .get(jobId, session.id) as JobRow | undefined;
+  const job = await getJob(session.id, jobId);
   if (!job) return jsonError('The requested job could not be found.', 404);
-
-  if (job.kind === 'export') {
-    let requestedRevision: number;
-    try {
-      requestedRevision = JSON.parse(job.input_json).revision;
-    } catch {
-      return jsonError('The PDF export record is invalid. Start a new session.', 410);
-    }
-    if (requestedRevision !== session.revision || session.approved_revision !== session.revision) {
-      return jsonError('This export was superseded. Review and approve the current version.', 409);
-    }
-  }
-
-  if (job.status !== 'completed' || !job.result_json) {
+  if (
+    job.kind === 'export' &&
+    (JSON.parse(job.input_json).revision !== session.revision ||
+      session.approved_revision !== session.revision)
+  )
+    return jsonError('This export was superseded. Review and approve the current version.', 409);
+  if (job.status !== 'completed' || !job.result_json)
     return jsonSuccess({ jobId: job.id, status: job.status, error: job.error });
-  }
   const result = JSON.parse(job.result_json);
   if (job.kind === 'analysis') {
-    const reviews = JSON.parse(session.review_json) as Record<
-      string,
-      { replacement: string; status: string }
-    >;
+    const reviews = JSON.parse(session.review_json);
     const findings = (result.findings as Finding[]).map((finding) =>
       reviews[finding.id]
-        ? {
-            ...finding,
-            replacement: reviews[finding.id].replacement,
-            draft: reviews[finding.id].replacement,
-            status: reviews[finding.id].status,
-          }
+        ? { ...finding, ...reviews[finding.id], draft: reviews[finding.id].replacement }
         : finding,
     );
     return jsonSuccess({
       jobId: job.id,
       status: job.status,
-      ...result,
       findings,
+      pageCount: result.pageCount,
+      pageSizes: result.pageSizes,
+      warnings: result.warnings,
       mode: session.mode,
       revision: session.revision,
     });
   }
-
   return jsonSuccess({
     jobId: job.id,
     status: job.status,

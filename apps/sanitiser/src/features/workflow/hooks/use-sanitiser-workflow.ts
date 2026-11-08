@@ -13,6 +13,20 @@ import { useToast } from '@portfolio/ui';
 import { createSamplePdf } from '../../../lib/utils';
 import { initialState, type Finding, type FindingStatus, type WorkflowState } from '../types';
 
+import {
+  createServerSession,
+  uploadDocument,
+  deleteServerDocument,
+  startAnalysis,
+  waitForJob,
+  saveReview,
+  startApproval,
+  downloadExport,
+  deleteServerSession,
+  SanitiserApiError,
+} from '../client';
+import type { AnalysisResult } from '../types';
+
 const maximumPdfSize = 20 * 1024 * 1024;
 export function useSanitiserWorkflow() {
   const [state, setState] = useState(initialState);
@@ -573,167 +587,4 @@ export function useSanitiserWorkflow() {
     downloadPlan,
     restart,
   };
-}
-
-import type {
-  SanitisationMode,
-  JobStatus,
-  JobResult,
-  CreatedSession,
-  AnalysisResult,
-} from '../types';
-import { modeSchema, reviewSchema } from '../schemas';
-import {
-  createSessionAction,
-  deleteSessionAction,
-  deleteDocumentAction,
-  analyseAction,
-  reviewAction,
-  approvalAction,
-  jobAction,
-} from '../actions';
-
-const apiRoot = '/portfolio/sanitiser/api/v1';
-
-export class SanitiserApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = 'SanitiserApiError';
-  }
-}
-
-async function request<T>(path: string, token?: string, init: RequestInit = {}) {
-  const headers = new Headers(init.headers);
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  headers.set('Cache-Control', 'no-store');
-  const response = await fetch(`${apiRoot}${path}`, { ...init, headers, cache: 'no-store' });
-  if (!response.ok) {
-    let message = 'The request failed. Your review is still available; please try again.';
-    try {
-      const error = (await response.json()) as { error?: unknown };
-      if (typeof error.error === 'string') message = error.error;
-    } catch {
-      // Keep the readable fallback when a server or proxy returns a non-JSON error.
-    }
-    throw new SanitiserApiError(message, response.status);
-  }
-  return response.json() as Promise<T>;
-}
-
-export function createServerSession(mode: SanitisationMode) {
-  return unwrapAction<CreatedSession>(createSessionAction(modeSchema.parse({ mode })));
-}
-
-export async function uploadDocument(sessionId: string, token: string, file: File) {
-  return request<{ documentId: string; filename: string; size: number }>(
-    `/sessions/${encodeURIComponent(sessionId)}/documents`,
-    token,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(file.name) },
-      body: file,
-    },
-  );
-}
-
-export async function deleteServerDocument(sessionId: string, token: string) {
-  await unwrapAction(deleteDocumentAction({ sessionId, token }));
-}
-
-export function startAnalysis(sessionId: string, token: string) {
-  return unwrapAction<{ jobId: string; status: JobStatus }>(analyseAction({ sessionId, token }));
-}
-
-export async function waitForJob<T extends JobResult>(
-  sessionId: string,
-  token: string,
-  jobId: string,
-  onStatus?: (status: JobStatus) => void,
-): Promise<T> {
-  const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
-    const result = await unwrapAction<JobResult>(jobAction({ sessionId, token, jobId }));
-    onStatus?.(result.status);
-    if (result.status === 'failed') {
-      throw new SanitiserApiError(result.error || 'PDF processing failed. Please try again.', 422);
-    }
-    if (result.status === 'completed') return result as T;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 550));
-  }
-  throw new SanitiserApiError(
-    'PDF processing is taking longer than expected. Try again in a moment.',
-    408,
-  );
-}
-
-export function saveReview(
-  sessionId: string,
-  token: string,
-  revision: number,
-  findings: Finding[],
-) {
-  return unwrapAction<{ revision: number }>(
-    reviewAction(
-      reviewSchema.parse({
-        sessionId,
-        token,
-        revision,
-        findings: findings.map(({ id, replacement, status }) => ({ id, replacement, status })),
-      }),
-    ),
-  );
-}
-
-export async function fetchPagePreview(sessionId: string, token: string, page: number) {
-  const response = await fetch(
-    `${apiRoot}/sessions/${encodeURIComponent(sessionId)}/pages/${page}`,
-    {
-      headers: { Authorization: `Bearer ${token}`, 'Cache-Control': 'no-store' },
-      cache: 'no-store',
-    },
-  );
-  if (!response.ok) {
-    let message = 'This page preview could not be loaded. Try again.';
-    try {
-      const error = (await response.json()) as { error?: unknown };
-      if (typeof error.error === 'string') message = error.error;
-    } catch {
-      // Keep the readable fallback if a proxy returns a non-JSON error.
-    }
-    throw new SanitiserApiError(message, response.status);
-  }
-  return response.blob();
-}
-
-export function startApproval(sessionId: string, token: string, revision: number) {
-  return unwrapAction<{ jobId: string; status: JobStatus }>(
-    approvalAction({ sessionId, token, revision, confirmed: true }),
-  );
-}
-
-export async function downloadExport(sessionId: string, token: string, jobId: string) {
-  const result = await unwrapAction<JobResult>(jobAction({ sessionId, token, jobId }));
-  if (!result.downloadUrl)
-    throw new SanitiserApiError('The sanitised PDF is not ready to download.', 409);
-  const headers = new Headers({ Authorization: `Bearer ${token}`, 'Cache-Control': 'no-store' });
-  const response = await fetch(result.downloadUrl, { headers, cache: 'no-store' });
-  if (!response.ok)
-    throw new SanitiserApiError(
-      'The sanitised PDF could not be downloaded. Try again.',
-      response.status,
-    );
-  return response.blob();
-}
-
-export async function deleteServerSession(sessionId: string, token: string) {
-  await unwrapAction(deleteSessionAction({ sessionId, token }));
-}
-
-async function unwrapAction<T>(pending: Promise<import('../types').ActionResult<T>>) {
-  const result = await pending;
-  if (!result.ok) throw new SanitiserApiError(result.error, result.status);
-  return result.data;
 }

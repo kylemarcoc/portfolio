@@ -21,8 +21,8 @@ build commands and their coverage. Start with affected checks:
 
 - One workspace's tests: `npm run test --workspace=@portfolio/site`,
   `npm run test --workspace=@portfolio/storefront`, or
-  `npm run test --workspace=@portfolio/ui`. Storybook and the sanitiser have no
-  test scripts; the root test command runs only the portfolio, storefront, and UI suites.
+  `npm run test --workspace=@portfolio/ui`. The sanitiser also has a workspace test script;
+  the root test command includes it. Storybook has no test script.
 - One test file: `npm run test --workspace=<workspace-name> -- <path-to-test-file>`.
 - Format changed files only: `npx prettier --write <changed-files>`. Do not run the
   repository-wide write command for a focused change.
@@ -30,7 +30,7 @@ build commands and their coverage. Start with affected checks:
   [README.md](../README.md#development) for the app dev servers and URLs.
 - Sanitiser: use its [workspace checks](../apps/sanitiser/README.md) and the
   [release checks](deployment.md#release-checks) for manual workflow verification.
-  Its typecheck generates Next.js route types; the JavaScript PDF worker is not
+  Its typecheck generates Next.js route types; the JavaScript PDF engine is not
   type-checked. Its README also documents the colocated workflow regression tests.
 
 Run lint, tests, typecheck, and build for changes spanning apps, shared UI exports,

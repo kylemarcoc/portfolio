@@ -37,6 +37,12 @@
   "overrides": {
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "^14.0.2"
+    },
+    "inngest": {
+      "zod": "^4.6.7"
+    },
+    "rimraf": {
+      "glob": "^14.0.2"
     }
   }
 }

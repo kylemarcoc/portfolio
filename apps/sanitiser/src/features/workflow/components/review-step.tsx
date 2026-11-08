@@ -17,7 +17,7 @@ import type { FormEvent, RefObject } from 'react';
 import { ErrorMessage, Eyebrow, Spinner } from './workflow-chrome';
 import { FindingEditor } from './review-document';
 import type { WorkflowState } from '../types';
-import { fetchPagePreview } from '../hooks/use-sanitiser-workflow';
+import { fetchPagePreview } from '../client';
 
 export function ReviewStep({
   state,
