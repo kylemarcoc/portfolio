@@ -55,7 +55,8 @@ export const en = {
       aboutTitle: 'About me',
       experienceEyebrow: 'Where I’ve worked',
       experienceTitle: 'Experience',
-      aboutDescription: 'I create thoughtful, user-friendly digital experiences for the web.',
+      aboutDescription:
+        'Senior Frontend Developer with 9+ years of software development experience, including 7+ years building React and TypeScript applications. I developed proof-of-concept solutions at KPMG that supported a project win and a separate funding approval. Previously, I served as one of four team leads on a banking project for a Japanese client, guiding 5 to 8 developers while contributing code. My experience spans frontend performance, testing, and production delivery.',
       education: 'Education',
       expertise: 'Technical expertise',
       technologies: 'Technologies',
@@ -68,7 +69,7 @@ export const en = {
     },
     portfolio: {
       profile: {
-        role: 'Software Developer',
+        role: 'Senior Frontend Developer | React & TypeScript',
         summary: 'I’ve built polished frontend experiences across modern and legacy applications.',
         footerRole: 'Frontend Developer',
       },
@@ -78,78 +79,59 @@ export const en = {
           role: 'Senior Frontend Developer',
           location: 'Hybrid · Makati City, Philippines',
           highlights: {
-            reusableComponents: 'Build reusable React components with TypeScript.',
-            apiBackedFeatures:
-              'Connect product features to REST APIs with React Hooks and Redux Toolkit.',
-            prototypeMigration:
-              "Adapt Lovable prototypes to the team's architecture and conventions.",
-            aiWorkflows:
-              'Create reusable prompts and skills that bring AI-generated prototypes closer to production.',
-            dataFetching:
-              'Handle server-state caching and asynchronous requests with TanStack Query.',
-            clientState: 'Manage client-side state with Redux Toolkit.',
-            responsiveInterfaces: 'Create responsive layouts with Tailwind CSS and Material UI.',
-            uiTests:
-              'Write and maintain component and UI tests with Jest and React Testing Library.',
-            aiAssistedDevelopment:
-              'Use GitHub Copilot and AI-assisted workflows for code generation, refactoring, debugging, and test creation.',
-            teamCollaboration:
-              'Collaborate across teams to deliver maintainable frontend solutions aligned with project requirements.',
+            prototypeConversion:
+              'Converted a Lovable prototype into a React and TypeScript proof of concept using TanStack Query, Zustand, and Tailwind CSS. Developed prompts and migration workflows for the conversion. The proof of concept helped secure the project.',
+            documentReview:
+              'Built landing, upload, analysis, findings review, and export interfaces for a document review proof of concept. Added automatic text highlighting, selection-based editing of findings, and anonymization and redaction on export. The concept was approved for funding, with development ongoing.',
+            documentScanner:
+              'Implemented frontend document queueing with TanStack Query and Zustand. Fixed a React Hook Form issue that blocked new uploads after an error and improved validation messages on the engagement form.',
+            auditWorkflow:
+              'Built editable, prefilled client forms, workflow pages, and stepper navigation for an audit process. Added Recharts visualizations and reusable Storybook components.',
+            codeReviewsAndTesting:
+              'Review code from teammates, troubleshoot state management and debugging issues, and build interfaces with Material UI and Redux Toolkit. Write tests using Jest and React Testing Library.',
           },
         },
         felix: {
           role: 'Frontend Developer',
           location: 'Remote',
           highlights: {
-            reusableComponents:
-              'Developed reusable ReactJS components with React Hooks, Redux Toolkit, TypeScript, Tailwind CSS, and Sass.',
-            figmaImplementation:
-              'Translated Figma designs into responsive, reusable UI components.',
-            crossFunctionalDelivery:
-              'Collaborated with backend engineers, UI/UX designers, and product managers to deliver features.',
-            performanceOptimization:
-              'Diagnosed and optimized performance using React Developer Tools, Redux DevTools, and browser debugging tools.',
-            automatedTests:
-              'Developed and maintained automated component and UI tests with Jest and React Testing Library.',
-            codeReviews: 'Conducted code reviews and deployed features to production.',
-            securityVulnerabilities:
-              'Identified and resolved NPM package security vulnerabilities.',
-            legacyMaintenance:
-              'Migrated data using Laravel and maintained legacy applications by troubleshooting CodeIgniter issues.',
-            userManagement:
-              'Built user and panel management features by integrating REST APIs for CRUD operations.',
+            dropdownOptimization:
+              'Improved responsiveness for dropdown lists of 5,000 records by rendering only visible rows with react-virtualized.',
             tenderRequests:
-              'Developed the Post Tender Request feature by integrating REST APIs for retrieving and submitting tender requests.',
-            semanticVersioning: 'Migrated the code repository to Semantic Versioning.',
+              'Built and released a feature that lets organizations request revised quotes, pricing, documents, and clarifications from selected vendors after an RFQ closes. Updated legacy CodeIgniter code to support the release.',
+            uiAndFeatures:
+              'Delivered responsive React and TypeScript features from Figma designs, including user and panel management connected to REST APIs. Implemented the login page with Auth0.',
+            microfrontend:
+              'Created a shared Tailwind CSS configuration across legacy frontend, Storybook, and microfrontend repositories. Contributed new features to the microfrontend application.',
+            qualityAndOnboarding:
+              'Diagnosed performance issues using React Profiler and Redux DevTools, wrote Jest and React Testing Library tests, reviewed code, and onboarded a developer to repository practices.',
+            deliveryAndLegacy:
+              'Delivered changes from estimation through CI/CD and production release. Supported Laravel and CodeIgniter systems, including data migration and troubleshooting.',
           },
         },
         fujitsu: {
           role: 'Application Systems Engineer',
           location: 'Cebu City, Philippines',
           highlights: {
-            reusablePagesAndComponents:
-              'Developed reusable ReactJS pages and UI components with class components, functional components, and React Hooks.',
-            designImplementation:
-              'Converted Adobe XD designs into functional ReactJS UI components.',
-            performanceTroubleshooting:
-              'Optimized application performance and troubleshot UI issues with React Developer Tools, Redux DevTools, and browser debugging tools.',
-            teamLeadership:
-              'Led a ReactJS project team, contributing to development, code reviews, testing, and knowledge transfer.',
-            testCases: 'Participated in creating and executing program test cases.',
-            legacyAnalysis:
-              'Reverse engineered legacy VB.NET applications and translated implementation details into technical specifications.',
-            reactProjects:
-              'Helped build two ReactJS projects: one using class components, Redux, and Redux-Thunk, and a proof of concept using hooks, Redux, and Redux-Saga.',
+            bankingProject:
+              'Progressed from a four-person React and TypeScript banking team to one of four team leads. Guided 5 to 8 developers while continuing to code, and supported reviews, testing, knowledge transfer, and training on React Hooks, Redux, and component lifecycle.',
+            bankingPrototype:
+              'Served as the main frontend developer for a React and TypeScript banking proof of concept using Redux-Saga. Trained new team members as the project expanded following the win.',
+            earlierWork:
+              'Documented a legacy VB.NET application and completed one year of manual software testing.',
           },
         },
       },
       skills: {
         frontend: 'Frontend development',
-        tools: 'Tools & collaboration',
-        ai: 'AI',
+        stateDataForms: 'State, data & forms',
+        architectureDelivery: 'Architecture & delivery',
+        testingDebugging: 'Testing & debugging',
+        tools: 'Tools',
+        ai: 'AI-assisted development',
       },
       education: {
-        university: { program: 'B.S., Computer Science' },
+        university: { program: 'Bachelor of Science in Computer Science' },
       },
       contact: {
         email: 'Email',

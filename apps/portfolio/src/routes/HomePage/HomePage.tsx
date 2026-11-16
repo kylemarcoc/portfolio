@@ -122,7 +122,7 @@ export default function HomePage() {
               <ArrowUpRight aria-hidden="true" focusable="false" className="h-4 w-4" />
             </Link>
             <Link
-              href={`${import.meta.env.BASE_URL}Marco_Senior_Frontend_Developer_Resume.pdf`}
+              href={`${import.meta.env.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui-md border border-ui-border px-5 text-sm font-medium text-ui-text no-underline! hover:bg-ui-surface-muted focus-visible:outline-offset-4!"

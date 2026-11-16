@@ -91,7 +91,7 @@ describe('HomePage', () => {
     });
     const resumeLink = within(hero).getByRole('link', { name: 'Resume (PDF)' });
     expect(resumeLink.getAttribute('href')).toBe(
-      `${import.meta.env.BASE_URL}Marco_Senior_Frontend_Developer_Resume.pdf`,
+      `${import.meta.env.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`,
     );
     expect(resumeLink.getAttribute('target')).toBe('_blank');
     expect(resumeLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');

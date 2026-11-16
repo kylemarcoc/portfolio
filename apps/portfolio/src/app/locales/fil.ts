@@ -70,7 +70,7 @@ export const fil: LocaleShape<typeof en> = {
       experienceEyebrow: 'Mga naging trabaho',
       experienceTitle: 'Karanasan',
       aboutDescription:
-        'Lumilikha ako ng mga digital na karanasan sa web na maingat na binuo at madaling gamitin.',
+        'Senior Frontend Developer na may mahigit 9 na taong karanasan sa software development, kabilang ang mahigit 7 taon sa pagbuo ng mga React at TypeScript application. Gumawa ako ng mga proof of concept sa KPMG na nakatulong upang makuha ang isang proyekto at maaprubahan ang pondo para sa isa pa. Dati akong isa sa apat na team lead sa isang banking project para sa kliyenteng Hapones, na gumabay sa 5 hanggang 8 developer habang patuloy na nagsusulat ng code. Kabilang sa aking karanasan ang frontend performance, testing, at paghahatid sa production.',
       education: 'Edukasyon',
       expertise: 'Kasanayang teknikal',
       technologies: 'Mga teknolohiya',
@@ -83,7 +83,7 @@ export const fil: LocaleShape<typeof en> = {
     },
     portfolio: {
       profile: {
-        role: 'Software Developer',
+        role: 'Senior na Frontend Developer | React at TypeScript',
         summary:
           'Nakagawa ako ng mga de-kalidad na frontend experience sa mga moderno at legacy na application.',
         footerRole: 'Frontend Developer',
@@ -94,79 +94,59 @@ export const fil: LocaleShape<typeof en> = {
           role: 'Senior na Frontend Developer',
           location: 'Hybrid · Makati City, Pilipinas',
           highlights: {
-            reusableComponents: 'Bumubuo ng mga reusable na React component gamit ang TypeScript.',
-            apiBackedFeatures:
-              'Ikinokonekta ang mga feature ng produkto sa REST API gamit ang React Hooks at Redux Toolkit.',
-            prototypeMigration:
-              'Iniiaangkop ang mga prototype mula sa Lovable sa architecture at mga convention ng team.',
-            aiWorkflows:
-              'Gumagawa ng mga reusable na prompt at skill para mas mailapit sa production ang mga prototype na ginawa ng AI.',
-            dataFetching:
-              'Pinangangasiwaan ang pag-cache ng server state at mga asynchronous na request gamit ang TanStack Query.',
-            clientState: 'Pinamamahalaan ang client-side state gamit ang Redux Toolkit.',
-            responsiveInterfaces:
-              'Gumagawa ng mga responsive na layout gamit ang Tailwind CSS at Material UI.',
-            uiTests:
-              'Gumagawa at nagpapanatili ng component at UI test gamit ang Jest at React Testing Library.',
-            aiAssistedDevelopment:
-              'Gumagamit ng GitHub Copilot at AI-assisted workflow para sa pagbuo, pag-refactor, pag-debug, at paggawa ng test sa code.',
-            teamCollaboration:
-              'Nakikipagtulungan sa iba’t ibang team upang maghatid ng madaling panatilihing frontend solution na tugma sa mga requirement ng proyekto.',
+            prototypeConversion:
+              'Ginawang React at TypeScript proof of concept ang isang Lovable prototype gamit ang TanStack Query, Zustand, at Tailwind CSS. Gumawa ng mga prompt at migration workflow para sa conversion. Nakatulong ang proof of concept upang makuha ang proyekto.',
+            documentReview:
+              'Binuo ang mga interface para sa landing, upload, analysis, pagsusuri ng findings, at export ng isang document review proof of concept. Nagdagdag ng awtomatikong pag-highlight ng teksto, pag-edit ng findings batay sa seleksyon, at anonymization at redaction sa export. Naaprubahan ang pondo para sa konsepto at nagpapatuloy ang development.',
+            documentScanner:
+              'Nagpatupad ng pila ng mga dokumento sa frontend gamit ang TanStack Query at Zustand. Inayos ang isyu sa React Hook Form na humaharang sa mga bagong upload pagkatapos ng error at pinahusay ang mga validation message sa engagement form.',
+            auditWorkflow:
+              'Bumuo ng mga nae-edit at may paunang datos na client form, mga workflow page, at stepper navigation para sa proseso ng audit. Nagdagdag ng mga Recharts visualization at reusable na Storybook component.',
+            codeReviewsAndTesting:
+              'Nagsusuri ng code ng mga kasamahan, nag-aayos ng mga isyu sa state management at debugging, at bumubuo ng mga interface gamit ang Material UI at Redux Toolkit. Nagsusulat ng mga test gamit ang Jest at React Testing Library.',
           },
         },
         felix: {
           role: 'Frontend Developer',
           location: 'Remote',
           highlights: {
-            reusableComponents:
-              'Gumawa ng mga reusable na ReactJS component gamit ang React Hooks, Redux Toolkit, TypeScript, Tailwind CSS, at Sass.',
-            figmaImplementation:
-              'Isinalin ang mga disenyo sa Figma tungo sa responsive at reusable na UI component.',
-            crossFunctionalDelivery:
-              'Nakipagtulungan sa mga backend engineer, UI/UX designer, at product manager sa paghahatid ng mga feature.',
-            performanceOptimization:
-              'Sinuri at pinahusay ang performance gamit ang React Developer Tools, Redux DevTools, at browser debugging tool.',
-            automatedTests:
-              'Gumawa at nagpapanatili ng mga automated na component at UI test gamit ang Jest at React Testing Library.',
-            codeReviews: 'Nagsagawa ng code review at nag-deploy ng mga feature sa production.',
-            securityVulnerabilities:
-              'Natukoy at inayos ang mga security vulnerability sa NPM package.',
-            legacyMaintenance:
-              'Nagmigrate ng data gamit ang Laravel at nagpapanatili ng mga legacy application sa pamamagitan ng pag-troubleshoot ng CodeIgniter.',
-            userManagement:
-              'Gumawa ng mga feature para sa pamamahala ng user at panel sa pamamagitan ng REST API para sa CRUD operations.',
+            dropdownOptimization:
+              'Pinahusay ang pagtugon ng mga dropdown na may 5,000 record sa pamamagitan ng pag-render lamang ng mga nakikitang row gamit ang react-virtualized.',
             tenderRequests:
-              'Gumawa ng Post Tender Request feature gamit ang REST API para kumuha at magsumite ng mga tender request.',
-            semanticVersioning: 'Inilipat ang code repository sa Semantic Versioning.',
+              'Bumuo at nag-release ng feature para makahiling ang mga organisasyon ng binagong quote, presyo, dokumento, at paglilinaw mula sa mga napiling vendor matapos magsara ang RFQ. In-update ang legacy na CodeIgniter code para suportahan ang release.',
+            uiAndFeatures:
+              'Naghatid ng mga responsive na React at TypeScript feature mula sa mga disenyo sa Figma, kabilang ang pamamahala ng user at panel na nakakonekta sa REST API. Binuo ang login page gamit ang Auth0.',
+            microfrontend:
+              'Gumawa ng shared na Tailwind CSS configuration para sa mga repository ng legacy frontend, Storybook, at microfrontend. Nagdagdag ng mga bagong feature sa microfrontend application.',
+            qualityAndOnboarding:
+              'Sinuri ang mga isyu sa performance gamit ang React Profiler at Redux DevTools, nagsulat ng mga test gamit ang Jest at React Testing Library, nagsuri ng code, at gumabay sa isang developer sa mga gawain sa repository.',
+            deliveryAndLegacy:
+              'Naghatid ng mga pagbabago mula sa estimation hanggang CI/CD at production release. Sumuporta sa mga Laravel at CodeIgniter system, kabilang ang data migration at troubleshooting.',
           },
         },
         fujitsu: {
           role: 'Application Systems Engineer',
           location: 'Cebu City, Pilipinas',
           highlights: {
-            reusablePagesAndComponents:
-              'Gumawa ng mga reusable na ReactJS page at UI component gamit ang class component, functional component, at React Hooks.',
-            designImplementation:
-              'Ginawang functional na ReactJS UI component ang mga disenyo mula sa Adobe XD.',
-            performanceTroubleshooting:
-              'Pinahusay ang performance ng application at inayos ang mga UI issue gamit ang React Developer Tools, Redux DevTools, at browser debugging tool.',
-            teamLeadership:
-              'Pinangunahan ang ReactJS project team at tumulong sa development, code review, testing, at paglilipat ng kaalaman.',
-            testCases: 'Tumulong sa paggawa at pagpapatakbo ng mga program test case.',
-            legacyAnalysis:
-              'Sinuri ang mga legacy na VB.NET application at isinalin ang mga detalye ng implementation sa teknikal na specification.',
-            reactProjects:
-              'Tumulong sa paggawa ng dalawang ReactJS project: isa gamit ang class component, Redux, at Redux-Thunk; at isang proof of concept gamit ang hooks, Redux, at Redux-Saga.',
+            bankingProject:
+              'Mula sa React at TypeScript banking team na may apat na miyembro, naging isa sa apat na team lead. Gumabay sa 5 hanggang 8 developer habang patuloy na nagsusulat ng code, at tumulong sa review, testing, paglilipat ng kaalaman, at pagsasanay sa React Hooks, Redux, at component lifecycle.',
+            bankingPrototype:
+              'Naging pangunahing frontend developer para sa isang React at TypeScript banking proof of concept gamit ang Redux-Saga. Nagsanay ng mga bagong miyembro habang lumalawak ang proyekto matapos itong makuha.',
+            earlierWork:
+              'Gumawa ng dokumentasyon para sa isang legacy na VB.NET application at nagsagawa ng isang taong manual software testing.',
           },
         },
       },
       skills: {
         frontend: 'Frontend development',
-        tools: 'Mga tool at pakikipagtulungan',
-        ai: 'AI',
+        stateDataForms: 'State, data at mga form',
+        architectureDelivery: 'Arkitektura at paghahatid',
+        testingDebugging: 'Testing at pag-debug',
+        tools: 'Mga tool',
+        ai: 'Development sa tulong ng AI',
       },
       education: {
-        university: { program: 'B.S. sa Computer Science' },
+        university: { program: 'Batsilyer ng Agham sa Computer Science' },
       },
       contact: {
         email: 'Email',

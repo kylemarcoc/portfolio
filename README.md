@@ -168,7 +168,7 @@ dist/
   404.html                    # GitHub Pages fallback
   assets/
   images/
-  Marco_Senior_Frontend_Developer_Resume.pdf
+  Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf
   demo/
     index.html                # Storefront at /portfolio/demo/
     assets/
