@@ -80,6 +80,13 @@ export const en = {
       openEmailApp: 'Open email app',
       resumeLink: 'Resume (PDF)',
       backToTop: 'Back to top',
+      validation: {
+        nameRequired: 'Enter your name.',
+        emailRequired: 'Enter your email address.',
+        emailInvalid: 'Enter a valid email address.',
+        subjectRequired: 'Choose a subject.',
+        messageRequired: 'Enter a message.',
+      },
     },
     footer: {
       poweredBy: 'Powered By',

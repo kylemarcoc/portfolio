@@ -2,7 +2,7 @@ import { Container, Footer } from '@portfolio/ui';
 import { profile } from '../../routes/portfolioData';
 import { useTranslation } from 'react-i18next';
 
-const technologies = ['React', 'TypeScript', 'Vite', 'Tailwind CSS'];
+const technologies = ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS'];
 
 export default function AppFooter() {
   const { t } = useTranslation();

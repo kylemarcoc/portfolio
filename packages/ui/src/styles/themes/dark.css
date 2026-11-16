@@ -17,7 +17,8 @@
   --ui-status-success-surface: var(--ui-color-dark-surface);
   --ui-status-warning: var(--ui-color-dark-text);
   --ui-status-warning-surface: var(--ui-color-dark-surface);
-  --ui-status-error: var(--ui-color-dark-text);
+  --ui-status-error: var(--ui-color-dark-error);
+  --ui-status-error-border: var(--ui-color-dark-error-border);
   --ui-status-error-surface: var(--ui-color-dark-surface);
   --ui-accent: var(--ui-color-dark-accent);
   --ui-accent-surface: var(--ui-color-dark-surface);

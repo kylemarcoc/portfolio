@@ -3,6 +3,10 @@
   --ui-color-light-surface: #ffffff;
   --ui-color-primary: #145a43;
   --ui-color-primary-hover: #0f4a37;
+  --ui-color-error: #7f1d1d;
+  --ui-color-error-border: #dc2626;
+  --ui-color-dark-error: #fca5a5;
+  --ui-color-dark-error-border: #f87171;
   --ui-color-light-text: #101815;
   --ui-color-light-text-secondary: #4b5c56;
   --ui-color-light-border: #d9e2de;

@@ -400,6 +400,11 @@ app-specific positioning and colors stay with their consuming elements.
 
 `TextInput`, `TextArea`, `Dropdown`, and `FileUpload` provide field styling and native props. Consumers supply a visible label, a stable `id`, and any help or error text. Connect messages with `aria-describedby` and set `aria-invalid` for invalid values; the components do not generate labels or validate input.
 
+Invalid fields use `ui-error-border` for red borders and focus rings and `ui-error`
+for dark red text. The dark theme uses lighter reds for contrast. These styles
+also apply to `VirtualizedDropdown`. Use `text-ui-error` for consumer-owned error
+messages and invalid labels.
+
 `PopupDialog` renders into `document.body` and manages keyboard focus, Escape dismissal, and body scroll locking. Supply a heading whose `id` matches `labelledBy`, a translated `closeLabel`, and an `onClose` handler. Use `initialFocusRef` and `returnFocusRef` when the default focus targets do not fit the interaction. Keep a visible close control in the dialog content and verify focus restoration when its trigger can unmount.
 
 `onClose` can be an inline callback: updating it preserves the current dialog focus

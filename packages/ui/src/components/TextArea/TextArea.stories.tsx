@@ -27,5 +27,15 @@ export const Disabled: Story = {
 export const Invalid: Story = {
   args: {
     'aria-invalid': true,
+    'aria-describedby': 'message-error',
+    defaultValue: 'Hello',
   },
+  render: (args) => (
+    <div className="grid w-full max-w-md gap-ui-2">
+      <TextArea {...args} />
+      <p id="message-error" className="text-sm text-ui-error">
+        Provide more detail about your request.
+      </p>
+    </div>
+  ),
 };

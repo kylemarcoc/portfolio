@@ -26,5 +26,15 @@ export const Disabled: Story = {
 export const Invalid: Story = {
   args: {
     'aria-invalid': true,
+    'aria-describedby': 'name-error',
+    defaultValue: 'Alex',
   },
+  render: (args) => (
+    <div className="grid w-full max-w-md gap-ui-2">
+      <TextInput {...args} />
+      <p id="name-error" className="text-sm text-ui-error">
+        Enter your full name.
+      </p>
+    </div>
+  ),
 };

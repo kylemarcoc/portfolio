@@ -17,7 +17,8 @@
   --ui-status-success-surface: var(--ui-color-light-background);
   --ui-status-warning: var(--ui-color-primary);
   --ui-status-warning-surface: var(--ui-color-light-background);
-  --ui-status-error: var(--ui-color-primary);
+  --ui-status-error: var(--ui-color-error);
+  --ui-status-error-border: var(--ui-color-error-border);
   --ui-status-error-surface: var(--ui-color-light-background);
   --ui-accent: var(--ui-color-primary);
   --ui-accent-surface: var(--ui-color-light-background);

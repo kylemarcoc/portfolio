@@ -17,6 +17,7 @@
   --color-ui-warning: var(--ui-status-warning);
   --color-ui-warning-surface: var(--ui-status-warning-surface);
   --color-ui-error: var(--ui-status-error);
+  --color-ui-error-border: var(--ui-status-error-border);
   --color-ui-error-surface: var(--ui-status-error-surface);
   --color-ui-accent: var(--ui-accent);
   --color-ui-accent-surface: var(--ui-accent-surface);

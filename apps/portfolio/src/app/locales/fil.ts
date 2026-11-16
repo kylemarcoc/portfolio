@@ -94,6 +94,13 @@ export const fil: LocaleShape<typeof en> = {
       openEmailApp: 'Buksan ang email app',
       resumeLink: 'Resume (PDF)',
       backToTop: 'Bumalik sa itaas',
+      validation: {
+        nameRequired: 'Ilagay ang iyong pangalan.',
+        emailRequired: 'Ilagay ang iyong email address.',
+        emailInvalid: 'Maglagay ng wastong email address.',
+        subjectRequired: 'Pumili ng paksa.',
+        messageRequired: 'Ilagay ang iyong mensahe.',
+      },
     },
     footer: {
       poweredBy: 'Pinapagana ng',

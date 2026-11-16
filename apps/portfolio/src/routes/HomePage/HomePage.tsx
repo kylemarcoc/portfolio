@@ -1,4 +1,5 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   ArrowUpRight,
@@ -20,7 +21,7 @@ import {
   TextArea,
   TextInput,
 } from '@portfolio/ui';
-import { buildContactMailtoUrl } from './contactMailto';
+import { buildContactMailtoUrl, type ContactFormValues } from './contactMailto';
 import { contactCards, education, experiences, profile, skillGroups } from '../portfolioData';
 
 function EmployerLink({ href, children }: { href: string; children: ReactNode }) {
@@ -57,17 +58,20 @@ function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ContactFormValues>({
+    mode: 'onBlur',
+    defaultValues: { subject: 'collaboration' },
+  });
   const locale = i18n.resolvedLanguage?.startsWith('fil') ? 'fil-PH' : 'en-PH';
   const dateFormatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
   const formatMonthYear = (date: { year: number; month: number }) =>
     dateFormatter.format(new Date(date.year, date.month - 1, 1));
-  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    window.location.href = buildContactMailtoUrl(
-      new FormData(event.currentTarget),
-      (key) => t(key),
-      profile.email,
-    );
+  const handleContactSubmit = (values: ContactFormValues) => {
+    window.location.assign(buildContactMailtoUrl(values, (key) => t(key), profile.email));
   };
 
   return (
@@ -375,42 +379,84 @@ export default function HomePage() {
               </div>
             </div>
 
-            <form className="space-y-4" onSubmit={handleContactSubmit}>
+            <form className="space-y-4" noValidate onSubmit={handleSubmit(handleContactSubmit)}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-ui-text">
+                <label
+                  className={`block text-sm font-medium ${errors.name ? 'text-ui-error' : 'text-ui-text'}`}
+                >
                   {t('home.name')}{' '}
                   <span aria-hidden="true" className="text-ui-accent">
                     *
                   </span>
                   <TextInput
                     autoComplete="name"
+                    aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                    aria-invalid={Boolean(errors.name)}
                     className="mt-2 min-h-11"
-                    name="name"
                     placeholder={t('home.namePlaceholder')}
                     required
+                    {...register('name', { required: t('home.validation.nameRequired') })}
                   />
+                  {errors.name && (
+                    <p
+                      id="contact-name-error"
+                      role="alert"
+                      className="mt-1 text-sm font-normal text-ui-error"
+                    >
+                      {errors.name.message}
+                    </p>
+                  )}
                 </label>
-                <label className="block text-sm font-medium text-ui-text">
+                <label
+                  className={`block text-sm font-medium ${errors.email ? 'text-ui-error' : 'text-ui-text'}`}
+                >
                   {t('home.email')}{' '}
                   <span aria-hidden="true" className="text-ui-accent">
                     *
                   </span>
                   <TextInput
                     autoComplete="email"
+                    aria-describedby={errors.email ? 'contact-email-error' : undefined}
+                    aria-invalid={Boolean(errors.email)}
                     className="mt-2 min-h-11"
-                    name="email"
                     placeholder={t('home.emailPlaceholder')}
                     required
                     type="email"
+                    {...register('email', {
+                      required: t('home.validation.emailRequired'),
+                      pattern: {
+                        value: /^\S+@\S+\.\S+$/,
+                        message: t('home.validation.emailInvalid'),
+                      },
+                    })}
                   />
+                  {errors.email && (
+                    <p
+                      id="contact-email-error"
+                      role="alert"
+                      className="mt-1 text-sm font-normal text-ui-error"
+                    >
+                      {errors.email.message}
+                    </p>
+                  )}
                 </label>
               </div>
-              <label className="block text-sm font-medium text-ui-text">
+              <label
+                className={`block text-sm font-medium ${errors.subject ? 'text-ui-error' : 'text-ui-text'}`}
+              >
                 {t('home.subject')}{' '}
                 <span aria-hidden="true" className="text-ui-accent">
                   *
                 </span>
-                <Dropdown className="mt-2" defaultValue="collaboration" name="subject" required>
+                <Dropdown
+                  aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
+                  aria-invalid={Boolean(errors.subject)}
+                  className="mt-2"
+                  required
+                  {...register('subject', {
+                    required: t('home.validation.subjectRequired'),
+                  })}
+                >
                   <DropdownOption value="collaboration">
                     {t('home.subjectCollaboration')}
                   </DropdownOption>
@@ -419,19 +465,41 @@ export default function HomePage() {
                   </DropdownOption>
                   <DropdownOption value="other">{t('home.subjectOther')}</DropdownOption>
                 </Dropdown>
+                {errors.subject && (
+                  <p
+                    id="contact-subject-error"
+                    role="alert"
+                    className="mt-1 text-sm font-normal text-ui-error"
+                  >
+                    {errors.subject.message}
+                  </p>
+                )}
               </label>
-              <label className="block text-sm font-medium text-ui-text">
+              <label
+                className={`block text-sm font-medium ${errors.message ? 'text-ui-error' : 'text-ui-text'}`}
+              >
                 {t('home.message')}{' '}
                 <span aria-hidden="true" className="text-ui-accent">
                   *
                 </span>
                 <TextArea
+                  aria-describedby={errors.message ? 'contact-message-error' : undefined}
+                  aria-invalid={Boolean(errors.message)}
                   className="mt-2 min-h-28"
-                  name="message"
                   placeholder={t('home.messagePlaceholder')}
                   required
                   rows={4}
+                  {...register('message', { required: t('home.validation.messageRequired') })}
                 />
+                {errors.message && (
+                  <p
+                    id="contact-message-error"
+                    role="alert"
+                    className="mt-1 text-sm font-normal text-ui-error"
+                  >
+                    {errors.message.message}
+                  </p>
+                )}
               </label>
               <div className="flex justify-end pt-1">
                 <button
