@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { ArrowUp, ArrowUpRight, FileText } from 'lucide-react';
-import { Card, Container, Footer, Link, Text } from '@portfolio/ui';
+import { ArrowUpRight, FileText } from 'lucide-react';
+import { Card, Container, Link, RevealSection, Text } from '@portfolio/ui';
 import { contactCards, education, experiences, profile, skillGroups } from '../portfolioData';
 
 function EmployerLink({ href, children }: { href: string; children: ReactNode }) {
@@ -38,52 +38,13 @@ function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
-  const mainRef = useRef<HTMLDivElement>(null);
   const locale = i18n.resolvedLanguage?.startsWith('fil') ? 'fil-PH' : 'en-PH';
   const dateFormatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
   const formatMonthYear = (date: { year: number; month: number }) =>
     dateFormatter.format(new Date(date.year, date.month - 1, 1));
 
-  useLayoutEffect(() => {
-    const main = mainRef.current;
-    if (
-      !main ||
-      !('IntersectionObserver' in window) ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-
-    const sections = Array.from(main.querySelectorAll<HTMLElement>('[data-scroll-reveal]'));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-
-          const section = entry.target as HTMLElement;
-          section.dataset.revealState = 'visible';
-          observer.unobserve(section);
-        });
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -8% 0px' },
-    );
-
-    sections.forEach((section) => {
-      if (section.getBoundingClientRect().top <= window.innerHeight) return;
-
-      section.dataset.revealState = 'hidden';
-      observer.observe(section);
-    });
-
-    return () => {
-      observer.disconnect();
-      sections.forEach((section) => delete section.dataset.revealState);
-    };
-  }, []);
-
   return (
     <Container
-      ref={mainRef}
       size="full"
       className="relative isolate my-0! max-w-6xl! px-5! py-0! sm:px-8! lg:px-10!"
     >
@@ -91,10 +52,9 @@ export default function HomePage() {
         <div className="motion-drift absolute -left-48 -top-52 h-[32rem] w-[32rem] rounded-full bg-ui-accent/20 blur-3xl" />
         <div className="motion-drift [animation-delay:-9s] absolute -right-52 top-[35%] h-[38rem] w-[38rem] rounded-full bg-ui-accent/10 blur-3xl" />
       </div>
-      <section
-        data-scroll-reveal
+      <RevealSection
         aria-labelledby="hero-title"
-        className="motion-reveal grid gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.35fr_0.65fr] lg:items-end lg:gap-20 lg:pt-32"
+        className="grid gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.35fr_0.65fr] lg:items-end lg:gap-20 lg:pt-32"
       >
         <div>
           <p className="mb-8 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-ui-accent">
@@ -137,12 +97,11 @@ export default function HomePage() {
           alt={t('home.portraitAlt', { name: `${profile.firstName} ${profile.lastName}` })}
           className="motion-flip hidden lg:!block my-auto h-48 w-48 rounded-full border border-ui-border object-cover object-center sm:h-56 sm:w-56 lg:mx-0 lg:h-64 lg:w-64 lg:justify-self-end"
         />
-      </section>
-      <section
-        data-scroll-reveal
+      </RevealSection>
+      <RevealSection
         id="about"
         aria-labelledby="about-title"
-        className="motion-reveal scroll-mt-24 grid gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24"
+        className="scroll-mt-24 grid gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24"
       >
         <div className="[--ui-text-default:var(--ui-text-muted)]">
           <SectionHeading
@@ -233,12 +192,11 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-      </section>
-      <section
-        data-scroll-reveal
+      </RevealSection>
+      <RevealSection
         id="experience"
         aria-labelledby="experience-title"
-        className="motion-reveal scroll-mt-24 py-16 sm:py-24"
+        className="scroll-mt-24 py-16 sm:py-24"
       >
         <SectionHeading
           eyebrow={t('home.experienceEyebrow')}
@@ -316,13 +274,8 @@ export default function HomePage() {
             </article>
           ))}
         </div>
-      </section>
-      <section
-        data-scroll-reveal
-        id="contact"
-        aria-labelledby="contact-title"
-        className="motion-reveal py-16 sm:py-24"
-      >
+      </RevealSection>
+      <RevealSection id="contact" aria-labelledby="contact-title" className="py-16 sm:py-24">
         <h2
           id="contact-title"
           className="mb-4 font-serif text-4xl font-medium tracking-tight text-ui-text sm:text-5xl"
@@ -352,7 +305,7 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
-      </section>
+      </RevealSection>
     </Container>
   );
 }

@@ -117,16 +117,16 @@ routes authorize direct uploads and private signed preview/export downloads;
 retention, and deployment limitations. Next.js owns navigation; the
 optional `@portfolio/ui/router` entry point is only for React Router consumers.
 The portfolio's `globals.css` only loads the shared styles and registers the
-component sources. Shared opt-in motion utilities provide its animations; the
-page owns scroll observation and layout, and the theme provider switches the
-shared light and dark palette. The portfolio uses shared `Header` and
+component sources. Shared opt-in motion utilities provide its animations, and
+`RevealSection` owns scroll observation; the page owns section layout, and the
+theme provider switches the shared light and dark palette. The portfolio uses shared `Header` and
 `Footer` landmarks. Its `src/app/layout/AppLayout.tsx`
 owns the page wrapper and renders `AppHeader` before the route outlet and
 `AppFooter` after it; the router only configures routes and the deployment base.
 `AppHeader` shows the profile name, theme controls, and language selection.
 A shared `Container` wraps
 the home page and owns its width and responsive gutters. Semantic sections own
-headings, navigation targets, and reveal behavior; shared `Card` components group
+headings and navigation targets; `RevealSection` owns reveal behavior, and shared `Card` components group
 individual employer entries and contact items. Employer cards use a muted surface
 within the page container. Its theme provider sets `data-ui-theme` and retains the
 `dark` class.

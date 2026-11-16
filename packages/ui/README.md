@@ -4,11 +4,11 @@ This private, source-first workspace contains reusable React components, theme t
 
 ## Entry points
 
-| Import                      | Exports                                                                                                                                                                     | Optional peer    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `FileUpload`, `Footer`, `Header`, `Link`, `Stepper`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
-| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                                | React Router     |
-| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                                      | TanStack Virtual |
+| Import                      | Exports                                                                                                                                                                                      | Optional peer    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `FileUpload`, `Footer`, `Header`, `Link`, `RevealSection`, `Stepper`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
+| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                                                 | React Router     |
+| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                                                       | TanStack Virtual |
 
 ```tsx
 import {
@@ -21,6 +21,7 @@ import {
   Header,
   Link,
   PopupDialog,
+  RevealSection,
   Stepper,
   Text,
   TextArea,
@@ -351,7 +352,8 @@ Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Shar
 The portfolio, storefront, sanitiser, and Storybook all import these styles and
 register the shared component sources. The portfolio uses the shared `Button`
 for its theme toggle and `LinkButton` for route actions. The `ThemeProvider`
-controls light and dark mode; app layout and scroll observation stay in the app.
+controls light and dark mode; page layout stays in the app, and `RevealSection`
+owns scroll observation.
 
 `Button` defaults to `size="default"` and also supports `size="icon"` for a compact,
 round icon control. Supply an accessible name with `aria-label` when its content
@@ -374,9 +376,18 @@ drift, flip, and reveal effects in both themes.
 
 For `motion-reveal`, set `data-reveal-state="hidden"` only after observation is
 available, then set it to `"visible"` when the element enters the viewport. An
-unset state leaves content visible. The app owns its observer and cleanup; the
-utility only supplies the styles. Reduced motion disables all of these effects
-and keeps reveal content visible even if its state is still `"hidden"`.
+unset state leaves content visible. The utility supplies the styles, and
+`RevealSection` manages observation and cleanup. Reduced motion disables all of
+these effects and keeps reveal content visible even if its state is still
+`"hidden"`.
+
+`RevealSection` renders a native `<section>`, accepts native section props including
+`ref`, and adds the `motion-reveal` class and `data-scroll-reveal` marker. It exports
+`RevealSectionProps`. It observes itself when the browser supports
+`IntersectionObserver` and reduced motion is not requested. It starts hidden only
+when below the fold, then changes to visible on intersection. It clears its state
+when unmounted and stays visible when observation is unavailable or reduced motion
+is requested. Storybook includes a semantic section example.
 
 Use `[animation-delay:-9s]` alongside `motion-drift` to offset a second element by
 half a cycle. Animation definitions live in `src/styles/utilities/motion.css`;
