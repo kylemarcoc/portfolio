@@ -5,8 +5,8 @@
   --ui-radius-control: 7px;
   --ui-radius-field: 5px;
   --ui-radius-panel: 10px;
-  --ui-shadow-card: 0 10px 24px rgb(28 25 23 / 6%);
-  --ui-shadow-dialog: 0 24px 64px rgb(0 0 0 / 20%);
+  --ui-shadow-card: 0 10px 24px rgb(11 15 13 / 6%);
+  --ui-shadow-dialog: 0 24px 64px rgb(11 15 13 / 20%);
   --ui-duration-fast: 180ms;
   --ui-duration-normal: 220ms;
   --ui-ease-out: ease-out;

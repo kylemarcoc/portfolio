@@ -525,7 +525,7 @@ main:focus {
   padding: 13px 16px;
   color: var(--ui-status-error);
   background: var(--ui-status-error-surface);
-  border: 1px solid color-mix(in srgb, var(--ui-status-error) 30%, transparent);
+  border: 1px solid var(--ui-border-default);
   border-radius: 7px;
   font-size: 12px;
   margin: 18px 0;
@@ -824,7 +824,7 @@ main:focus {
   width: 100%;
   max-width: 690px;
   margin-inline: auto;
-  background: white;
+  background: var(--ui-surface-canvas);
   box-shadow: var(--ui-shadow-card);
   line-height: 0;
 }
@@ -843,13 +843,13 @@ main:focus {
   padding: 0;
   border: 2px solid var(--ui-status-warning);
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ui-status-warning) 14%, transparent);
+  background: transparent;
   cursor: pointer;
 }
 .pdf-match-overlay.selected {
   border-color: var(--ui-accent);
-  background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 24%, transparent);
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--ui-surface-canvas);
 }
 .pdf-match-overlay.excluded {
   border-style: dashed;

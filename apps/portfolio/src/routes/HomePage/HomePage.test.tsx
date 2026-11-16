@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from './HomePage';
+import { buildContactMailtoUrl } from './contactMailto';
 import { contactCards, experiences, profile } from '../portfolioData';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
@@ -128,6 +129,26 @@ describe('HomePage', () => {
     }
 
     expect(screen.queryByRole('link', { name: 'Back to top' })).toBeNull();
+  });
+
+  it('builds a mailto URL with the selected subject and encoded message details', () => {
+    const formData = new FormData();
+    formData.set('name', 'Ana & Bob');
+    formData.set('email', 'ana+team@example.com');
+    formData.set('subject', 'opportunity');
+    formData.set('message', "I'm interested in working together.\nCan we talk?");
+
+    const mailtoUrl = buildContactMailtoUrl(formData, (key) => i18n.t(key), profile.email);
+    const [recipient, query] = mailtoUrl.split('?');
+    const parameters = new URLSearchParams(query);
+
+    expect(recipient).toBe(`mailto:${profile.email}`);
+    expect(parameters.get('subject')).toBe('Job opportunity — Ana & Bob');
+    expect(parameters.get('body')).toBe(
+      "Name: Ana & Bob\nEmail: ana+team@example.com\n\nI'm interested in working together.\nCan we talk?",
+    );
+    expect(mailtoUrl).toContain('Ana%20%26%20Bob');
+    expect(mailtoUrl).toContain('ana%2Bteam%40example.com');
   });
 
   it('reveals offscreen sections once and clears their state on unmount', () => {

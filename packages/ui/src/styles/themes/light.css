@@ -1,26 +1,26 @@
 :root,
 [data-ui-theme='light'] {
   color-scheme: light;
-  --ui-surface-canvas: var(--ui-color-canvas);
-  --ui-surface-default: var(--ui-color-white);
-  --ui-surface-muted: var(--ui-color-stone-100);
-  --ui-text-default: var(--ui-color-stone-900);
-  --ui-text-muted: var(--ui-color-stone-500);
-  --ui-border-default: var(--ui-color-stone-300);
-  --ui-action-background: var(--ui-color-stone-950);
-  --ui-action-hover: var(--ui-color-stone-700);
-  --ui-action-text: var(--ui-color-white);
-  --ui-focus-color: var(--ui-color-stone-700);
-  --ui-disabled-background: var(--ui-color-stone-200);
-  --ui-disabled-text: var(--ui-color-stone-500);
-  --ui-status-success: var(--ui-color-emerald-700);
-  --ui-status-success-surface: var(--ui-color-emerald-100);
-  --ui-status-warning: var(--ui-color-amber-700);
-  --ui-status-warning-surface: var(--ui-color-amber-100);
-  --ui-status-error: var(--ui-color-rose-700);
-  --ui-status-error-surface: var(--ui-color-rose-100);
-  --ui-accent: var(--ui-color-emerald-700);
-  --ui-accent-surface: var(--ui-color-emerald-100);
-  --ui-on-accent: var(--ui-color-white);
-  --ui-overlay: var(--ui-color-stone-950);
+  --ui-surface-canvas: var(--ui-color-light-background);
+  --ui-surface-default: var(--ui-color-light-surface);
+  --ui-surface-muted: var(--ui-color-light-background);
+  --ui-text-default: var(--ui-color-light-text);
+  --ui-text-muted: var(--ui-color-light-text-secondary);
+  --ui-border-default: var(--ui-color-light-border);
+  --ui-action-background: var(--ui-color-primary);
+  --ui-action-hover: var(--ui-color-primary-hover);
+  --ui-action-text: var(--ui-color-dark-text);
+  --ui-focus-color: var(--ui-color-primary);
+  --ui-disabled-background: var(--ui-color-light-border);
+  --ui-disabled-text: var(--ui-color-light-text-secondary);
+  --ui-status-success: var(--ui-color-primary);
+  --ui-status-success-surface: var(--ui-color-light-background);
+  --ui-status-warning: var(--ui-color-primary);
+  --ui-status-warning-surface: var(--ui-color-light-background);
+  --ui-status-error: var(--ui-color-primary);
+  --ui-status-error-surface: var(--ui-color-light-background);
+  --ui-accent: var(--ui-color-primary);
+  --ui-accent-surface: var(--ui-color-light-background);
+  --ui-on-accent: var(--ui-color-dark-text);
+  --ui-overlay: var(--ui-color-dark-background);
 }

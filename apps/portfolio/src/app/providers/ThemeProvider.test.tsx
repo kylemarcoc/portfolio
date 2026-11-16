@@ -46,7 +46,7 @@ function expectTheme(theme: 'light' | 'dark') {
   ).toBeTruthy();
   expect(document.documentElement.dataset.uiTheme).toBe(theme);
   expect(document.documentElement.classList.contains('dark')).toBe(theme === 'dark');
-  expect(themeColor.getAttribute('content')).toBe(theme === 'dark' ? '#0c0a09' : '#fbfaf7');
+  expect(themeColor.getAttribute('content')).toBe(theme === 'dark' ? '#0b0f0d' : '#f6f8f7');
 }
 
 beforeEach(() => {
@@ -54,8 +54,8 @@ beforeEach(() => {
   themeColor.name = 'theme-color';
   themeStyles = document.createElement('style');
   themeStyles.textContent = `
-    :root[data-ui-theme='light'] { --ui-surface-canvas: #fbfaf7; }
-    :root[data-ui-theme='dark'] { --ui-surface-canvas: #0c0a09; }
+    :root[data-ui-theme='light'] { --ui-surface-canvas: #f6f8f7; }
+    :root[data-ui-theme='dark'] { --ui-surface-canvas: #0b0f0d; }
   `;
   document.head.append(themeColor, themeStyles);
 });

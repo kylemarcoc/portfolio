@@ -1,24 +1,15 @@
 :root {
-  --ui-color-white: #fff;
-  --ui-color-canvas: #fbfaf7;
-  --ui-color-stone-100: #f2f0eb;
-  --ui-color-stone-200: #e7e5e4;
-  --ui-color-stone-300: #d6d3d1;
-  --ui-color-stone-400: #a8a29e;
-  --ui-color-stone-500: #78716c;
-  --ui-color-stone-700: #44403c;
-  --ui-color-stone-900: #1c1917;
-  --ui-color-stone-950: #0c0a09;
-  --ui-color-emerald-100: #d1fae5;
-  --ui-color-emerald-700: #047857;
-  --ui-color-emerald-900: #064e3b;
-  --ui-color-emerald-300: #6ee7b7;
-  --ui-color-amber-100: #fef3c7;
-  --ui-color-amber-300: #fcd34d;
-  --ui-color-amber-700: #b45309;
-  --ui-color-amber-900: #78350f;
-  --ui-color-rose-100: #ffe4e6;
-  --ui-color-rose-700: #be123c;
-  --ui-color-rose-300: #fda4af;
-  --ui-color-rose-900: #881337;
+  --ui-color-light-background: #f6f8f7;
+  --ui-color-light-surface: #ffffff;
+  --ui-color-primary: #145a43;
+  --ui-color-primary-hover: #0f4a37;
+  --ui-color-light-text: #101815;
+  --ui-color-light-text-secondary: #4b5c56;
+  --ui-color-light-border: #d9e2de;
+  --ui-color-dark-background: #0b0f0d;
+  --ui-color-dark-surface: #111715;
+  --ui-color-dark-accent: #6ee7b7;
+  --ui-color-dark-text: #f5f7f6;
+  --ui-color-dark-text-secondary: #a7b0ac;
+  --ui-color-dark-border: #22302a;
 }

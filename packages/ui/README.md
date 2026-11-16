@@ -4,11 +4,11 @@ This private, source-first workspace contains reusable React components, theme t
 
 ## Entry points
 
-| Import                      | Exports                                                                                                                                                                                      | Optional peer    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `FileUpload`, `Footer`, `Header`, `Link`, `RevealSection`, `Stepper`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
-| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                                                 | React Router     |
-| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                                                       | TanStack Virtual |
+| Import                      | Exports                                                                                                                                                                                                        | Optional peer    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `@portfolio/ui`             | `Button`, `Card`, `Container`, `Dropdown`, `DropdownOption`, `FileUpload`, `Footer`, `Header`, `Link`, `RevealSection`, `Stepper`, `Text`, `TextArea`, `TextInput`, `PopupDialog`, `ToastProvider`, `useToast` | None             |
+| `@portfolio/ui/router`      | `LinkButton`                                                                                                                                                                                                   | React Router     |
+| `@portfolio/ui/virtualized` | `VirtualizedDropdown`, `VirtualizedList`, `VirtualizedGrid`, `VirtualizedTable`, their hooks and types                                                                                                         | TanStack Virtual |
 
 ```tsx
 import {
@@ -16,6 +16,7 @@ import {
   Card,
   Container,
   Dropdown,
+  DropdownOption,
   FileUpload,
   Footer,
   Header,
@@ -204,15 +205,17 @@ accepts native select props, including `value`, `defaultValue`, `onChange`,
 `required`, `disabled`, `multiple`, `name`, `form`, and `ref`. Supply `<option>`
 and optional `<optgroup>` children; the browser handles keyboard navigation and
 the picker. With `multiple` or a `size` greater than one, it renders a native
-listbox. Use an empty-value option for a placeholder and `required` for native
-validation. Consumers own labels, help text, and validation messages.
+listbox. `DropdownOption` wraps a native `<option>`, forwards its native props,
+and applies the shared surface and text colors. Use an empty-value option for a
+placeholder and `required` for native validation. Consumers own labels, help
+text, and validation messages.
 
 ```tsx
 <label htmlFor="language">Language</label>
 <Dropdown id="language" name="language" defaultValue="" required>
-  <option value="" disabled>Choose a language</option>
-  <option value="en">English</option>
-  <option value="fil">Filipino</option>
+  <DropdownOption value="" disabled>Choose a language</DropdownOption>
+  <DropdownOption value="en">English</DropdownOption>
+  <DropdownOption value="fil">Filipino</DropdownOption>
 </Dropdown>
 ```
 
@@ -332,7 +335,7 @@ Each consuming app imports Tailwind once, followed by the UI stylesheet, and reg
 @source '../../../../../packages/ui/src/components';
 ```
 
-The main stylesheet provides palette primitives, semantic Tailwind mappings, light and dark themes, and motion/scrollbar utilities. Semantic color utilities include canvas and surface colors, text, borders, actions, focus, disabled states, accents, success, warnings, errors, and overlays. The optional base stylesheet applies document defaults and shared interactive-card behavior. Components may import scoped CSS Modules; global tokens and base styles require explicit stylesheet imports. Page layout stays in the app.
+The main stylesheet provides green and black themes with separate light and dark tokens. Dark mode uses background `#0b0f0d`, surface `#111715`, primary green `#145a43`, hover green `#0f4a37`, primary text `#f5f7f6`, secondary text `#a7b0ac`, and borders `#22302a`. Light mode uses background `#f6f8f7`, white surfaces, the same primary greens, primary text `#101815`, secondary text `#4b5c56`, and borders `#d9e2de`. Success, warning, and error states share the palette and remain identified by their text and icons. The optional base stylesheet applies document defaults and shared interactive-card behavior. Components may import scoped CSS Modules; global tokens and base styles require explicit stylesheet imports. Page layout stays in the app.
 
 Shared controls adapt the sanitiser's compact styling: default buttons have a
 42px minimum height, 12px semibold text, 12px by 19px padding, a 9px content gap,

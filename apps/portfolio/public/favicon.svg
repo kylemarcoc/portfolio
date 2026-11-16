@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
   <title>Kyle Marco Cabiling</title>
-  <rect width="48" height="48" rx="11" fill="#1c1917" />
+  <rect width="48" height="48" rx="11" fill="#0b0f0d" />
   <text
     x="22"
     y="32"
-    fill="#fbfaf7"
+    fill="#f5f7f6"
     font-family="Inter, 'Segoe UI', sans-serif"
     font-size="22"
     font-weight="700"
@@ -13,5 +13,5 @@
   >
     KM
   </text>
-  <circle cx="39" cy="32" r="2" fill="#047857" />
+  <circle cx="39" cy="32" r="2" fill="#145a43" />
 </svg>

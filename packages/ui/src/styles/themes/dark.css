@@ -1,26 +1,26 @@
 /* Opt in on the root element or on a themed subtree. */
 [data-ui-theme='dark'] {
   color-scheme: dark;
-  --ui-surface-canvas: var(--ui-color-stone-950);
-  --ui-surface-default: var(--ui-color-stone-900);
-  --ui-surface-muted: var(--ui-color-stone-700);
-  --ui-text-default: var(--ui-color-stone-100);
-  --ui-text-muted: var(--ui-color-stone-400);
-  --ui-border-default: var(--ui-color-stone-500);
-  --ui-action-background: var(--ui-color-stone-100);
-  --ui-action-hover: var(--ui-color-stone-300);
-  --ui-action-text: var(--ui-color-stone-950);
-  --ui-focus-color: var(--ui-color-stone-300);
-  --ui-disabled-background: var(--ui-color-stone-700);
-  --ui-disabled-text: var(--ui-color-stone-400);
-  --ui-status-success: var(--ui-color-emerald-300);
-  --ui-status-success-surface: var(--ui-color-emerald-900);
-  --ui-status-warning: var(--ui-color-amber-300);
-  --ui-status-warning-surface: var(--ui-color-amber-900);
-  --ui-status-error: var(--ui-color-rose-300);
-  --ui-status-error-surface: var(--ui-color-rose-900);
-  --ui-accent: var(--ui-color-emerald-300);
-  --ui-accent-surface: var(--ui-color-emerald-900);
-  --ui-on-accent: var(--ui-color-stone-950);
-  --ui-overlay: var(--ui-color-stone-950);
+  --ui-surface-canvas: var(--ui-color-dark-background);
+  --ui-surface-default: var(--ui-color-dark-surface);
+  --ui-surface-muted: var(--ui-color-dark-surface);
+  --ui-text-default: var(--ui-color-dark-text);
+  --ui-text-muted: var(--ui-color-dark-text-secondary);
+  --ui-border-default: var(--ui-color-dark-border);
+  --ui-action-background: var(--ui-color-primary);
+  --ui-action-hover: var(--ui-color-primary-hover);
+  --ui-action-text: var(--ui-color-dark-text);
+  --ui-focus-color: var(--ui-color-dark-text);
+  --ui-disabled-background: var(--ui-color-dark-surface);
+  --ui-disabled-text: var(--ui-color-dark-text-secondary);
+  --ui-status-success: var(--ui-color-dark-text);
+  --ui-status-success-surface: var(--ui-color-dark-surface);
+  --ui-status-warning: var(--ui-color-dark-text);
+  --ui-status-warning-surface: var(--ui-color-dark-surface);
+  --ui-status-error: var(--ui-color-dark-text);
+  --ui-status-error-surface: var(--ui-color-dark-surface);
+  --ui-accent: var(--ui-color-dark-accent);
+  --ui-accent-surface: var(--ui-color-dark-surface);
+  --ui-on-accent: var(--ui-color-dark-text);
+  --ui-overlay: var(--ui-color-dark-background);
 }

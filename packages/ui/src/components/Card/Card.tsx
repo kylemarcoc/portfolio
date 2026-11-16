@@ -15,7 +15,7 @@ export function Card({ variant = 'outlined', className = '', ...props }: CardPro
   return (
     <div
       {...props}
-      className={`my-ui-4 min-w-0 rounded-ui-panel border border-ui-border bg-ui-surface p-ui-4 font-ui-sans text-ui-text sm:p-ui-6 ${variants[variant]} ${className}`.trim()}
+      className={`my-ui-4 min-w-0 rounded-ui-panel border border-ui-accent/40 bg-ui-surface p-ui-4 font-ui-sans text-ui-text ring-1 ring-ui-accent/15 sm:p-ui-6 dark:border-ui-text-muted/35 dark:ring-ui-text-muted/15 ${variants[variant]} ${className}`.trim()}
     />
   );
 }

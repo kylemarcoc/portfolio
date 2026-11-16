@@ -1,7 +1,26 @@
-import type { ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { ArrowUpRight, FileText } from 'lucide-react';
-import { Card, Container, Link, RevealSection, Text } from '@portfolio/ui';
+import {
+  ArrowUpRight,
+  CodeXml,
+  FileText,
+  Mail,
+  MessageSquareText,
+  Phone,
+  Send,
+} from 'lucide-react';
+import {
+  Card,
+  Container,
+  Dropdown,
+  DropdownOption,
+  Link,
+  RevealSection,
+  Text,
+  TextArea,
+  TextInput,
+} from '@portfolio/ui';
+import { buildContactMailtoUrl } from './contactMailto';
 import { contactCards, education, experiences, profile, skillGroups } from '../portfolioData';
 
 function EmployerLink({ href, children }: { href: string; children: ReactNode }) {
@@ -42,6 +61,14 @@ export default function HomePage() {
   const dateFormatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
   const formatMonthYear = (date: { year: number; month: number }) =>
     dateFormatter.format(new Date(date.year, date.month - 1, 1));
+  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    window.location.href = buildContactMailtoUrl(
+      new FormData(event.currentTarget),
+      (key) => t(key),
+      profile.email,
+    );
+  };
 
   return (
     <Container
@@ -275,35 +302,148 @@ export default function HomePage() {
           ))}
         </div>
       </RevealSection>
-      <RevealSection id="contact" aria-labelledby="contact-title" className="py-16 sm:py-24">
-        <h2
-          id="contact-title"
-          className="mb-4 font-serif text-4xl font-medium tracking-tight text-ui-text sm:text-5xl"
-        >
+      <RevealSection
+        id="contact"
+        aria-labelledby="contact-title"
+        className="scroll-mt-24 py-16 sm:py-24"
+      >
+        <h2 id="contact-title" className="sr-only">
           {t('home.contactTitle')}
         </h2>
-        <div className="mb-4 grid gap-4 grid-cols-2">
-          {contactCards.map((card) => (
-            <Card
-              key={card.id}
-              className="group transition-colors motion-reduce:transition-none hover:[--ui-border-default:var(--ui-accent)] focus-within:[--ui-border-default:var(--ui-accent)]"
-              style={{ marginBlock: 0, padding: 0 }}
-            >
-              <Link
-                href={card.href}
-                target={card.href.startsWith('http') ? '_blank' : undefined}
-                rel={card.href.startsWith('http') ? 'noreferrer' : undefined}
-                className="block h-full rounded-[inherit] p-ui-4 no-underline! focus-visible:outline-offset-4! sm:p-ui-6"
-              >
-                <span className="block text-xs font-medium uppercase tracking-[0.14em] text-ui-text-muted">
-                  {t(`portfolio.contact.${card.id}`)}
+        <div className="grid gap-10 lg:grid-cols-[minmax(16rem,0.78fr)_minmax(0,1.22fr)] lg:items-center lg:gap-16">
+          <div>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ui-accent">
+              {t('home.contactEyebrow')}
+            </p>
+            <h3 className="font-serif text-4xl font-medium leading-[1.05] tracking-tight text-ui-text sm:text-5xl">
+              {t('home.contactHeadline')}
+            </h3>
+            <p className="mt-5 max-w-lg leading-7 text-ui-text-muted">
+              {t('home.contactDescription')}
+            </p>
+
+            <div className="mt-8 space-y-3">
+              {contactCards.map((card) => {
+                const ContactIcon =
+                  card.id === 'email' ? Mail : card.id === 'phone' ? Phone : CodeXml;
+                const isExternal = card.href.startsWith('https://');
+
+                return (
+                  <Link
+                    key={card.id}
+                    href={card.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noreferrer' : undefined}
+                    className="group flex w-fit max-w-full items-center gap-3 rounded-ui-md p-2 no-underline! focus-visible:outline-offset-2!"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
+                      {card.id === 'linkedin' ? (
+                        <span aria-hidden="true" className="font-semibold tracking-tight">
+                          in
+                        </span>
+                      ) : (
+                        <ContactIcon aria-hidden="true" focusable="false" className="h-5 w-5" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm text-ui-text-muted">
+                        {t(`portfolio.contact.${card.id}`)}
+                      </span>
+                      <span className="block break-all font-medium text-ui-text group-hover:text-ui-accent">
+                        {card.value}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <Card
+            className="[--ui-surface-default:var(--ui-surface-muted)]"
+            style={{ marginBlock: 0 }}
+          >
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent">
+                <MessageSquareText aria-hidden="true" focusable="false" className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-xl font-semibold tracking-tight text-ui-text">
+                  {t('home.sendMessage')}
+                </h3>
+                <p className="mt-1 text-sm text-ui-text-muted">{t('home.messageDeliveryHint')}</p>
+              </div>
+            </div>
+
+            <form className="space-y-4" onSubmit={handleContactSubmit}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-ui-text">
+                  {t('home.name')}{' '}
+                  <span aria-hidden="true" className="text-ui-accent">
+                    *
+                  </span>
+                  <TextInput
+                    autoComplete="name"
+                    className="mt-2 min-h-11"
+                    name="name"
+                    placeholder={t('home.namePlaceholder')}
+                    required
+                  />
+                </label>
+                <label className="block text-sm font-medium text-ui-text">
+                  {t('home.email')}{' '}
+                  <span aria-hidden="true" className="text-ui-accent">
+                    *
+                  </span>
+                  <TextInput
+                    autoComplete="email"
+                    className="mt-2 min-h-11"
+                    name="email"
+                    placeholder={t('home.emailPlaceholder')}
+                    required
+                    type="email"
+                  />
+                </label>
+              </div>
+              <label className="block text-sm font-medium text-ui-text">
+                {t('home.subject')}{' '}
+                <span aria-hidden="true" className="text-ui-accent">
+                  *
                 </span>
-                <span className="mt-2 block break-all text-base font-medium text-ui-text group-hover:text-ui-accent">
-                  {card.value}
+                <Dropdown className="mt-2" defaultValue="collaboration" name="subject" required>
+                  <DropdownOption value="collaboration">
+                    {t('home.subjectCollaboration')}
+                  </DropdownOption>
+                  <DropdownOption value="opportunity">
+                    {t('home.subjectOpportunity')}
+                  </DropdownOption>
+                  <DropdownOption value="other">{t('home.subjectOther')}</DropdownOption>
+                </Dropdown>
+              </label>
+              <label className="block text-sm font-medium text-ui-text">
+                {t('home.message')}{' '}
+                <span aria-hidden="true" className="text-ui-accent">
+                  *
                 </span>
-              </Link>
-            </Card>
-          ))}
+                <TextArea
+                  className="mt-2 min-h-28"
+                  name="message"
+                  placeholder={t('home.messagePlaceholder')}
+                  required
+                  rows={4}
+                />
+              </label>
+              <div className="flex justify-end pt-1">
+                <button
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md bg-ui-action px-5 text-sm font-medium text-ui-on-action transition-colors hover:bg-ui-action-hover motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-accent"
+                  type="submit"
+                >
+                  {t('home.openEmailApp')}
+                  <Send aria-hidden="true" focusable="false" className="h-4 w-4" />
+                </button>
+              </div>
+            </form>
+          </Card>
         </div>
       </RevealSection>
     </Container>

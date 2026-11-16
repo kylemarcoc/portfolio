@@ -1,7 +1,12 @@
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './components/Button';
 export { Card, type CardProps, type CardVariant } from './components/Card';
 export { Container, type ContainerProps, type ContainerSize } from './components/Container';
-export { Dropdown, type DropdownProps } from './components/Dropdown';
+export {
+  Dropdown,
+  type DropdownProps,
+  DropdownOption,
+  type DropdownOptionProps,
+} from './components/Dropdown';
 export { FileUpload, type FileUploadProps } from './components/FileUpload';
 export { Footer, type FooterProps } from './components/Footer';
 export { Header, type HeaderProps } from './components/Header';

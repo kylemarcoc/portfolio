@@ -126,8 +126,9 @@ owns the page wrapper and renders `AppHeader` before the route outlet and
 `AppHeader` shows the profile name, theme controls, and language selection.
 A shared `Container` wraps
 the home page and owns its width and responsive gutters. Semantic sections own
-headings and navigation targets; `RevealSection` owns reveal behavior, and shared `Card` components group
-individual employer entries and contact items. Employer cards use a muted surface
+headings and navigation targets; `RevealSection` owns reveal behavior, and shared
+`Card` components group employer entries. The contact section presents direct links
+beside a message form inside a shared `Card`. Employer cards use a muted surface
 within the page container. Its theme provider sets `data-ui-theme` and retains the
 `dark` class.
 

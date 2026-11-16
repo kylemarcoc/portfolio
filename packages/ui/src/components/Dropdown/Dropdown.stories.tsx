@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Dropdown } from '@portfolio/ui';
+import { Dropdown, DropdownOption } from '@portfolio/ui';
 
 const meta = {
   title: 'Shared UI/Dropdown',
@@ -12,11 +12,11 @@ const meta = {
     defaultValue: '',
     children: (
       <>
-        <option value="" disabled>
+        <DropdownOption value="" disabled>
           Choose a language
-        </option>
-        <option value="en">English</option>
-        <option value="fil">Filipino</option>
+        </DropdownOption>
+        <DropdownOption value="en">English</DropdownOption>
+        <DropdownOption value="fil">Filipino</DropdownOption>
       </>
     ),
   },
@@ -65,13 +65,13 @@ export const Grouped: Story = {
     children: (
       <>
         <optgroup label="Available">
-          <option value="en">English</option>
-          <option value="fil">Filipino</option>
+          <DropdownOption value="en">English</DropdownOption>
+          <DropdownOption value="fil">Filipino</DropdownOption>
         </optgroup>
         <optgroup label="Coming soon">
-          <option value="es" disabled>
+          <DropdownOption value="es" disabled>
             Spanish
-          </option>
+          </DropdownOption>
         </optgroup>
       </>
     ),
@@ -86,9 +86,9 @@ export const Multiple: Story = {
     defaultValue: ['en', 'fil'],
     children: (
       <>
-        <option value="en">English</option>
-        <option value="fil">Filipino</option>
-        <option value="es">Spanish</option>
+        <DropdownOption value="en">English</DropdownOption>
+        <DropdownOption value="fil">Filipino</DropdownOption>
+        <DropdownOption value="es">Spanish</DropdownOption>
       </>
     ),
   },
