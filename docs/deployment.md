@@ -95,7 +95,7 @@ configuration in its guide. Verify the same URLs and webhook after deployment.
    [Validation](validation.md).
 2. Merge the reviewed change into `main`. [CI](../.github/workflows/ci.yml) runs on
    pull requests targeting `main` and pushes to `main`; it installs with `npm ci`,
-   then runs lint, tests, typecheck, and build.
+   then runs lint, `format:check`, tests, typecheck, and build.
 3. After a successful CI run for a push to `main`, deployment checks out that run's
    `head_sha`, rebuilds the site with the Pages Storybook base, and uploads the
    assembled `dist/` artifact. A successful pull request CI run does not deploy.

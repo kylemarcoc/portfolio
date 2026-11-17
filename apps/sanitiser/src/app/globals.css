@@ -293,14 +293,21 @@ main:focus {
   justify-content: space-between;
   gap: 16px;
 }
-.btn-text {
-  padding: 8px 0;
-  border: 0;
-  color: var(--ui-accent);
-  background: transparent;
-}
-.btn-text:hover:not(:disabled) {
-  text-decoration: underline;
+@layer components {
+  .btn-text {
+    padding: 8px 0;
+    border: 0;
+    color: var(--ui-accent);
+    background: transparent;
+  }
+  .btn-text:disabled {
+    background: transparent;
+    color: var(--ui-disabled-text);
+    cursor: not-allowed;
+  }
+  .btn-text:hover:not(:disabled) {
+    text-decoration: underline;
+  }
 }
 .full-width {
   width: 100%;
@@ -350,41 +357,6 @@ main:focus {
   border-radius: 50%;
   background: var(--ui-status-success);
   display: inline-block;
-}
-.demo-controls {
-  position: relative;
-}
-.demo-controls summary {
-  cursor: pointer;
-  padding: 8px;
-}
-.demo-options {
-  position: absolute;
-  bottom: 36px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ui-surface-default);
-  border: 1px solid var(--ui-border-default);
-  border-radius: 10px;
-  box-shadow: var(--ui-shadow-dialog);
-  padding: 18px;
-  width: min(310px, 85vw);
-  font-size: 12px;
-  z-index: 5;
-}
-.demo-options label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  line-height: 1.5;
-}
-.demo-options input {
-  accent-color: var(--ui-accent);
-}
-.demo-options p {
-  font-size: 11px;
-  margin: 10px 0 0;
 }
 .session-bar {
   display: flex;
@@ -970,17 +942,8 @@ main:focus {
   font-size: 10px;
   font-weight: 500;
 }
-.confidence-track {
-  height: 4px;
-  background: var(--ui-accent-surface);
-  border-radius: 3px;
-  margin-bottom: 24px;
-}
-.confidence-track span {
-  height: 100%;
-  display: block;
-  background: var(--ui-accent);
-  border-radius: 3px;
+.save-draft-btn {
+  margin-top: 10px;
 }
 .editor-body .btn {
   width: 100%;
@@ -1134,20 +1097,6 @@ main:focus {
   justify-content: center;
   flex-wrap: wrap;
 }
-.toast {
-  position: fixed;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ui-action-background);
-  color: var(--ui-action-text);
-  padding: 13px 20px;
-  border-radius: 8px;
-  font-size: 12px;
-  box-shadow: var(--ui-shadow-dialog);
-  z-index: 10;
-  max-width: calc(100% - 32px);
-}
 
 @media (min-width: 1600px) {
   .workspace {
@@ -1244,11 +1193,6 @@ main:focus {
   }
   .app-footer > span:last-child {
     display: none;
-  }
-  .demo-options {
-    left: auto;
-    right: 0;
-    transform: none;
   }
   .session-bar {
     flex-wrap: wrap;

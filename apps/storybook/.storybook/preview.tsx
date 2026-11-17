@@ -17,20 +17,13 @@ const preview: Preview = {
   },
   decorators: [
     (Story, context) => (
-      <ThemePreview theme={context.globals.theme}>
+      <ThemePreview theme={context.globals.theme} layout={context.parameters.layout}>
         <Story />
       </ThemePreview>
     ),
   ],
   parameters: {
-    backgrounds: {
-      default: 'warm white',
-      values: [
-        { name: 'warm white', value: '#fbfaf7' },
-        { name: 'white', value: '#ffffff' },
-        { name: 'dark', value: '#0c0a09' },
-      ],
-    },
+    backgrounds: { disable: true },
     controls: {
       matchers: {
         color: /(background|color)$/i,

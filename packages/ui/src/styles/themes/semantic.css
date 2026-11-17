@@ -20,6 +20,7 @@
   --color-ui-error-border: var(--ui-status-error-border);
   --color-ui-error-surface: var(--ui-status-error-surface);
   --color-ui-accent: var(--ui-accent);
+  --color-ui-accent-hover: var(--ui-accent-hover);
   --color-ui-accent-surface: var(--ui-accent-surface);
   --color-ui-on-accent: var(--ui-on-accent);
   --color-ui-overlay: var(--ui-overlay);

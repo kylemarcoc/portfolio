@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from './HomePage';
 import { buildContactMailtoUrl } from './contactMailto';
-import { contactCards, experiences, profile } from '../portfolioData';
+import { contactCards, experiences, profile, skillGroups } from '../portfolioData';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../../app/i18n';
@@ -25,25 +25,43 @@ afterEach(async () => {
 });
 
 describe('HomePage', () => {
-  it('translates the complete biography and portrait description when the language changes', async () => {
+  it('translates the complete biography, dates, skills, experience, and portrait description when the language changes', async () => {
     renderHomePage();
 
-    for (const { language, heading, current, previous, portrait } of [
+    for (const {
+      language,
+      heading,
+      eyebrow,
+      current,
+      previous,
+      educationLocation,
+      kpmgDates,
+      portrait,
+      newTabHint,
+    } of [
       {
         language: 'en',
         heading: 'About me',
+        eyebrow: 'Profile',
         current: 'Currently at KPMG (RG Manabat & Co.) as a Senior Frontend Developer.',
         previous:
-          'Previously, I was a Frontend Developer at FELIX (ZZ Connect, Inc.), and an Application Systems Engineer at FUJITSU (WeServ Systems International, Inc.)',
+          'Previously, I was a Frontend Developer at FELIX (ZZ Connect, Inc.), and an Application Systems Engineer at FUJITSU (WeServ Systems International, Inc.).',
+        educationLocation: 'Baybay City, Leyte, Philippines',
+        kpmgDates: 'April 2026 – Present',
         portrait: 'Portrait of Kyle Marco Cabiling',
+        newTabHint: 'Opens in a new tab',
       },
       {
         language: 'fil',
         heading: 'Tungkol sa akin',
+        eyebrow: 'Pagpapakilala',
         current: 'Kasalukuyang nasa KPMG (RG Manabat & Co.) bilang Senior na Frontend Developer.',
         previous:
-          'Dati akong Frontend Developer sa FELIX (ZZ Connect, Inc.), at Application Systems Engineer sa FUJITSU (WeServ Systems International, Inc.)',
+          'Dati akong Frontend Developer sa FELIX (ZZ Connect, Inc.), at Application Systems Engineer sa FUJITSU (WeServ Systems International, Inc.).',
+        educationLocation: 'Baybay City, Leyte, Pilipinas',
+        kpmgDates: 'Abril 2026 – Kasalukuyan',
         portrait: 'Larawan ni Kyle Marco Cabiling',
+        newTabHint: 'Magbubukas sa bagong tab',
       },
     ]) {
       await act(async () => {
@@ -51,6 +69,7 @@ describe('HomePage', () => {
       });
 
       const about = within(screen.getByRole('region', { name: heading }));
+      expect(about.getByText(eyebrow)).toBeTruthy();
       expect(
         about.getByText(
           (_, element) => element?.tagName === 'P' && element.textContent === current,
@@ -60,6 +79,20 @@ describe('HomePage', () => {
         about.getByText(
           (_, element) => element?.tagName === 'P' && element.textContent === previous,
         ),
+      ).toBeTruthy();
+      expect(about.getByText(new RegExp(educationLocation))).toBeTruthy();
+      for (const group of skillGroups) {
+        expect(
+          about.getByRole('heading', { name: i18n.t(`portfolio.skills.${group.id}`), level: 3 }),
+        ).toBeTruthy();
+      }
+      expect(
+        screen.getByText(
+          (_, element) => element?.tagName === 'P' && element.textContent === kpmgDates,
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(i18n.t('portfolio.experience.kpmg.highlights.prototypeConversion')),
       ).toBeTruthy();
       expect(screen.getByAltText(portrait)).toBeTruthy();
 
@@ -71,6 +104,9 @@ describe('HomePage', () => {
         expect(link.getAttribute('href')).toBe(href);
         expect(link.getAttribute('target')).toBe('_blank');
         expect(link.getAttribute('rel')).toBe('noreferrer');
+        const describedBy = link.getAttribute('aria-describedby');
+        expect(describedBy).toBeTruthy();
+        expect(document.getElementById(describedBy!)?.textContent).toBe(newTabHint);
       }
     }
   });
@@ -149,6 +185,81 @@ describe('HomePage', () => {
     );
     expect(mailtoUrl).toContain('Ana%20%26%20Bob');
     expect(mailtoUrl).toContain('ana%2Bteam%40example.com');
+  });
+
+  it('trims values and handles default and other subjects when building a mailto URL', () => {
+    const collaborationUrl = buildContactMailtoUrl(
+      {
+        name: '  Kyle  ',
+        email: '  kyle@example.com  ',
+        subject: '',
+        message: '  Hello there  ',
+      },
+      (key) => i18n.t(key),
+      profile.email,
+    );
+    const collaborationParams = new URLSearchParams(collaborationUrl.split('?')[1]);
+    expect(collaborationParams.get('subject')).toBe('Project collaboration — Kyle');
+    expect(collaborationParams.get('body')).toBe(
+      'Name: Kyle\nEmail: kyle@example.com\n\nHello there',
+    );
+
+    const otherUrl = buildContactMailtoUrl(
+      {
+        name: 'Kyle',
+        email: 'kyle@example.com',
+        subject: 'other',
+        message: 'Question',
+      },
+      (key) => i18n.t(key),
+      profile.email,
+    );
+    const otherParams = new URLSearchParams(otherUrl.split('?')[1]);
+    expect(otherParams.get('subject')).toBe('Something else — Kyle');
+  });
+
+  it('validates whitespace, email format, and submits trimmed contact form details', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    renderHomePage();
+
+    const nameInput = screen.getByLabelText(/Name/);
+    const emailInput = screen.getByLabelText(/Email/);
+    const subjectSelect = screen.getByLabelText(/Subject/);
+    const messageInput = screen.getByLabelText(/Message/);
+    const submitButton = screen.getByRole('button', { name: 'Open email app' });
+
+    fireEvent.change(nameInput, { target: { value: '   ' } });
+    fireEvent.change(emailInput, { target: { value: '   ' } });
+    fireEvent.change(messageInput, { target: { value: '   ' } });
+    fireEvent.click(submitButton);
+
+    expect(await screen.findByText('Enter your name.')).toBeTruthy();
+    expect(screen.getByText('Enter your email address.')).toBeTruthy();
+    expect(screen.getByText('Enter a message.')).toBeTruthy();
+    expect(nameInput.getAttribute('aria-invalid')).toBe('true');
+    expect(nameInput.getAttribute('aria-describedby')).toBe('contact-name-error');
+    expect(screen.getByLabelText(/Name/)).toBe(nameInput);
+    expect(assign).not.toHaveBeenCalled();
+
+    fireEvent.change(emailInput, { target: { value: 'not-an-email' } });
+    fireEvent.blur(emailInput);
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
+
+    fireEvent.change(nameInput, { target: { value: '  Ana Cruz  ' } });
+    fireEvent.change(emailInput, { target: { value: '  ana@example.com  ' } });
+    fireEvent.change(subjectSelect, { target: { value: 'opportunity' } });
+    fireEvent.change(messageInput, { target: { value: '  Let us collaborate.  ' } });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    const submittedUrl = assign.mock.calls[0][0] as string;
+    const submittedParams = new URLSearchParams(submittedUrl.split('?')[1]);
+    expect(submittedUrl.startsWith(`mailto:${profile.email}?`)).toBe(true);
+    expect(submittedParams.get('subject')).toBe('Job opportunity — Ana Cruz');
+    expect(submittedParams.get('body')).toBe(
+      'Name: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.',
+    );
   });
 
   it('reveals offscreen sections once and clears their state on unmount', () => {

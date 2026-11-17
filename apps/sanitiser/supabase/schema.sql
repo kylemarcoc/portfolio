@@ -129,7 +129,9 @@ begin
     for item in select * from jsonb_array_elements(input->'findings') loop
       if item->>'id' is null or reviews ? (item->>'id')
         or not exists(select 1 from jsonb_array_elements(a.result_json::jsonb->'findings') f where f->>'id' = item->>'id')
+        or item->>'status' is null
         or item->>'status' not in ('selected','unselected','excluded')
+        or item->>'replacement' is null
         or length(trim(item->>'replacement')) not between 1 and 120 then
         return jsonb_build_object('error','Each finding needs a saved value and review status.','status',400);
       end if;

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 export default function NotFoundPage() {
   const { t } = useTranslation();
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 lg:px-8">
       <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 text-center shadow-ui-card">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">404</p>
         <h1 className="mt-3 font-serif text-3xl font-semibold text-ui-text sm:text-4xl">
@@ -15,6 +15,6 @@ export default function NotFoundPage() {
           <LinkButton to="/">{t('notFound.home')}</LinkButton>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

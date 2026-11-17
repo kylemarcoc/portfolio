@@ -1,12 +1,8 @@
 export const en = {
   translation: {
     navigation: {
-      label: 'Main navigation',
+      skipToContent: 'Skip to main content',
       homeLabel: '{{name}}, home',
-      work: 'Work',
-      about: 'About',
-      experience: 'Experience',
-      contact: 'Contact',
       language: 'Language',
       switchToDark: 'Switch to dark mode',
       switchToLight: 'Switch to light mode',
@@ -46,10 +42,8 @@ export const en = {
       since2017: 'Since 2017',
       currentExperience: 'Currently at <company>{{company}}</company> as a <role>{{role}}</role>.',
       previousExperience:
-        'Previously, I was a {{felixRole}} at <felix>{{felixCompany}}</felix>, and an {{fujitsuRole}} at <fujitsu>{{fujitsuCompany}}</fujitsu>',
+        'Previously, I was a {{felixRole}} at <felix>{{felixCompany}}</felix>, and an {{fujitsuRole}} at <fujitsu>{{fujitsuCompany}}</fujitsu>.',
       portraitAlt: 'Portrait of {{name}}',
-      heroDescription:
-        'I turn Figma designs into responsive React interfaces and connect them to REST APIs.',
       contact: 'Email me',
       aboutEyebrow: 'Profile',
       aboutTitle: 'About me',
@@ -79,7 +73,7 @@ export const en = {
       messagePlaceholder: 'Tell me about your project, opportunity, or idea…',
       openEmailApp: 'Open email app',
       resumeLink: 'Resume (PDF)',
-      backToTop: 'Back to top',
+      opensInNewTab: 'Opens in a new tab',
       validation: {
         nameRequired: 'Enter your name.',
         emailRequired: 'Enter your email address.',
@@ -94,7 +88,6 @@ export const en = {
     portfolio: {
       profile: {
         role: 'Senior Frontend Developer | React & TypeScript',
-        summary: 'I’ve built polished frontend experiences across modern and legacy applications.',
         footerRole: 'Frontend Developer',
       },
       present: 'Present',
@@ -155,7 +148,10 @@ export const en = {
         ai: 'AI-assisted development',
       },
       education: {
-        university: { program: 'Bachelor of Science in Computer Science' },
+        university: {
+          program: 'Bachelor of Science in Computer Science',
+          location: 'Baybay City, Leyte, Philippines',
+        },
       },
       contact: {
         email: 'Email',

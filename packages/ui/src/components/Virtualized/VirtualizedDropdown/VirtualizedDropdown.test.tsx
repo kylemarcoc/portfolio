@@ -447,4 +447,26 @@ describe('VirtualizedDropdown', () => {
     fireEvent.click(trigger);
     expect(screen.getByRole('listbox').parentElement?.classList.contains('bottom-full')).toBe(true);
   });
+
+  it('does not steal focus from an earlier invalid field during form validation', () => {
+    render(
+      <form aria-label="Preferences">
+        <input aria-label="Username" name="username" required />
+        <VirtualizedDropdown options={options} aria-label="Fruit" name="fruit" required />
+      </form>,
+    );
+
+    const form = screen.getByRole('form', { name: 'Preferences' }) as HTMLFormElement;
+    const usernameInput = screen.getByRole('textbox', { name: 'Username' });
+    usernameInput.focus();
+
+    act(() => {
+      expect(form.checkValidity()).toBe(false);
+    });
+
+    expect(document.activeElement).toBe(usernameInput);
+    expect(screen.getByRole('combobox', { name: 'Fruit' }).getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+  });
 });

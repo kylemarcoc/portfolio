@@ -13,14 +13,14 @@ export const projects = [
       import.meta.env.DEV && import.meta.env.VERCEL !== '1'
         ? 'http://localhost:5174/portfolio/demo/'
         : `${import.meta.env.BASE_URL}demo/`,
-    sourceHref: 'https://github.com/KyleMarco/portfolio',
+    sourceHref: 'https://github.com/kylemarcoc/portfolio',
   },
   {
     id: 'portfolio',
     technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS'],
     screenshot: 'images/portfolio-home.png',
     demoHref: import.meta.env.BASE_URL,
-    sourceHref: 'https://github.com/KyleMarco/portfolio',
+    sourceHref: 'https://github.com/kylemarcoc/portfolio',
   },
 ] as const;
 
@@ -125,14 +125,6 @@ export const education = [
     id: 'university',
     institution: 'Visayas State University',
     completedAt: { year: 2017, month: 7 },
-    location: 'Baybay City, Leyte, Philippines',
-  },
-  {
-    id: 'highSchool',
-    institution: 'Kananga National High School',
-    completedAt: { year: 2013, month: 4 },
-    location: 'Kananga, Leyte, Philippines',
-    completionLabel: 'completed',
   },
 ] as const;
 

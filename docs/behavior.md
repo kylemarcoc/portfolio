@@ -12,7 +12,7 @@ and other required guides.
 - Portfolio header: show the profile name as a home link instead of section navigation.
   Keep the name, theme, and language controls available on both the home and not-found routes.
 - Portfolio footer: show the profile and a translated “Powered By”
-  label with React, TypeScript, Vite, and Tailwind CSS badges.
+  label with React, React Hook Form, TypeScript, Vite, and Tailwind CSS badges.
 - Keep English and Filipino UI translations in sync in each affected app's
   `src/app/locales` directory.
 - Portfolio theme: follow the system until the user chooses a theme, persist that

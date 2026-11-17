@@ -8,6 +8,7 @@ export function FindingEditor({
   finding,
   fieldError,
   onDraftChange,
+  onSaveDraft,
   replacementRef,
   onToggleSelection,
   onExclude,
@@ -17,6 +18,7 @@ export function FindingEditor({
   fieldError: string;
   replacementRef: RefObject<HTMLTextAreaElement | null>;
   onDraftChange: (value: string) => void;
+  onSaveDraft: () => void;
   onToggleSelection: (event: FormEvent<HTMLFormElement>) => void;
   onExclude: () => void;
 }) {
@@ -47,7 +49,7 @@ export function FindingEditor({
       </div>
       <form className="editor-body" onSubmit={onToggleSelection}>
         <div className="editor-category">
-          <span className="category-dot" />
+          <span className="category-dot" aria-hidden="true" />
           {finding.type}
         </div>
         <div className="field">
@@ -112,6 +114,15 @@ export function FindingEditor({
             <p className="field-hint" id="replacement-hint">
               Selecting this finding applies the replacement to the exported PDF.
             </p>
+            <Button
+              type="button"
+              variant="secondary"
+              className="btn save-draft-btn"
+              onClick={onSaveDraft}
+              disabled={state.busy || finding.draft === finding.replacement}
+            >
+              Save replacement
+            </Button>
           </div>
         ) : (
           <div className="field">

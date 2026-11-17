@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
-import i18n from './i18n';
+import i18n, { LANGUAGE_STORAGE_KEY } from './i18n';
 import { AppProviders } from './providers/AppProviders';
 
 afterEach(async () => {
@@ -10,6 +10,7 @@ afterEach(async () => {
   window.history.replaceState({}, '', '/');
   document.documentElement.classList.remove('dark');
   delete document.documentElement.dataset.uiTheme;
+  document.documentElement.lang = 'en';
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await i18n.changeLanguage('en');
@@ -51,15 +52,25 @@ describe('App shared UI integration', () => {
     );
 
     const header = screen.getByRole('banner');
+    const main = screen.getByRole('main');
     const page = screen.getByRole('region', { name: 'About me' });
     const footer = screen.getByRole('contentinfo');
-    expect(page.contains(header)).toBe(false);
-    expect(page.contains(footer)).toBe(false);
+    expect(main.contains(page)).toBe(true);
+    expect(main.contains(header)).toBe(false);
+    expect(main.contains(footer)).toBe(false);
+    expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe(
+      '#main-content',
+    );
     const homeLink = within(header).getByRole('link', { name: 'Kyle Marco Cabiling, home' });
     expect(homeLink.getAttribute('href')).toBe(import.meta.env.BASE_URL);
     expect(within(header).queryByRole('navigation')).toBeNull();
     expect(within(header).getAllByRole('link')).toHaveLength(1);
     expect(within(footer).queryByRole('link', { name: 'Back to top' })).toBeNull();
+    expect(within(footer).getByText('Powered By')).toBeTruthy();
+    expect(within(footer).getByText(/Kyle Marco Cabiling/)).toBeTruthy();
+    for (const tech of ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS']) {
+      expect(within(footer).getByText(tech)).toBeTruthy();
+    }
 
     const toggle = within(header).getByRole('button', { name: 'Switch to dark mode' });
     toggle.focus();
@@ -79,6 +90,9 @@ describe('App shared UI integration', () => {
     expect(
       await screen.findByRole('button', { name: 'Lumipat sa maliwanag na mode' }),
     ).toBeTruthy();
+    expect(document.documentElement.lang).toBe('fil');
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('fil');
+    expect(within(footer).getByText('Pinapagana ng')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'View selected work' })).toBeNull();
   });
 
@@ -93,6 +107,7 @@ describe('App shared UI integration', () => {
 
     const header = screen.getByRole('banner');
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('main').contains(header)).toBe(false);
     const homeLink = within(header).getByRole('link', { name: 'Kyle Marco Cabiling, home' });
     homeLink.focus();
@@ -108,14 +123,18 @@ describe('App shared UI integration', () => {
     expect(
       await within(header).findByRole('button', { name: 'Lumipat sa maliwanag na mode' }),
     ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Hindi makita ang pahina' })).toBeTruthy();
+    expect(screen.getByText('Wala ang pahinang hiniling mo.')).toBeTruthy();
 
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-    fireEvent.click(homeLink);
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    fireEvent.click(screen.getByRole('link', { name: 'Bumalik sa home' }));
     expect(window.location.pathname).toBe(import.meta.env.BASE_URL);
     expect(screen.getByRole('heading', { name: i18n.t('home.aboutTitle') })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: i18n.t('notFound.title') })).toBeNull();
     expect(document.documentElement.dataset.uiTheme).toBe('dark');
     expect(within(header).getByRole<HTMLSelectElement>('combobox').value).toBe('fil');
+
+    fireEvent.click(homeLink);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   });
 });

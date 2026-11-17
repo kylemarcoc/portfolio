@@ -11,7 +11,7 @@ export function buildContactMailtoUrl(
   recipient: string,
 ) {
   const getValue = (key: keyof ContactFormValues) =>
-    'get' in formData ? String(formData.get(key) ?? '') : formData[key];
+    ('get' in formData ? String(formData.get(key) ?? '') : formData[key]).trim();
   const name = getValue('name');
   const email = getValue('email');
   const subjectKey = getValue('subject') || 'collaboration';

@@ -1,4 +1,11 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type ComponentPropsWithRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 function getTabbableElements(dialog: HTMLElement | null): HTMLElement[] {
@@ -30,7 +37,10 @@ function getTabbableElements(dialog: HTMLElement | null): HTMLElement[] {
   });
 }
 
-export type PopupDialogProps = {
+export type PopupDialogProps = Omit<
+  ComponentPropsWithRef<'section'>,
+  'children' | 'role' | 'aria-modal' | 'aria-labelledby' | 'tabIndex' | 'className'
+> & {
   children: ReactNode;
   labelledBy: string;
   closeLabel: string;
@@ -52,25 +62,52 @@ export function PopupDialog({
   overlayClassName,
   backdropClassName,
   panelClassName,
+  ref,
+  ...sectionProps
 }: PopupDialogProps) {
   const dialogRef = useRef<HTMLElement>(null);
+  const focusRefsHolder = useRef({ initialFocusRef, returnFocusRef });
+
+  const setDialogRef = useCallback(
+    (node: HTMLElement | null) => {
+      dialogRef.current = node;
+      if (typeof ref === 'function') {
+        return ref(node);
+      }
+      if (ref) {
+        ref.current = node;
+      }
+    },
+    [ref],
+  );
 
   useEffect(() => {
+    focusRefsHolder.current.initialFocusRef = initialFocusRef;
+    focusRefsHolder.current.returnFocusRef = returnFocusRef;
+  }, [initialFocusRef, returnFocusRef]);
+
+  useEffect(() => {
+    const focusRefs = focusRefsHolder.current;
     const previousOverflow = document.body.style.overflow;
-    const previousFocus = returnFocusRef?.current ?? document.activeElement;
+    const activeBeforeOpen = document.activeElement;
     document.body.style.overflow = 'hidden';
 
     const [firstFocusableElement] = getTabbableElements(dialogRef.current);
-    const initialFocus = initialFocusRef?.current ?? firstFocusableElement ?? dialogRef.current;
+    const initialFocus =
+      focusRefs.initialFocusRef?.current ?? firstFocusableElement ?? dialogRef.current;
     initialFocus?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      const returnTarget = focusRefs.returnFocusRef;
+      const previousFocus =
+        (returnTarget ? Object.getOwnPropertyDescriptor(returnTarget, 'current')?.value : null) ??
+        activeBeforeOpen;
       if (previousFocus instanceof HTMLElement) {
         previousFocus.focus();
       }
     };
-  }, [initialFocusRef, returnFocusRef]);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -120,7 +157,8 @@ export function PopupDialog({
         className={`absolute inset-0 h-full w-full cursor-default ${backdropClassName}`}
       />
       <section
-        ref={dialogRef}
+        {...sectionProps}
+        ref={setDialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"

@@ -43,7 +43,11 @@ affected stories and tests, and every consuming app in the same change.
 
 UI icons use `lucide-react` with named imports. Decorative icons are hidden from
 assistive technology; icon-only controls need an accessible name on the control.
-Toast icons are decorative so live regions announce only the message.
+Toast icons are decorative so live regions announce only the message. `useToast`
+methods (`success`, `error`, `info`) return a numeric toast ID that can be passed
+to `dismiss(id)`; error toasts announce via `role="alert"` while success and info
+toasts use `role="status"` (`aria-live="polite"`). Each toast includes a dismiss
+button, pauses auto-dismiss on hover or focus, and portals into `document.body`.
 
 ### Buttons
 
@@ -137,10 +141,12 @@ a complete page layout; use its Theme toolbar to review both themes.
 
 `Card` renders a themed `<div>` for related content and exports `CardProps` and
 `CardVariant`. It accepts native div props, including `className`, `style`, and
-`ref`. Both variants use the shared surface, text, border, radius, and spacing
-tokens, with 1rem padding below `sm`, 1.5rem padding at `sm` and above, and 1rem
-top and bottom margins. The default `variant="outlined"` has a border;
-`variant="elevated"` adds the shared card shadow.
+`ref`. Both variants use the shared surface, text, accent/muted border and ring
+tokens (`border-ui-accent/40 ring-1 ring-ui-accent/15` in light mode,
+`dark:border-ui-text-muted/35 dark:ring-ui-text-muted/15` in dark mode), radius,
+and spacing tokens, with 1rem padding below `sm`, 1.5rem padding at `sm` and
+above, and 1rem top and bottom margins. The default `variant="outlined"` has a
+border and subtle ring; `variant="elevated"` adds the theme-aware shared card shadow.
 
 Supply headings, content, and actions as children. The card adds no interactive
 role or Tab stop; use a `Link` or `Button` inside it for navigation or actions.
@@ -169,8 +175,9 @@ activated. Consumers own workflow transitions and can add local styling with
 `--ui-stepper-current-background`, `--ui-stepper-current-ring`, and
 `--ui-stepper-current-text` on the component root to customize the current step
 colors.
-The default current step uses the shared accent background and on-accent text in
-both themes.
+The default current step uses `--ui-accent` background with contrasting `--ui-on-accent`
+text in both themes (light `#f5f7f6` on `#145a43`; dark `#0b0f0d` on `#6ee7b7`), and
+completed steps use `--ui-status-success-surface` with a `--ui-border-default` border.
 
 ```tsx
 import { Stepper } from '@portfolio/ui';
@@ -405,7 +412,7 @@ for dark red text. The dark theme uses lighter reds for contrast. These styles
 also apply to `VirtualizedDropdown`. Use `text-ui-error` for consumer-owned error
 messages and invalid labels.
 
-`PopupDialog` renders into `document.body` and manages keyboard focus, Escape dismissal, and body scroll locking. Supply a heading whose `id` matches `labelledBy`, a translated `closeLabel`, and an `onClose` handler. Use `initialFocusRef` and `returnFocusRef` when the default focus targets do not fit the interaction. Keep a visible close control in the dialog content and verify focus restoration when its trigger can unmount.
+`PopupDialog` renders into `document.body` and manages keyboard focus, Escape dismissal, and body scroll locking. Supply a heading whose `id` matches `labelledBy`, a translated `closeLabel`, and an `onClose` handler, along with optional `<section>` props such as `aria-describedby` and `ref`. Use `initialFocusRef` and `returnFocusRef` when the default focus targets do not fit the interaction. Keep a visible close control in the dialog content and verify focus restoration when its trigger can unmount.
 
 `onClose` can be an inline callback: updating it preserves the current dialog focus
 and scroll lock. Escape and backdrop clicks use the latest callback. The
@@ -424,4 +431,4 @@ Core exports live in [src/index.ts](src/index.ts); router and virtualized export
 
 Run `npm run dev:storybook` from the repository root for the component catalog. Its Theme toolbar switches document themes, including portaled dialogs and toasts.
 
-Run `npm run test --workspace=@portfolio/ui` for component tests and `npm run lint` for Oxlint. `npm run typecheck` checks UI source, tests, apps, and stories; `npm run build` builds the consuming apps and Storybook. The package is intended for this workspace's bundler-based consumers; publishing would require a separate distribution strategy.
+Run `npm run test --workspace=@portfolio/ui` for component tests and `npm run lint` for Oxlint. `npm run typecheck` checks UI source and tests via `@portfolio/ui`, stories via `@portfolio/storybook` (`packages/ui/tsconfig.json` excludes `src/**/*.stories.tsx`), and consuming apps; `npm run build` builds the consuming apps and Storybook. The package is intended for this workspace's bundler-based consumers; publishing would require a separate distribution strategy.

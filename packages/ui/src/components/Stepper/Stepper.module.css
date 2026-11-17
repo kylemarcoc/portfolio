@@ -19,15 +19,15 @@
   .item {
     display: flex;
     flex: 1;
+    min-width: 0;
     align-items: center;
     gap: 0.625rem;
     color: var(--ui-text-muted);
     font-size: 0.75rem;
-    white-space: nowrap;
   }
 
   .item:last-child {
-    flex: 0;
+    flex: 0 1 auto;
   }
 
   .item:not(:last-child)::after {
@@ -62,7 +62,7 @@
   }
 
   .itemComplete .number {
-    border-color: var(--ui-status-success-surface);
+    border-color: var(--ui-border-default);
     background: var(--ui-status-success-surface);
     color: var(--ui-status-success);
   }
@@ -80,7 +80,8 @@
     .item {
       flex-direction: column;
       gap: 0.4375rem;
-      font-size: 0.5625rem;
+      font-size: 0.75rem;
+      text-align: center;
     }
 
     .item:last-child {

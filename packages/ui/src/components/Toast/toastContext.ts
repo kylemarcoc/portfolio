@@ -3,9 +3,9 @@ import { createContext, useContext } from 'react';
 export type ToastVariant = 'success' | 'error' | 'info';
 
 export type ToastContextValue = {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
+  success: (message: string) => number;
+  error: (message: string) => number;
+  info: (message: string) => number;
   dismiss: (id: number) => void;
 };
 

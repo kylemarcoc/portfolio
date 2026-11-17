@@ -23,6 +23,7 @@ export type WorkflowState = {
   sample: boolean;
   findings: Finding[];
   revision: number;
+  previewVersion: number;
   pageCount: number;
   pageSizes: Array<{ width: number; height: number }>;
   warnings: string[];
@@ -48,6 +49,7 @@ export const initialState: WorkflowState = {
   sample: false,
   findings: [],
   revision: 0,
+  previewVersion: 0,
   pageCount: 0,
   pageSizes: [],
   warnings: [],

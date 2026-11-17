@@ -1,9 +1,11 @@
-import { Button, Container, Dropdown, Header, Text } from '@portfolio/ui';
+import { Button, Container, Dropdown, DropdownOption, Header, Text } from '@portfolio/ui';
 import { Moon, Sun } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { profile } from '../../routes/portfolioData';
+import { persistLanguage } from '../i18n';
 import { useTheme } from '../providers/themeContext';
+import { pageContainerClass } from './layoutStyles';
 
 export default function AppHeader() {
   const { t, i18n } = useTranslation();
@@ -16,8 +18,12 @@ export default function AppHeader() {
   };
 
   return (
-    <Header className="sticky top-0 z-10 mb-0! py-0!">
-      <Container size="full" className="my-0! max-w-6xl! px-5! py-0! sm:px-8! lg:px-10!">
+    <Header className="sticky top-0 z-10" style={{ marginBlock: 0, paddingBlock: 0 }}>
+      <Container
+        size="full"
+        className={pageContainerClass}
+        style={{ marginBlock: 0, paddingBlock: 0 }}
+      >
         <div className="flex items-center justify-between gap-3 py-4 sm:gap-5">
           <RouterLink
             to="/"
@@ -49,11 +55,15 @@ export default function AppHeader() {
             <Dropdown
               id="language-select"
               value={i18n.resolvedLanguage?.startsWith('fil') ? 'fil' : 'en'}
-              onChange={(event) => void i18n.changeLanguage(event.target.value)}
-              className="w-auto! max-w-[4.5rem] px-1 py-1 text-xs sm:max-w-none"
+              onChange={(event) => {
+                const nextLanguage = event.target.value;
+                persistLanguage(nextLanguage);
+                void i18n.changeLanguage(nextLanguage);
+              }}
+              className="w-auto! px-2 py-1 text-xs sm:px-2.5"
             >
-              <option value="en">English</option>
-              <option value="fil">Filipino</option>
+              <DropdownOption value="en">English</DropdownOption>
+              <DropdownOption value="fil">Filipino</DropdownOption>
             </Dropdown>
           </div>
         </div>

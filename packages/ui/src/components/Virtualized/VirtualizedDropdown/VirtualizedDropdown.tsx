@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { defaultRangeExtractor } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
+import { fieldBaseStyles } from '../../fieldStyles';
 import { useVirtualizedList } from '../VirtualizedList/useVirtualizedList';
 
 export type VirtualizedDropdownOption = {
@@ -50,8 +51,7 @@ export type VirtualizedDropdownProps = Omit<
   overscan?: number;
 };
 
-const triggerStyles =
-  'flex w-full min-w-0 items-center justify-between gap-ui-2 rounded-ui-field border border-ui-border bg-ui-surface p-[10px] text-start font-ui-sans text-base leading-[1.7] text-ui-text focus-visible:border-ui-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-not-allowed disabled:border-ui-border disabled:bg-ui-disabled disabled:text-ui-on-disabled aria-invalid:border-ui-error-border aria-invalid:text-ui-error aria-invalid:focus-visible:border-ui-error-border aria-invalid:focus-visible:ring-ui-error-border';
+const triggerStyles = `flex items-center justify-between gap-ui-2 text-start ${fieldBaseStyles}`;
 
 type OptionListProps = {
   id: string;
@@ -192,6 +192,11 @@ export function VirtualizedDropdown({
   const typeahead = useRef({ text: '', time: 0 });
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [menu, setMenu] = useState<{ activeValue: string | null } | null>(null);
+  const [prevDisabled, setPrevDisabled] = useState(disabled);
+  if (disabled !== prevDisabled) {
+    setPrevDisabled(disabled);
+    if (disabled) setMenu(null);
+  }
   const [validationMessage, setValidationMessage] = useState('');
   const [placement, setPlacement] = useState({ above: false, height });
   const optionIndices = useMemo(
@@ -203,7 +208,6 @@ export function VirtualizedDropdown({
   const selectedValue = selectedOption?.value ?? '';
   const errorMessage = selectedValue === '' ? validationMessage : '';
   const open = menu !== null && !disabled;
-  if (disabled && menu !== null) setMenu(null);
   const firstEnabled = options.findIndex((option) => !option.disabled);
   const candidateIndex =
     menu?.activeValue == null ? -1 : (optionIndices.get(menu.activeValue) ?? -1);
@@ -222,6 +226,12 @@ export function VirtualizedDropdown({
     setMenu(null);
     typeahead.current = { text: '', time: 0 };
   }, []);
+
+  useEffect(() => {
+    if (disabled) {
+      typeahead.current = { text: '', time: 0 };
+    }
+  }, [disabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -437,7 +447,15 @@ export function VirtualizedDropdown({
         onInvalid={(event) => {
           event.preventDefault();
           setValidationMessage(event.currentTarget.validationMessage);
-          triggerRef.current?.focus();
+          const ownerForm = event.currentTarget.form;
+          const firstInvalid = ownerForm
+            ? Array.from(ownerForm.elements).find(
+                (element) => element instanceof HTMLElement && element.matches(':invalid'),
+              )
+            : event.currentTarget;
+          if (firstInvalid === event.currentTarget) {
+            triggerRef.current?.focus();
+          }
           onInvalid?.(event);
         }}
       >

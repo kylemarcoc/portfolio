@@ -44,6 +44,26 @@ describe('VirtualizedList', () => {
     expect(firstItem.getAttribute('aria-setsize')).toBe('1000');
     expect(screen.queryByText('Record 1000')).toBeNull();
   });
+
+  it('supports empty lists and custom getItemKey', () => {
+    const { rerender } = render(
+      <VirtualizedList items={[]} ariaLabel="Empty records" renderItem={(item) => item} />,
+    );
+
+    expect(screen.getByRole('list', { name: 'Empty records' })).toBeTruthy();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+
+    const items = [{ id: 'a', label: 'Alpha' }];
+    rerender(
+      <VirtualizedList
+        items={items}
+        getItemKey={(item) => item.id}
+        ariaLabel="Keyed records"
+        renderItem={(item) => item.label}
+      />,
+    );
+    expect(screen.getByRole('listitem').textContent).toBe('Alpha');
+  });
 });
 
 describe('VirtualizedGrid', () => {
@@ -103,6 +123,20 @@ describe('VirtualizedGrid', () => {
     expect(screen.getAllByRole('gridcell')).toHaveLength(11);
     expect(screen.getByRole('gridcell', { name: 'Row 3, column 1' })).toBeTruthy();
     expect(screen.queryByRole('gridcell', { name: 'Row 3, column 2' })).toBeNull();
+  });
+
+  it('throws a RangeError when columnCount is not a positive integer', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() =>
+      render(
+        <VirtualizedGrid
+          items={[1, 2]}
+          columnCount={0}
+          ariaLabel="Invalid grid"
+          renderCell={(item) => item}
+        />,
+      ),
+    ).toThrow(RangeError);
   });
 });
 
@@ -164,5 +198,21 @@ describe('VirtualizedTable', () => {
     );
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy();
     expect(screen.getAllByRole('row')).toHaveLength(1);
+  });
+
+  it('places header and body rowgroups in the same horizontal scroll container', () => {
+    const columns: VirtualizedTableColumn<string>[] = [
+      { id: 'name', header: 'Name', renderCell: (item) => item, width: 300 },
+      { id: 'role', header: 'Role', renderCell: (item) => item, width: 300 },
+    ];
+
+    render(<VirtualizedTable items={['Marco']} columns={columns} ariaLabel="Scrollable table" />);
+
+    const rowgroups = screen.getAllByRole('rowgroup');
+    expect(rowgroups).toHaveLength(2);
+    expect(rowgroups[0]?.parentElement).toBe(rowgroups[1]?.parentElement);
+    expect(rowgroups[0]?.parentElement?.parentElement?.classList.contains('overflow-auto')).toBe(
+      true,
+    );
   });
 });

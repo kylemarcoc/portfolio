@@ -69,12 +69,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  args: { labelledBy: 'account-settings-default-title' },
+};
 
 export const EditableContent: Story = {
+  args: { labelledBy: 'account-settings-editable-title' },
   render: (args) => <PopupDialogExample {...args} editable />,
 };
 
 export const KeyboardFocus: Story = {
+  args: { labelledBy: 'account-settings-focus-title' },
   render: (args) => <PopupDialogExample {...args} editable focusHeading />,
 };

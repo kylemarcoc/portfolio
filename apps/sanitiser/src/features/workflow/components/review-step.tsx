@@ -28,6 +28,7 @@ export function ReviewStep({
   onFilterChange,
   onSelectFinding,
   onDraftChange,
+  onSaveDraft,
   onToggleSelection,
   onExclude,
   onBack,
@@ -42,6 +43,7 @@ export function ReviewStep({
   onFilterChange: (filter: 'all' | 'unselected') => void;
   onSelectFinding: (id: string) => void;
   onDraftChange: (value: string) => void;
+  onSaveDraft: () => void;
   onToggleSelection: (event: FormEvent<HTMLFormElement>) => void;
   onExclude: () => void;
   onBack: () => void;
@@ -51,6 +53,7 @@ export function ReviewStep({
   const selected = state.findings.filter((finding) => finding.status === 'selected').length;
   const excluded = state.findings.filter((finding) => finding.status === 'excluded').length;
   const unselected = state.findings.filter((finding) => finding.status === 'unselected').length;
+  const unsavedFindings = state.findings.filter((finding) => finding.draft !== finding.replacement);
   const filteredFindings = state.findings.filter(
     (finding) =>
       (state.filter !== 'unselected' || finding.status === 'unselected') &&
@@ -58,12 +61,14 @@ export function ReviewStep({
   );
   const selectedFinding = state.findings.find((finding) => finding.id === state.selected);
   const [previewPage, setPreviewPage] = useState(selectedFinding?.page ?? 1);
+  const effectivePage = Math.min(Math.max(1, previewPage), Math.max(1, state.pageCount));
   const [preview, setPreview] = useState<{
     page: number;
+    version: number;
     url: string | null;
     error: string;
     loading: boolean;
-  }>({ page: 0, url: null, error: '', loading: true });
+  }>({ page: 0, version: -1, url: null, error: '', loading: true });
   const hasSession = Boolean(state.sessionId && state.sessionToken);
 
   useEffect(() => {
@@ -72,16 +77,23 @@ export function ReviewStep({
     let active = true;
     let objectUrl: string | null = null;
 
-    void fetchPagePreview(state.sessionId, state.sessionToken, previewPage)
+    void fetchPagePreview(state.sessionId, state.sessionToken, effectivePage)
       .then((blob) => {
         if (!active) return;
         objectUrl = URL.createObjectURL(blob);
-        setPreview({ page: previewPage, url: objectUrl, error: '', loading: false });
+        setPreview({
+          page: effectivePage,
+          version: state.previewVersion,
+          url: objectUrl,
+          error: '',
+          loading: false,
+        });
       })
       .catch((error: unknown) => {
         if (!active) return;
         setPreview({
-          page: previewPage,
+          page: effectivePage,
+          version: state.previewVersion,
           url: null,
           error: error instanceof Error ? error.message : 'This page preview could not be loaded.',
           loading: false,
@@ -92,9 +104,10 @@ export function ReviewStep({
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [state.sessionId, state.sessionToken, previewPage]);
+  }, [state.sessionId, state.sessionToken, effectivePage, state.previewVersion]);
 
-  const previewMatchesPage = preview.page === previewPage;
+  const previewMatchesPage =
+    preview.page === effectivePage && preview.version === state.previewVersion;
   const previewUrl = previewMatchesPage ? preview.url : null;
   const previewError = hasSession
     ? previewMatchesPage
@@ -102,8 +115,8 @@ export function ReviewStep({
       : ''
     : 'This session has expired. Start a new session to continue.';
   const previewLoading = hasSession && (!previewMatchesPage || preview.loading);
-  const previewSize = state.pageSizes[previewPage - 1] ?? { width: 612, height: 792 };
-  const pageFindings = state.findings.filter((finding) => finding.page === previewPage);
+  const previewSize = state.pageSizes[effectivePage - 1] ?? { width: 612, height: 792 };
+  const pageFindings = state.findings.filter((finding) => finding.page === effectivePage);
   const selectFinding = (id: string) => {
     const finding = state.findings.find((item) => item.id === id);
     if (finding) setPreviewPage(finding.page);
@@ -202,7 +215,7 @@ export function ReviewStep({
                 >
                   <span className="finding-top">
                     <span className="finding-category">
-                      <span className="category-dot" />
+                      <span className="category-dot" aria-hidden="true" />
                       {finding.type}
                     </span>
                     <span>p. {finding.page}</span>
@@ -210,7 +223,10 @@ export function ReviewStep({
                   <strong>{finding.value}</strong>
                   <span className="finding-bottom">
                     <span>{finding.category}</span>
-                    <span>{finding.status[0].toUpperCase() + finding.status.slice(1)}</span>
+                    <span>
+                      {finding.draft !== finding.replacement ? 'Unsaved · ' : ''}
+                      {finding.status[0].toUpperCase() + finding.status.slice(1)}
+                    </span>
                   </span>
                 </button>
               ))
@@ -250,7 +266,7 @@ export function ReviewStep({
             </Button>
             <p id="review-progress">
               {hasUnsaved
-                ? 'Save your edits before continuing.'
+                ? `Unsaved edits on ${unsavedFindings.map((finding) => `${finding.type} (p. ${finding.page})`).join(', ')}. Save before continuing.`
                 : `${selected} selected · ${excluded} excluded · ${unselected} unselected`}
             </p>
           </div>
@@ -276,7 +292,7 @@ export function ReviewStep({
                 <img
                   className="pdf-page-image"
                   src={previewUrl}
-                  alt={`PDF page ${previewPage} of ${state.pageCount}`}
+                  alt={`PDF page ${effectivePage} of ${state.pageCount}`}
                   draggable={false}
                   style={{ aspectRatio: `${previewSize.width} / ${previewSize.height}` }}
                 />
@@ -300,7 +316,7 @@ export function ReviewStep({
                         width: `${Math.min(100 - left, (finding.rect.width / previewSize.width) * 100)}%`,
                         height: `${Math.min(100 - top, (finding.rect.height / previewSize.height) * 100)}%`,
                       }}
-                      aria-label={`Review ${finding.type}, page ${finding.page}: ${finding.value}`}
+                      aria-label={`Review ${finding.type}, page ${finding.page}, ${finding.status}: ${finding.value}`}
                       aria-pressed={finding.id === state.selected}
                       onClick={() => selectFinding(finding.id)}
                     />
@@ -321,29 +337,31 @@ export function ReviewStep({
                 size="icon"
                 className="icon-btn"
                 aria-label="Previous PDF page"
-                disabled={previewPage <= 1 || state.busy}
+                disabled={effectivePage <= 1 || state.busy}
                 onClick={() => setPreviewPage((page) => Math.max(1, page - 1))}
               >
                 <ChevronLeft aria-hidden="true" />
               </Button>
               <span aria-live="polite">
-                Page {previewPage} of {state.pageCount}
+                Page {effectivePage} of {state.pageCount}
               </span>
               <Button
                 variant="secondary"
                 size="icon"
                 className="icon-btn"
                 aria-label="Next PDF page"
-                disabled={previewPage >= state.pageCount || state.busy}
+                disabled={effectivePage >= state.pageCount || state.busy}
                 onClick={() => setPreviewPage((page) => Math.min(state.pageCount, page + 1))}
               >
                 <ChevronRight aria-hidden="true" />
               </Button>
             </div>
             <span>Original document, unchanged</span>
-            <Link href={state.fileUrl ?? '#'} target="_blank" rel="noopener">
-              Open PDF in a new tab
-            </Link>
+            {state.fileUrl && (
+              <Link href={state.fileUrl} target="_blank" rel="noopener noreferrer">
+                Open PDF in a new tab
+              </Link>
+            )}
           </div>
         </Card>
         <Card
@@ -357,6 +375,7 @@ export function ReviewStep({
             finding={selectedFinding}
             fieldError={fieldError}
             onDraftChange={onDraftChange}
+            onSaveDraft={onSaveDraft}
             replacementRef={replacementRef}
             onToggleSelection={onToggleSelection}
             onExclude={onExclude}

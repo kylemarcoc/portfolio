@@ -36,6 +36,7 @@ function SanitiserWorkflow() {
     proceedToApproval,
     selectFinding,
     updateDraft,
+    saveDraft,
     toggleSelection,
     excludeFinding,
     approve,
@@ -98,6 +99,7 @@ function SanitiserWorkflow() {
       }}
       onSelectFinding={selectFinding}
       onDraftChange={updateDraft}
+      onSaveDraft={() => void saveDraft()}
       onToggleSelection={toggleSelection}
       onExclude={excludeFinding}
       onBack={backToUpload}
@@ -118,7 +120,7 @@ function SanitiserWorkflow() {
       <WorkflowHeader />
       <Stepper
         steps={steps}
-        currentStep={state.step}
+        currentStep={state.approved ? steps.length : state.step}
         aria-label="Sanitisation progress"
         className="workflow"
       />

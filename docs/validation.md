@@ -73,8 +73,8 @@ documentation validation.
 
 ## CI coverage and handoff
 
-[CI](../.github/workflows/ci.yml) runs lint, tests, typecheck, and build. It does not
-currently run `format:check`, a Markdown link checker, browser smoke checks, or a
+[CI](../.github/workflows/ci.yml) runs lint, `format:check`, tests, typecheck, and build. It does not
+currently run a Markdown link checker, browser smoke checks, or a
 dedicated Storybook test suite. Complete the relevant local checks even when CI is
 green. Pages builds use a different Storybook base; follow the
 [deployment guide](deployment.md#reproduce-a-pages-build) when validating releases.

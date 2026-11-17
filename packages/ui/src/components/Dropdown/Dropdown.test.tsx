@@ -1,7 +1,7 @@
 import { createRef, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Dropdown } from '@portfolio/ui';
+import { Dropdown, DropdownOption } from '@portfolio/ui';
 
 afterEach(cleanup);
 
@@ -130,5 +130,25 @@ describe('Dropdown', () => {
     select.focus();
     expect(document.activeElement).not.toBe(select);
     expect(new FormData(form).has('language')).toBe(false);
+  });
+
+  it('supports DropdownOption with refs, disabled state, and custom classes', () => {
+    const optionRef = createRef<HTMLOptionElement>();
+    render(
+      <Dropdown aria-label="Language" defaultValue="en">
+        <DropdownOption ref={optionRef} value="en" className="font-semibold">
+          English
+        </DropdownOption>
+        <DropdownOption value="es" disabled>
+          Spanish
+        </DropdownOption>
+      </Dropdown>,
+    );
+
+    const english = screen.getByRole('option', { name: 'English' }) as HTMLOptionElement;
+    const spanish = screen.getByRole('option', { name: 'Spanish' }) as HTMLOptionElement;
+    expect(optionRef.current).toBe(english);
+    expect(english.classList.contains('font-semibold')).toBe(true);
+    expect(spanish.disabled).toBe(true);
   });
 });

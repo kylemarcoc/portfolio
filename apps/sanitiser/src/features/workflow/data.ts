@@ -69,6 +69,17 @@ export async function requireSession(
   return jsonError('Session expired. Start a new session to continue.', 401);
 }
 
+export async function reloadSession(sessionId: string): Promise<SessionRow | null> {
+  const { data, error } = await getCloudClient()
+    .from('sanitiser_sessions')
+    .select('*')
+    .eq('id', sessionId)
+    .maybeSingle();
+  if (error) throw new Error('The session could not be loaded.');
+  const row = data as SessionRow | null;
+  return row && row.expires_at > Date.now() ? row : null;
+}
+
 export async function getJob(sessionId: string, jobId: string) {
   const { data, error } = await getCloudClient()
     .from('sanitiser_jobs')
@@ -110,30 +121,45 @@ export async function purgeSessionFiles(sessionId: string) {
 
 export async function cleanupExpiredSessions() {
   let cursor: string | undefined;
+  let firstError: unknown = null;
   while (true) {
     let query = getCloudClient()
       .from('sanitiser_sessions')
-      .select('id, expires_at')
+      .select('id, expires_at, token_hash, document_id')
       .lt('expires_at', Date.now())
       .order('id')
       .limit(100);
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query;
     if (error) throw new Error('Expired sessions could not be loaded.');
-    for (const session of data) {
-      await rpc('purge_expired', session.id);
-      await purgeSessionFiles(session.id);
-      // Retain tombstones until signed upload grants and in-flight jobs expire.
-      if (session.expires_at < Date.now() - 3 * SESSION_TTL_MS) {
-        const deleted = await getCloudClient()
-          .from('sanitiser_sessions')
-          .delete()
-          .eq('id', session.id)
-          .lt('expires_at', Date.now() - 3 * SESSION_TTL_MS);
-        if (deleted.error) throw new Error('Expired session records could not be deleted.');
+    for (const session of data as Array<{
+      id: string;
+      expires_at: number;
+      token_hash: string;
+      document_id: string | null;
+    }>) {
+      try {
+        if (session.token_hash !== '' || session.document_id !== null) {
+          await rpc('purge_expired', session.id);
+        }
+        await purgeSessionFiles(session.id);
+        // Retain tombstones until signed upload grants and in-flight jobs expire.
+        if (session.expires_at < Date.now() - 3 * SESSION_TTL_MS) {
+          const deleted = await getCloudClient()
+            .from('sanitiser_sessions')
+            .delete()
+            .eq('id', session.id)
+            .lt('expires_at', Date.now() - 3 * SESSION_TTL_MS);
+          if (deleted.error) throw new Error('Expired session records could not be deleted.');
+        }
+      } catch (err) {
+        if (!firstError) firstError = err;
       }
     }
-    if (data.length < 100) return;
+    if (data.length < 100) {
+      if (firstError) throw firstError;
+      return;
+    }
     cursor = data[data.length - 1].id;
   }
 }

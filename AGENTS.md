@@ -9,6 +9,7 @@ This npm-workspaces monorepo uses Turborepo. User-facing apps live in `apps/port
 Run commands from the repository root. Install from the committed lockfile with `npm ci`. Use `npm run dev` to start all apps and Storybook, or `npm run dev:portfolio`, `npm run dev:storefront`, `npm run dev:sanitiser`, and `npm run dev:storybook` for one workspace. Common checks are:
 
 - `npm run lint` — lint the repository with Oxlint.
+- `npm run format:check` — check formatting across the repository with Prettier.
 - `npm run test` — run workspace tests with Turbo.
 - `npm run typecheck` — type-check workspaces.
 - `npm run build` — build apps and Storybook.
@@ -20,7 +21,7 @@ Read [Validation](docs/validation.md) for every change. Read [Architecture](docs
 
 ## Style and Tests
 
-Use TypeScript and follow nearby code patterns. Prettier uses two-space indentation, single quotes in JavaScript/TypeScript, semicolons, and trailing commas. React component folders and component files use PascalCase; tests use `*.test.ts` or `*.test.tsx` and are colocated with their code. Tests use Vitest and, for UI, React Testing Library. Add or update stories beside shared UI components when their variants or behavior change.
+Use TypeScript and follow nearby code patterns (note that `apps/sanitiser` keeps its PDF engine in JavaScript `.mjs` modules). Prettier uses two-space indentation, single quotes in JavaScript/TypeScript, semicolons, and trailing commas. React component folders and component files use PascalCase in Vite apps and `@portfolio/ui`, while `apps/sanitiser` follows Next.js kebab-case feature naming (see [Architecture](docs/architecture.md)). Tests use `*.test.ts` or `*.test.tsx` and are colocated with their code. Tests use Vitest and, for UI, React Testing Library. Add or update stories beside shared UI components when their variants or behavior change.
 
 ## Commits and Pull Requests
 
@@ -28,4 +29,4 @@ Recent commits use short lowercase subjects; some use scoped Conventional Commit
 
 ## Contributor Notes
 
-Keep the single root `package-lock.json` and add dependencies to the owning workspace. Preserve English and Filipino translations, accessibility, and each app's deployment base. Update the relevant documentation when public behavior, exports, commands, or release steps change.
+Keep the single root `package-lock.json` and add dependencies to the owning workspace. Preserve English and Filipino translations in `apps/portfolio` and `apps/storefront` (`apps/sanitiser` is English-only), accessibility, and each app's deployment base. Update the relevant documentation when public behavior, exports, commands, or release steps change.

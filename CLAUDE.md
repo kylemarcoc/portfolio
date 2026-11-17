@@ -8,14 +8,14 @@ This is an npm-workspaces monorepo orchestrated by Turborepo containing a person
 
 ## Workspace Map
 
-| Workspace               | Location           | Framework                    | Dev URL                                      |
-| ------------------------ | ------------------ | ---------------------------- | -------------------------------------------- |
-| `@portfolio/site`        | `apps/portfolio`   | Vite + React Router          | `http://localhost:5173/portfolio/`            |
-| `@portfolio/storefront`  | `apps/storefront`  | Vite + Redux + TanStack Query | `http://localhost:5174/portfolio/demo/`       |
-| `@portfolio/sanitiser`   | `apps/sanitiser`   | Next.js App Router           | `http://localhost:3000/portfolio/sanitiser/`  |
-| `@portfolio/storybook`   | `apps/storybook`   | Storybook                    | `http://localhost:6006/`                      |
-| `@portfolio/ui`          | `packages/ui`      | Source-first (no build step) | —                                            |
-| `@portfolio/tsconfig`    | `packages/tsconfig`| Config only                  | —                                            |
+| Workspace               | Location            | Framework                     | Dev URL                                      |
+| ----------------------- | ------------------- | ----------------------------- | -------------------------------------------- |
+| `@portfolio/site`       | `apps/portfolio`    | Vite + React Router           | `http://localhost:5173/portfolio/`           |
+| `@portfolio/storefront` | `apps/storefront`   | Vite + Redux + TanStack Query | `http://localhost:5174/portfolio/demo/`      |
+| `@portfolio/sanitiser`  | `apps/sanitiser`    | Next.js App Router            | `http://localhost:3000/portfolio/sanitiser/` |
+| `@portfolio/storybook`  | `apps/storybook`    | Storybook                     | `http://localhost:6006/`                     |
+| `@portfolio/ui`         | `packages/ui`       | Source-first (no build step)  | —                                            |
+| `@portfolio/tsconfig`   | `packages/tsconfig` | Config only                   | —                                            |
 
 ## Essential Commands
 
@@ -34,6 +34,7 @@ npm run dev:storybook      # storybook only
 
 # Checks
 npm run lint               # Oxlint
+npm run format:check       # Prettier check (all files)
 npm run test               # Vitest via Turbo (all workspaces)
 npm run typecheck          # TypeScript via Turbo
 npm run build              # Build all apps + Storybook
@@ -59,7 +60,7 @@ On Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy block
 - **Language**: TypeScript everywhere.
 - **Formatter**: Prettier — 2-space indentation, single quotes in JS/TS, semicolons, trailing commas.
 - **Linter**: Oxlint (config in `.oxlintrc.json`).
-- **Components**: PascalCase folders and files for React components.
+- **Components**: PascalCase folders and files for React components in Vite apps and `@portfolio/ui`; `apps/sanitiser` uses Next.js kebab-case feature naming.
 - **Tests**: Colocated `*.test.ts` / `*.test.tsx` files using Vitest + React Testing Library.
 - **Stories**: Colocated alongside shared UI components in `packages/ui/src/components/`.
 
@@ -68,7 +69,7 @@ On Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy block
 - **Apps must not import another app's source.** Cross-app navigation uses normal `<a>` links, not router links.
 - **Shared UI** is consumed via public entry points only: `@portfolio/ui`, `@portfolio/ui/router`, `@portfolio/ui/virtualized`. Do not import from `packages/ui/src/` directly.
 - **`@portfolio/ui`** exports source directly (no build step). Consumers compile it.
-- **Translations**: Each app owns its own i18next instance and locale files in `src/app/locales/`. Keep English and Filipino in sync. Do not move translations into the UI package.
+- **Translations**: `apps/portfolio` and `apps/storefront` own separate i18next instances and locale files in `src/app/locales/` (keep English and Filipino in sync); `apps/sanitiser` is English-only. Do not move translations into the UI package.
 - **State**: Redux Toolkit, Axios, and TanStack Query belong to the storefront only. The portfolio does not depend on them.
 - **Theming**: Set `data-ui-theme="light"|"dark"` on the document root. Use semantic `ui-*` Tailwind utilities (`bg-ui-surface`, `text-ui-text-muted`, `border-ui-border`, etc.).
 - **React 19**: Accept `ref` as a prop directly; do not use `forwardRef`. Do not upgrade React unless asked.
@@ -76,6 +77,7 @@ On Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy block
 ## Shared UI Styling Setup
 
 Each consuming app must:
+
 1. Import Tailwind once
 2. Import `@portfolio/ui/styles.css`
 3. Import `@portfolio/ui/base.css` in `layer(base)` (all apps in this repo do)
@@ -83,12 +85,12 @@ Each consuming app must:
 
 ## Deployment Bases
 
-| App        | GitHub Pages path          | Vercel path                 |
-| ---------- | -------------------------- | --------------------------- |
-| Portfolio  | `/portfolio/`              | `/portfolio/`               |
-| Storefront | `/portfolio/demo/`         | `/portfolio/demo/`          |
-| Sanitiser  | `/portfolio/sanitiser/` *  | `/portfolio/sanitiser/`     |
-| Storybook  | `/portfolio/storybook/`    | `/portfolio/storybook/`     |
+| App        | GitHub Pages path         | Vercel path             |
+| ---------- | ------------------------- | ----------------------- |
+| Portfolio  | `/portfolio/`             | `/portfolio/`           |
+| Storefront | `/portfolio/demo/`        | `/portfolio/demo/`      |
+| Sanitiser  | `/portfolio/sanitiser/` * | `/portfolio/sanitiser/` |
+| Storybook  | `/portfolio/storybook/`   | `/portfolio/storybook/` |
 
 \* GitHub Pages serves a static handoff page; the sanitiser requires a Node.js runtime (Vercel).
 
@@ -96,12 +98,12 @@ Each consuming app must:
 
 Before submitting changes, run the checks appropriate to the scope:
 
-| Change scope                              | Required checks                                                       |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| Documentation only                        | Prettier on changed files; verify relative links and heading fragments |
-| One app's behavior                        | Affected tests, lint, that workspace's typecheck and build             |
-| Shared UI, public exports, multiple apps  | Full lint, tests, typecheck, and build                                 |
-| Build tooling or deployment               | Full lint, tests, typecheck, and build                                 |
+| Change scope                             | Required checks                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| Documentation only                       | Prettier on changed files; verify relative links and heading fragments |
+| One app's behavior                       | Affected tests, lint, that workspace's typecheck and build             |
+| Shared UI, public exports, multiple apps | Full lint, tests, typecheck, and build                                 |
+| Build tooling or deployment              | Full lint, tests, typecheck, and build                                 |
 
 ## Key Behaviors to Preserve
 

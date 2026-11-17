@@ -26,3 +26,24 @@ export const FirstStep: Story = {
 export const FinalStep: Story = {
   args: { currentStep: steps.length - 1 },
 };
+
+export const Completed: Story = {
+  args: { currentStep: steps.length },
+};
+
+export const LongLabels: Story = {
+  args: {
+    steps: [
+      'Select sanitisation mode',
+      'Upload PDF document',
+      'Review detected sensitive findings',
+      'Confirm and download export',
+    ],
+    currentStep: 1,
+  },
+  render: (args) => (
+    <div className="max-w-md border border-ui-border">
+      <Stepper {...args} />
+    </div>
+  ),
+};

@@ -14,14 +14,17 @@
   --ui-disabled-background: var(--ui-color-dark-surface);
   --ui-disabled-text: var(--ui-color-dark-text-secondary);
   --ui-status-success: var(--ui-color-dark-text);
-  --ui-status-success-surface: var(--ui-color-dark-surface);
+  --ui-status-success-surface: var(--ui-color-dark-background);
   --ui-status-warning: var(--ui-color-dark-text);
   --ui-status-warning-surface: var(--ui-color-dark-surface);
   --ui-status-error: var(--ui-color-dark-error);
   --ui-status-error-border: var(--ui-color-dark-error-border);
   --ui-status-error-surface: var(--ui-color-dark-surface);
   --ui-accent: var(--ui-color-dark-accent);
+  --ui-accent-hover: var(--ui-color-dark-accent-hover);
   --ui-accent-surface: var(--ui-color-dark-surface);
-  --ui-on-accent: var(--ui-color-dark-text);
+  --ui-on-accent: var(--ui-color-dark-background);
   --ui-overlay: var(--ui-color-dark-background);
+  --ui-shadow-card: 0 12px 28px rgb(0 0 0 / 45%), 0 0 0 1px rgb(245 247 246 / 6%);
+  --ui-shadow-dialog: 0 24px 64px rgb(0 0 0 / 65%), 0 0 0 1px rgb(245 247 246 / 10%);
 }

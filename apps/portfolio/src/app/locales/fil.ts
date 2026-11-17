@@ -11,12 +11,8 @@ type LocaleShape<T> = {
 export const fil: LocaleShape<typeof en> = {
   translation: {
     navigation: {
-      label: 'Pangunahing nabigasyon',
+      skipToContent: 'Lumaktaw sa pangunahing nilalaman',
       homeLabel: '{{name}}, pumunta sa home page',
-      work: 'Mga gawa',
-      about: 'Tungkol',
-      experience: 'Karanasan',
-      contact: 'Makipag-ugnayan',
       language: 'Wika',
       switchToDark: 'Lumipat sa madilim na mode',
       switchToLight: 'Lumipat sa maliwanag na mode',
@@ -60,12 +56,10 @@ export const fil: LocaleShape<typeof en> = {
       currentExperience:
         'Kasalukuyang nasa <company>{{company}}</company> bilang <role>{{role}}</role>.',
       previousExperience:
-        'Dati akong {{felixRole}} sa <felix>{{felixCompany}}</felix>, at {{fujitsuRole}} sa <fujitsu>{{fujitsuCompany}}</fujitsu>',
+        'Dati akong {{felixRole}} sa <felix>{{felixCompany}}</felix>, at {{fujitsuRole}} sa <fujitsu>{{fujitsuCompany}}</fujitsu>.',
       portraitAlt: 'Larawan ni {{name}}',
-      heroDescription:
-        'Ginagawa kong responsive na React interface ang mga disenyo sa Figma at ikinokonekta ang mga ito sa REST API.',
       contact: 'Mag-email sa akin',
-      aboutEyebrow: 'Profile',
+      aboutEyebrow: 'Pagpapakilala',
       aboutTitle: 'Tungkol sa akin',
       experienceEyebrow: 'Mga naging trabaho',
       experienceTitle: 'Karanasan',
@@ -93,7 +87,7 @@ export const fil: LocaleShape<typeof en> = {
       messagePlaceholder: 'Ikuwento ang iyong proyekto, oportunidad, o ideya…',
       openEmailApp: 'Buksan ang email app',
       resumeLink: 'Resume (PDF)',
-      backToTop: 'Bumalik sa itaas',
+      opensInNewTab: 'Magbubukas sa bagong tab',
       validation: {
         nameRequired: 'Ilagay ang iyong pangalan.',
         emailRequired: 'Ilagay ang iyong email address.',
@@ -108,8 +102,6 @@ export const fil: LocaleShape<typeof en> = {
     portfolio: {
       profile: {
         role: 'Senior na Frontend Developer | React at TypeScript',
-        summary:
-          'Nakagawa ako ng mga de-kalidad na frontend experience sa mga moderno at legacy na application.',
         footerRole: 'Frontend Developer',
       },
       present: 'Kasalukuyan',
@@ -170,7 +162,10 @@ export const fil: LocaleShape<typeof en> = {
         ai: 'Development sa tulong ng AI',
       },
       education: {
-        university: { program: 'Batsilyer ng Agham sa Computer Science' },
+        university: {
+          program: 'Batsilyer ng Agham sa Computer Science',
+          location: 'Baybay City, Leyte, Pilipinas',
+        },
       },
       contact: {
         email: 'Email',

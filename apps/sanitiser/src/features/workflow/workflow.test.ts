@@ -2,13 +2,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 const state = vi.hoisted(() => ({
   db: undefined as unknown as import('@electric-sql/pglite').PGlite,
   files: new Map<string, Blob>(),
   send: vi.fn(async (_event: unknown) => ({ ids: ['event'] })),
   sign: vi.fn(),
+  signUploadError: false,
+  listErrorPrefix: '',
+  rpcCalls: [] as string[],
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ unstable_noStore: vi.fn() }));
@@ -110,6 +113,9 @@ vi.mock('../../server/db', () => {
       return { error: null };
     },
     async list(prefix: string, options: { search?: string }) {
+      if (state.listErrorPrefix && prefix === state.listErrorPrefix) {
+        return { error: new Error('storage list failure'), data: [] };
+      }
       return {
         error: null,
         data: [...state.files.keys()]
@@ -120,6 +126,9 @@ vi.mock('../../server/db', () => {
       };
     },
     async createSignedUploadUrl(path: string) {
+      if (state.signUploadError) {
+        return { error: new Error('signed upload failure'), data: null };
+      }
       return { error: null, data: { signedUrl: 'https://storage.test/' + path } };
     },
     async createSignedUrl(path: string) {
@@ -131,6 +140,7 @@ vi.mock('../../server/db', () => {
     getCloudClient: () => ({ from: table }),
     getStorage: () => storage,
     rpc: async (operation: string, sessionId: string, input = {}) => {
+      state.rpcCalls.push(operation);
       const result = await state.db.query<{ value: unknown }>(
         'select public.sanitiser_mutate($1,$2,$3::jsonb) as value',
         [operation, sessionId, JSON.stringify(input)],
@@ -151,9 +161,14 @@ import {
 } from './actions';
 import { cleanupExpiredSessions, getJob, requireSession } from './data';
 import * as workflowData from './data';
-import { uploadPdf } from './service';
+import { uploadPdf, removeDocument } from './service';
 import { exportPdf, previewPage } from './queries';
-import { processPdfJob } from './jobs';
+import { pdfJob, processPdfJob } from './jobs';
+import {
+  detectorsFor,
+  extractDocument,
+  renderSanitisedDocument,
+} from '../../server/integrations/pdf-engine.mjs';
 import { createSamplePdf } from '../../lib/utils';
 import type { ActionResult, AnalysisResult, CreatedSession, Finding } from './types';
 
@@ -174,6 +189,9 @@ afterAll(async () => {
 beforeEach(() => {
   state.send.mockClear();
   state.sign.mockClear();
+  state.signUploadError = false;
+  state.listErrorPrefix = '';
+  state.rpcCalls = [];
 });
 
 function data<T>(result: ActionResult): T {
@@ -255,7 +273,14 @@ describe.each(['anonymisation', 'redaction'] as const)('%s workflow', (mode) => 
     expect(await analyseAction(credentials)).toMatchObject({ ok: false, status: 409 });
     await upload(s);
     const result = await analyse(s);
-    expect(result.findings.length).toBeGreaterThanOrEqual(4);
+    expect(result.findings.map((finding) => finding.value)).toEqual([
+      'Amelia Bennett',
+      'amelia.bennett@example.com',
+      '+44 7700 900 123',
+      '24 Willow Lane, London',
+      'NB-2048-731',
+      '14 March 1990',
+    ]);
     expect(result.pageCount).toBe(1);
     const email = result.findings.find((finding) =>
       finding.value.includes('amelia.bennett@example.com'),
@@ -453,4 +478,166 @@ it('rejects an uploaded object whose actual bytes disagree with the reserved PDF
     status: 415,
   });
   expect(state.send).not.toHaveBeenCalled();
+});
+
+it('detects parentheses phones, ISO/month-first dates, and rejects lowercase names', () => {
+  const text = [
+    'Full name: not provided here',
+    'Client name: Maria Santos',
+    'Phone: (02) 8123 4567 and +1 (555) 123-4567',
+    'Date of birth: 1990-03-14',
+    'DOB: March 14, 1990',
+    'Client reference: none',
+    'Client reference: AC-9012-44',
+  ].join('\n');
+  const values = detectorsFor(text).map((match: { value: string }) => match.value);
+  expect(values).toEqual([
+    'Maria Santos',
+    '(02) 8123 4567',
+    '+1 (555) 123-4567',
+    '1990-03-14',
+    'March 14, 1990',
+    'AC-9012-44',
+  ]);
+});
+
+it('joins adjacent split-run email items without inserting spaces and enforces page/pixel/text limits', async () => {
+  const splitPdf = await PDFDocument.create();
+  const font = await splitPdf.embedFont(StandardFonts.Helvetica);
+  const page = splitPdf.addPage([400, 200]);
+  const prefix = 'amelia.';
+  page.drawText(prefix, { x: 40, y: 100, size: 12, font });
+  page.drawText('bennett@example.com', {
+    x: 40 + font.widthOfTextAtSize(prefix, 12),
+    y: 100,
+    size: 12,
+    font,
+  });
+  const splitResult = await extractDocument(await splitPdf.save(), 'redaction', {}, async () => {});
+  expect(splitResult.findings.map((finding: { value: string }) => finding.value)).toEqual([
+    'amelia.bennett@example.com',
+  ]);
+
+  const overPageLimit = await PDFDocument.create();
+  for (let i = 0; i < 41; i += 1) overPageLimit.addPage([200, 200]);
+  await expect(
+    extractDocument(await overPageLimit.save(), 'redaction', {}, async () => {}),
+  ).rejects.toThrow(/limit is 40/i);
+
+  const overPixelLimit = await PDFDocument.create();
+  overPixelLimit.addPage([4500, 4000]);
+  await expect(
+    extractDocument(await overPixelLimit.save(), 'redaction', {}, async () => {}),
+  ).rejects.toThrow(/too many large pages/i);
+
+  const blankPdf = await PDFDocument.create();
+  blankPdf.addPage([200, 200]);
+  await expect(
+    extractDocument(await blankPdf.save(), 'redaction', {}, async () => {}),
+  ).rejects.toThrow(/no selectable text/i);
+
+  const mixedPdf = await PDFDocument.create();
+  const mixedFont = await mixedPdf.embedFont(StandardFonts.Helvetica);
+  mixedPdf.addPage([200, 200]);
+  mixedPdf
+    .addPage([300, 200])
+    .drawText('Email: ok@example.com', { x: 20, y: 100, size: 12, font: mixedFont });
+  const mixedResult = await extractDocument(await mixedPdf.save(), 'redaction', {}, async () => {});
+  expect(mixedResult.warnings).toHaveLength(1);
+  expect(mixedResult.findings).toHaveLength(1);
+
+  // 4 pages x (3500x3500 = 12.25M) = 49M base pixels (<80M at 1x, >80M at 1.5x); export scales down safely.
+  const largePdf = await PDFDocument.create();
+  const largeFont = await largePdf.embedFont(StandardFonts.Helvetica);
+  for (let i = 0; i < 4; i += 1) {
+    largePdf
+      .addPage([3500, 3500])
+      .drawText('Email: big@example.com', { x: 40, y: 3400, size: 16, font: largeFont });
+  }
+  const largeBytes = await largePdf.save();
+  const largeAnalysis = await extractDocument(largeBytes, 'redaction', {}, async () => {});
+  const largeExport = await renderSanitisedDocument(
+    largeBytes,
+    'redaction',
+    largeAnalysis.findings,
+  );
+  const loadedLarge = await PDFDocument.load(largeExport);
+  expect(loadedLarge.getPageCount()).toBe(4);
+}, 30_000);
+
+it('rejects null review status/replacement in SQL, rolls back failed upload prep, and tolerates storage errors on removeDocument', async () => {
+  const s = await session();
+  expect(
+    (
+      await uploadPdf(
+        request(s.token, { phase: 'prepare', filename: 'tiny.pdf', size: 4 }),
+        context(s.id),
+      )
+    ).status,
+  ).toBe(415);
+
+  state.signUploadError = true;
+  expect(
+    (
+      await uploadPdf(
+        request(s.token, { phase: 'prepare', filename: 'ok.pdf', size: 100 }),
+        context(s.id),
+      )
+    ).status,
+  ).toBe(503);
+  state.signUploadError = false;
+
+  await upload(s);
+  const analysis = await analyse(s);
+  const nullStatusRes = await state.db.query<{ value: { status: number } }>(
+    'select public.sanitiser_mutate($1,$2,$3::jsonb) as value',
+    [
+      'save_review',
+      s.id,
+      JSON.stringify({
+        revision: analysis.revision,
+        findings: analysis.findings.map((f, index) => ({
+          id: f.id,
+          replacement: index === 0 ? null : f.replacement,
+          status: index === 0 ? null : f.status,
+        })),
+      }),
+    ],
+  );
+  expect(nullStatusRes.rows[0].value.status).toBe(400);
+
+  state.listErrorPrefix = s.id;
+  const removed = await removeDocument(request(s.token, {}), context(s.id));
+  expect(removed.status).toBe(200);
+});
+
+it('skips purge_expired RPC on tombstones, isolates cleanup errors, and marks failed jobs via pdfJob onFailure', async () => {
+  const broken = await session();
+  const healthy = await session();
+  await state.db.query('update sanitiser_sessions set expires_at=$1 where id in ($2,$3)', [
+    Date.now() - 1000,
+    broken.id,
+    healthy.id,
+  ]);
+
+  await cleanupExpiredSessions();
+  state.rpcCalls = [];
+  state.files.set(`${healthy.id}/late.pdf`, new Blob(['late']));
+  state.listErrorPrefix = broken.id;
+  await expect(cleanupExpiredSessions()).rejects.toThrow();
+  expect(state.files.has(`${healthy.id}/late.pdf`)).toBe(false);
+  expect(state.rpcCalls).not.toContain('purge_expired');
+
+  state.listErrorPrefix = '';
+  const s = await session();
+  await upload(s);
+  const job = data<{ jobId: string }>(await analyseAction({ sessionId: s.id, token: s.token }));
+  const [config] = pdfJob as unknown as [
+    { onFailure: (ctx: { event: { data: { event: { data: unknown } } } }) => Promise<void> },
+  ];
+  await config.onFailure({
+    event: { data: { event: { data: { sessionId: s.id, jobId: job.jobId } } } },
+  });
+  const failed = await getJob(s.id, job.jobId);
+  expect(failed?.status).toBe('failed');
 });

@@ -68,3 +68,57 @@ it('keeps table findings on their own rows and covers a phone inside a longer te
     await task.destroy();
   }
 });
+
+it('wraps and fits anonymisation replacement text inside narrow multi-word findings without overflowing', async () => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([400, 200]);
+  page.drawText('Email: a@b.co', { x: 40, y: 120, size: 10, font });
+  const source = await pdf.save();
+
+  const analysis = await extractDocument(source, 'anonymisation', {}, async () => {});
+  expect(analysis.findings).toHaveLength(1);
+  const finding = analysis.findings[0];
+  expect(finding.replacement).toBe('[EMAIL_01]');
+
+  const output = await renderSanitisedDocument(source, 'anonymisation', [
+    { ...finding, status: 'selected', replacement: 'redacted.contact.placeholder@example.org' },
+  ]);
+  const task = getDocument({ data: new Uint8Array(output), verbosity: 0 });
+  try {
+    const document = await task.promise;
+    const exportedPage = await document.getPage(1);
+    const canvas = createCanvas(400, 200);
+    const context = canvas.getContext('2d');
+    await exportedPage.render({
+      canvas,
+      canvasContext: context,
+      viewport: exportedPage.getViewport({ scale: 1 }),
+    } as unknown as Parameters<typeof exportedPage.render>[0]).promise;
+
+    // Replacement text should draw dark pixels inside the finding box and leave margins clean.
+    const inside = context.getImageData(
+      Math.floor(finding.rect.x),
+      Math.floor(finding.rect.y),
+      Math.ceil(finding.rect.width) + 2,
+      Math.max(12, Math.ceil(finding.rect.height) + 4),
+    ).data;
+    let darkInside = 0;
+    for (let i = 0; i < inside.length; i += 4) {
+      if (Math.min(inside[i], inside[i + 1], inside[i + 2]) < 220) darkInside++;
+    }
+    expect(darkInside).toBeGreaterThan(20);
+
+    const rightMargin = context.getImageData(
+      Math.ceil(finding.rect.x + finding.rect.width) + 10,
+      Math.floor(finding.rect.y),
+      60,
+      20,
+    ).data;
+    for (let i = 0; i < rightMargin.length; i += 4) {
+      expect(Math.min(rightMargin[i], rightMargin[i + 1], rightMargin[i + 2])).toBeGreaterThan(240);
+    }
+  } finally {
+    await task.destroy();
+  }
+});

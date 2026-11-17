@@ -45,6 +45,33 @@ const meta = {
 } satisfies Meta<VirtualizedTableProps<Person>>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<VirtualizedTableProps<Person>>;
 
 export const Default: Story = {};
+
+const overflowColumns: VirtualizedTableColumn<Person>[] = [
+  { id: 'name', header: 'Name', renderCell: (person) => person.name, width: 220 },
+  {
+    id: 'department',
+    header: 'Department',
+    renderCell: (person) => person.department,
+    width: 220,
+  },
+  { id: 'email', header: 'Email', renderCell: (person) => person.email, width: 320 },
+  { id: 'id', header: 'Identifier', renderCell: (person) => `#${person.id}`, width: 160 },
+];
+
+export const HorizontalOverflow: Story = {
+  args: {
+    columns: overflowColumns,
+    className: 'max-w-md overflow-hidden rounded-ui-md border border-ui-border bg-ui-surface',
+  },
+};
+
+export const Empty: Story = {
+  args: {
+    items: [],
+    ariaLabel: 'Empty people table',
+    height: 120,
+  },
+};

@@ -10,7 +10,7 @@ vi.mock('./actions', () => ({
   jobAction: vi.fn(),
 }));
 
-import { uploadDocument, fetchPagePreview, downloadExport } from './client';
+import { uploadDocument, fetchPagePreview, downloadExport, waitForJob } from './client';
 import { jobAction } from './actions';
 
 afterEach(() => {
@@ -98,5 +98,17 @@ describe('private cloud file transport', () => {
     vi.stubGlobal('fetch', fetcher);
     await expect(downloadExport('session', 'token', 'job')).rejects.toMatchObject({ status: 409 });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('aborts waitForJob polling immediately when the AbortSignal fires', async () => {
+    vi.mocked(jobAction).mockResolvedValue({
+      ok: true,
+      data: { jobId: 'job', status: 'queued' },
+    });
+    const controller = new AbortController();
+    const pending = waitForJob('session', 'token', 'job', undefined, controller.signal);
+    await Promise.resolve();
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

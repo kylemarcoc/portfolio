@@ -50,7 +50,7 @@ export function ApprovalStep({
           {state.findings.length ? (
             state.findings.map((finding) => (
               <div className="approval-item" key={finding.id}>
-                <span className="category-dot" />
+                <span className="category-dot" aria-hidden="true" />
                 <div>
                   <strong>{finding.value}</strong>
                   <small>

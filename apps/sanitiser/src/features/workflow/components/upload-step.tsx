@@ -83,6 +83,8 @@ export function UploadStep({
         <FileUpload
           ref={inputRef}
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
           accept=".pdf,application/pdf"
           aria-label="Choose a PDF document"
           disabled={state.busy}

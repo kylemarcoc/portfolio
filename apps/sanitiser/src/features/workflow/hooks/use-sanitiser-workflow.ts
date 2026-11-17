@@ -38,6 +38,7 @@ export function useSanitiserWorkflow() {
   const replacementRef = useRef<HTMLTextAreaElement>(null);
   const mountedRef = useRef(false);
   const validationIdRef = useRef(0);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const timersRef = useRef(new Map<number, () => void>());
   const { info: showToast } = useToast();
 
@@ -54,6 +55,8 @@ export function useSanitiserWorkflow() {
 
     return () => {
       mountedRef.current = false;
+      pollAbortRef.current?.abort();
+      pollAbortRef.current = null;
       window.removeEventListener('dragover', preventDrop);
       window.removeEventListener('drop', preventDrop);
       for (const [timer, callback] of timers) {
@@ -105,7 +108,9 @@ export function useSanitiserWorkflow() {
       sample,
       findings: [],
       revision: 0,
+      previewVersion: 0,
       pageCount: 0,
+      pageSizes: [],
       warnings: [],
       selected: null,
       confirmed: false,
@@ -125,7 +130,9 @@ export function useSanitiserWorkflow() {
       sample: false,
       findings: [],
       revision: 0,
+      previewVersion: 0,
       pageCount: 0,
+      pageSizes: [],
       warnings: [],
       selected: null,
       confirmed: false,
@@ -200,7 +207,9 @@ export function useSanitiserWorkflow() {
         sample: Boolean(sample),
         fileId: null,
         revision: 0,
+        previewVersion: 0,
         pageCount: 0,
+        pageSizes: [],
         warnings: [],
         error: '',
       });
@@ -255,27 +264,35 @@ export function useSanitiserWorkflow() {
         throw new Error('This session has expired. Start again to continue.');
       announce('Checking the PDF for supported personal details.');
       const job = await startAnalysis(state.sessionId, state.sessionToken);
+      pollAbortRef.current?.abort();
+      const controller = new AbortController();
+      pollAbortRef.current = controller;
       const result = await waitForJob<AnalysisResult>(
         state.sessionId,
         state.sessionToken,
         job.jobId,
+        undefined,
+        controller.signal,
       );
       if (!mountedRef.current) return;
       mergeFindings(result.findings);
-      updateState({
+      setState((current) => ({
+        ...current,
         step: 2,
         confirmed: false,
         revision: result.revision,
+        previewVersion: current.previewVersion + 1,
         pageCount: result.pageCount,
         pageSizes: result.pageSizes,
         warnings: result.warnings,
-      });
+      }));
       announce(
         `${result.findings.length} text matches returned. Review each finding and the full PDF.`,
       );
       if (rescan)
         showToast('Rescan complete. Saved edits were retained for matching text matches.');
     } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
       if (mountedRef.current) {
         updateState({ error: error instanceof Error ? error.message : String(error) });
       }
@@ -372,6 +389,25 @@ export function useSanitiserWorkflow() {
     );
   }
 
+  async function saveDraft() {
+    if (state.busy) return;
+    const savedFinding = saveFindingValue();
+    if (!savedFinding) return;
+    const findings = state.findings.map((item) =>
+      item.id === savedFinding.id ? savedFinding : item,
+    );
+    updateState({ busy: true, error: '' });
+    try {
+      await persistReview(findings);
+    } catch (error) {
+      updateState({ error: error instanceof Error ? error.message : String(error) });
+      return;
+    } finally {
+      if (mountedRef.current) updateState({ busy: false });
+    }
+    showToast('Replacement saved.');
+  }
+
   function selectFinding(id: string) {
     if (state.busy) return;
     const documentScroll = document.querySelector<HTMLElement>('#document-scroll');
@@ -384,11 +420,6 @@ export function useSanitiserWorkflow() {
       const list = document.querySelector<HTMLElement>('#findings-list');
       if (scroll) scroll.scrollTop = documentTop;
       if (list) list.scrollTop = findingsTop;
-      if (replacementRef.current) {
-        replacementRef.current.focus({ preventScroll: window.innerWidth > 700 });
-      } else {
-        document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus();
-      }
     });
   }
 
@@ -428,6 +459,8 @@ export function useSanitiserWorkflow() {
   }
 
   function backToMode() {
+    pollAbortRef.current?.abort();
+    pollAbortRef.current = null;
     if (state.sessionId && state.sessionToken)
       void deleteServerSession(state.sessionId, state.sessionToken).catch(() => undefined);
     clearFile();
@@ -457,15 +490,19 @@ export function useSanitiserWorkflow() {
     updateState({ busy: true, error: '' });
     try {
       const job = await startApproval(state.sessionId, state.sessionToken, state.revision);
+      pollAbortRef.current?.abort();
+      const controller = new AbortController();
+      pollAbortRef.current = controller;
       const result = await waitForJob<{
         jobId: string;
         status: 'completed';
         receiptId: string;
-      }>(state.sessionId, state.sessionToken, job.jobId);
+      }>(state.sessionId, state.sessionToken, job.jobId, undefined, controller.signal);
       if (!mountedRef.current) return;
       updateState({ receiptId: result.receiptId, exportJobId: job.jobId, approved: true });
       announce('The sanitised PDF is ready to download.');
     } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
       if (mountedRef.current) {
         updateState({ error: error instanceof Error ? error.message : String(error) });
       }
@@ -535,6 +572,8 @@ export function useSanitiserWorkflow() {
 
   async function restart() {
     if (state.busy) return;
+    pollAbortRef.current?.abort();
+    pollAbortRef.current = null;
     updateState({ busy: true, error: '' });
     if (state.sessionId && state.sessionToken) {
       try {
@@ -580,6 +619,7 @@ export function useSanitiserWorkflow() {
     proceedToApproval,
     selectFinding,
     updateDraft,
+    saveDraft,
     toggleSelection,
     excludeFinding,
     approve,

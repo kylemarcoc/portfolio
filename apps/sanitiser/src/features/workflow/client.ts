@@ -76,21 +76,44 @@ export function startAnalysis(sessionId: string, token: string) {
   return unwrapAction<{ jobId: string; status: JobStatus }>(analyseAction({ sessionId, token }));
 }
 
+function createAbortError() {
+  const error = new Error('The request was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
+
 export async function waitForJob<T extends JobResult>(
   sessionId: string,
   token: string,
   jobId: string,
   onStatus?: (status: JobStatus) => void,
+  signal?: AbortSignal,
 ): Promise<T> {
   const deadline = Date.now() + 600_000;
   while (Date.now() < deadline) {
+    if (signal?.aborted) throw createAbortError();
     const result = await unwrapAction<JobResult>(jobAction({ sessionId, token, jobId }));
+    if (signal?.aborted) throw createAbortError();
     onStatus?.(result.status);
     if (result.status === 'failed') {
       throw new SanitiserApiError(result.error || 'PDF processing failed. Please try again.', 422);
     }
     if (result.status === 'completed') return result as T;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 1500));
+    await new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(createAbortError());
+        return;
+      }
+      const onAbort = () => {
+        globalThis.clearTimeout(timer);
+        reject(createAbortError());
+      };
+      const timer = globalThis.setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      }, 1500);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
   }
   throw new SanitiserApiError(
     'PDF processing is taking longer than expected. Try again in a moment.',

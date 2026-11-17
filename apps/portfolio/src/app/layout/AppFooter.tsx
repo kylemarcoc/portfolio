@@ -1,14 +1,19 @@
 import { Container, Footer } from '@portfolio/ui';
 import { profile } from '../../routes/portfolioData';
 import { useTranslation } from 'react-i18next';
+import { pageContainerClass } from './layoutStyles';
 
 const technologies = ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS'];
 
 export default function AppFooter() {
   const { t } = useTranslation();
   return (
-    <Footer className="mt-0! bg-transparent!">
-      <Container size="full" className="my-0! max-w-6xl! px-5! py-0! sm:px-8! lg:px-10!">
+    <Footer className="bg-transparent!" style={{ marginTop: 0 }}>
+      <Container
+        size="full"
+        className={pageContainerClass}
+        style={{ marginBlock: 0, paddingBlock: 0 }}
+      >
         <div className="flex flex-col gap-2 text-xs text-ui-text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>
             {profile.firstName} {profile.lastName} <span aria-hidden="true">·</span>{' '}

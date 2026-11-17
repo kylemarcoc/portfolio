@@ -25,3 +25,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const PartialRow: Story = {
+  args: {
+    items: items.slice(0, 11),
+    columnCount: 4,
+    ariaLabel: 'Partial data grid',
+    height: 180,
+  },
+};

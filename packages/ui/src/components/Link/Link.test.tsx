@@ -12,6 +12,7 @@ describe('Link', () => {
     const link = screen.getByRole('link', { name: 'Contact me' });
     expect(link.tagName).toBe('A');
     expect(link.getAttribute('href')).toBe('#contact');
+    expect(link.classList.contains('text-ui-accent')).toBe(true);
   });
 
   it('preserves native attributes, custom styles, and a ref', () => {

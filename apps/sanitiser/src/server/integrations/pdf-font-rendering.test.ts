@@ -37,7 +37,7 @@ it('keeps standard-font text in previews and exports when canvas font drawing is
   let previews = 0;
   const analysis = await extractDocument(
     source,
-    'redact',
+    'redaction',
     {},
     async (_page: number, png: Uint8Array) => {
       context.drawImage(await loadImage(png), 0, 0, 300, 200);
@@ -47,8 +47,9 @@ it('keeps standard-font text in previews and exports when canvas font drawing is
   );
   expect(previews).toBe(1);
   expect(analysis.findings).toHaveLength(1);
+  expect(analysis.findings[0].replacement).toBe('[REDACTED]');
 
-  const output = await renderSanitisedDocument(source, 'redact', []);
+  const output = await renderSanitisedDocument(source, 'redaction', []);
   const task = getDocument({ data: new Uint8Array(output), verbosity: 0 });
   try {
     const document = await task.promise;

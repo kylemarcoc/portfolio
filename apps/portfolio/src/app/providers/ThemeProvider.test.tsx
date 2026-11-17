@@ -205,4 +205,10 @@ describe('ThemeProvider', () => {
 
     expect(removeListener).toHaveBeenCalledExactlyOnceWith('change', listener);
   });
+
+  it('throws when useTheme is called outside ThemeProvider', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<ThemeToggle />)).toThrow('useTheme must be used within a ThemeProvider');
+    consoleError.mockRestore();
+  });
 });

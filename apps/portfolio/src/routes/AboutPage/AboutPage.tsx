@@ -1,3 +1,4 @@
+import { Link } from '@portfolio/ui';
 import { LinkButton } from '@portfolio/ui/router';
 import { useTranslation } from 'react-i18next';
 import { projects } from '../portfolioData';
@@ -25,7 +26,7 @@ const stack = [
 export default function AboutPage() {
   const { t } = useTranslation();
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6 lg:px-8">
       <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 shadow-ui-card sm:p-10">
         <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">
           {t('about.label')}
@@ -64,11 +65,9 @@ export default function AboutPage() {
 
         <div className="mt-8 flex flex-wrap gap-4">
           <LinkButton to="/">{t('about.backHome')}</LinkButton>
-          <a href={projects[0].demoHref} className="underline">
-            {t('about.shopDemo')}
-          </a>
+          <Link href={projects[0].demoHref}>{t('about.shopDemo')}</Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

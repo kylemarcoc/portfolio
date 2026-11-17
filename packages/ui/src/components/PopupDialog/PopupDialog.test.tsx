@@ -289,4 +289,53 @@ describe('PopupDialog', () => {
     expect(document.body.style.overflow).toBe('scroll');
     document.body.style.overflow = previousOverflow;
   });
+
+  it('forwards aria-describedby and ref, and keeps focus stable if ref objects change', () => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'auto';
+    const dialogRef = createRef<HTMLElement>();
+    const initialA = createRef<HTMLButtonElement>();
+    const initialB = createRef<HTMLButtonElement>();
+
+    function UnstableRefsDialog({ useAltRef }: { useAltRef: boolean }) {
+      const [text, setText] = useState('');
+      return (
+        <PopupDialog
+          ref={dialogRef}
+          labelledBy="dialog-title"
+          aria-describedby="dialog-desc"
+          closeLabel="Dismiss dialog"
+          onClose={() => undefined}
+          initialFocusRef={useAltRef ? initialB : initialA}
+          overlayClassName=""
+          backdropClassName=""
+          panelClassName=""
+        >
+          <h2 id="dialog-title">Dialog title</h2>
+          <p id="dialog-desc">Dialog description</p>
+          <button ref={initialA} type="button">
+            First
+          </button>
+          <input aria-label="Notes" value={text} onChange={(e) => setText(e.target.value)} />
+          <button ref={initialB} type="button">
+            Second
+          </button>
+        </PopupDialog>
+      );
+    }
+
+    const { rerender, unmount } = render(<UnstableRefsDialog useAltRef={false} />);
+    const dialog = screen.getByRole('dialog', { name: 'Dialog title' });
+    expect(dialogRef.current).toBe(dialog);
+    expect(dialog.getAttribute('aria-describedby')).toBe('dialog-desc');
+
+    const input = screen.getByRole('textbox', { name: 'Notes' });
+    input.focus();
+    rerender(<UnstableRefsDialog useAltRef={true} />);
+    expect(document.activeElement).toBe(input);
+
+    unmount();
+    expect(document.body.style.overflow).toBe('auto');
+    document.body.style.overflow = previousOverflow;
+  });
 });

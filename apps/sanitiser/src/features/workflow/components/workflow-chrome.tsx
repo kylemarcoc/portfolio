@@ -84,7 +84,7 @@ export function WorkflowFooter({
   return (
     <Footer className="app-footer">
       <span>
-        <span className="status-dot" />
+        <span className="status-dot" aria-hidden="true" />
         Clear this session before leaving. Access expires after one inactive hour; temporary files
         are cleaned up automatically.
       </span>

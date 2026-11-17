@@ -21,7 +21,10 @@
   --ui-status-error-border: var(--ui-color-error-border);
   --ui-status-error-surface: var(--ui-color-light-background);
   --ui-accent: var(--ui-color-primary);
+  --ui-accent-hover: var(--ui-color-primary-hover);
   --ui-accent-surface: var(--ui-color-light-background);
   --ui-on-accent: var(--ui-color-dark-text);
   --ui-overlay: var(--ui-color-dark-background);
+  --ui-shadow-card: 0 10px 24px rgb(11 15 13 / 6%);
+  --ui-shadow-dialog: 0 24px 64px rgb(11 15 13 / 20%);
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -11,6 +11,7 @@ import {
   Send,
 } from 'lucide-react';
 import {
+  Button,
   Card,
   Container,
   Dropdown,
@@ -21,16 +22,28 @@ import {
   TextArea,
   TextInput,
 } from '@portfolio/ui';
+import { pageContainerClass } from '../../app/layout/layoutStyles';
 import { buildContactMailtoUrl, type ContactFormValues } from './contactMailto';
 import { contactCards, education, experiences, profile, skillGroups } from '../portfolioData';
 
-function EmployerLink({ href, children }: { href: string; children: ReactNode }) {
+const trimValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+function EmployerLink({
+  href,
+  describedBy,
+  children,
+}: {
+  href: string;
+  describedBy?: string;
+  children: ReactNode;
+}) {
   return (
     <Link
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="w-fit font-medium decoration-ui-accent hover:decoration-ui-action focus-visible:outline-offset-4!"
+      aria-describedby={describedBy}
+      className="w-fit font-medium text-ui-accent! decoration-ui-accent hover:text-ui-action-hover! hover:decoration-ui-action dark:hover:text-ui-text! dark:hover:decoration-ui-text focus-visible:outline-offset-4!"
     >
       {children}
     </Link>
@@ -58,6 +71,7 @@ function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();
+  const newTabHintId = useId();
   const {
     register,
     handleSubmit,
@@ -77,8 +91,12 @@ export default function HomePage() {
   return (
     <Container
       size="full"
-      className="relative isolate my-0! max-w-6xl! px-5! py-0! sm:px-8! lg:px-10!"
+      className={`relative isolate ${pageContainerClass}`}
+      style={{ marginBlock: 0, paddingBlock: 0 }}
     >
+      <span id={newTabHintId} className="sr-only">
+        {t('home.opensInNewTab')}
+      </span>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="motion-drift absolute -left-48 -top-52 h-[32rem] w-[32rem] rounded-full bg-ui-accent/20 blur-3xl" />
         <div className="motion-drift [animation-delay:-9s] absolute -right-52 top-[35%] h-[38rem] w-[38rem] rounded-full bg-ui-accent/10 blur-3xl" />
@@ -107,7 +125,7 @@ export default function HomePage() {
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link
               href={`mailto:${profile.email}`}
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-ui-md bg-ui-action px-5 text-sm font-medium text-ui-on-action! no-underline! hover:bg-ui-action-hover focus-visible:outline-offset-4!"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-ui-md bg-ui-action px-5 text-sm font-medium text-ui-on-action! no-underline! hover:bg-ui-action-hover hover:text-ui-on-action! focus-visible:outline-offset-4!"
             >
               {t('home.contact')}
               <ArrowUpRight aria-hidden="true" focusable="false" className="h-4 w-4" />
@@ -116,18 +134,28 @@ export default function HomePage() {
               href={`${import.meta.env.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui-md border border-ui-border px-5 text-sm font-medium text-ui-text no-underline! hover:bg-ui-surface-muted focus-visible:outline-offset-4!"
+              aria-describedby={newTabHintId}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui-md border border-ui-border px-5 text-sm font-medium text-ui-text! no-underline! hover:bg-ui-surface-muted hover:text-ui-text! focus-visible:outline-offset-4!"
             >
               <FileText aria-hidden="true" focusable="false" className="h-4 w-4" />
               {t('home.resumeLink')}
             </Link>
           </div>
         </div>
-        <img
-          src={`${import.meta.env.BASE_URL}images/profile.jpg`}
-          alt={t('home.portraitAlt', { name: `${profile.firstName} ${profile.lastName}` })}
-          className="motion-flip hidden lg:!block my-auto h-48 w-48 rounded-full border border-ui-border object-cover object-center sm:h-56 sm:w-56 lg:mx-0 lg:h-64 lg:w-64 lg:justify-self-end"
-        />
+        <picture className="my-auto hidden lg:block lg:justify-self-end">
+          <source
+            media="(max-width: 1023px)"
+            srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          />
+          <img
+            src={`${import.meta.env.BASE_URL}images/profile.jpg`}
+            alt={t('home.portraitAlt', { name: `${profile.firstName} ${profile.lastName}` })}
+            width={768}
+            height={512}
+            decoding="async"
+            className="motion-flip h-64 w-64 rounded-full border border-ui-border object-cover object-center"
+          />
+        </picture>
       </RevealSection>
       <RevealSection
         id="about"
@@ -140,57 +168,57 @@ export default function HomePage() {
             title={t('home.aboutTitle')}
             id="about-title"
           />
-          <Text as="p" className="leading-8!">
-            {t('home.aboutDescription')}
-          </Text>
-          <br />
-          <Text as="p" className="leading-8!">
-            <Trans
-              t={t}
-              i18nKey="home.currentExperience"
-              values={{
-                company: experiences[0].company,
-                role: t(`portfolio.experience.${experiences[0].id}.role`),
-              }}
-              components={{ company: <b />, role: <b /> }}
-            />
-          </Text>
-          <br />
-          <Text as="p" className="leading-8!">
-            <Trans
-              t={t}
-              i18nKey="home.previousExperience"
-              values={{
-                felixRole: t(`portfolio.experience.${experiences[1].id}.role`),
-                felixCompany: experiences[1].company,
-                fujitsuRole: t(`portfolio.experience.${experiences[2].id}.role`),
-                fujitsuCompany: experiences[2].company,
-              }}
-              components={{
-                felix: (
-                  <EmployerLink href="https://www.felix.net/">
-                    {experiences[1].company}
-                  </EmployerLink>
-                ),
-                fujitsu: (
-                  <EmployerLink href="https://weserv.com/home">
-                    {experiences[2].company}
-                  </EmployerLink>
-                ),
-              }}
-            />
-          </Text>
+          <div className="space-y-6">
+            <Text as="p" className="leading-8!">
+              {t('home.aboutDescription')}
+            </Text>
+            <Text as="p" className="leading-8!">
+              <Trans
+                t={t}
+                i18nKey="home.currentExperience"
+                values={{
+                  company: experiences[0].company,
+                  role: t(`portfolio.experience.${experiences[0].id}.role`),
+                }}
+                components={{ company: <b />, role: <b /> }}
+              />
+            </Text>
+            <Text as="p" className="leading-8!">
+              <Trans
+                t={t}
+                i18nKey="home.previousExperience"
+                values={{
+                  felixRole: t(`portfolio.experience.${experiences[1].id}.role`),
+                  felixCompany: experiences[1].company,
+                  fujitsuRole: t(`portfolio.experience.${experiences[2].id}.role`),
+                  fujitsuCompany: experiences[2].company,
+                }}
+                components={{
+                  felix: (
+                    <EmployerLink href="https://www.felix.net/" describedBy={newTabHintId}>
+                      {experiences[1].company}
+                    </EmployerLink>
+                  ),
+                  fujitsu: (
+                    <EmployerLink href="https://weserv.com/home" describedBy={newTabHintId}>
+                      {experiences[2].company}
+                    </EmployerLink>
+                  ),
+                }}
+              />
+            </Text>
+          </div>
           <div className="mt-10 border-t border-ui-border pt-5">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
               {t('home.education')}
             </p>
-            {education.slice(0, 1).map((item) => (
+            {education.map((item) => (
               <div key={item.institution} className="mt-3">
                 <p className="font-medium text-ui-text">{item.institution}</p>
                 <p className="mt-1 text-sm text-ui-text-muted">
-                  {t('portfolio.education.university.program')} <span aria-hidden="true">·</span>{' '}
+                  {t(`portfolio.education.${item.id}.program`)} <span aria-hidden="true">·</span>{' '}
                   {formatMonthYear(item.completedAt)} <span aria-hidden="true">·</span>{' '}
-                  {item.location}
+                  {t(`portfolio.education.${item.id}.location`)}
                 </p>
               </div>
             ))}
@@ -338,7 +366,8 @@ export default function HomePage() {
                     href={card.href}
                     target={isExternal ? '_blank' : undefined}
                     rel={isExternal ? 'noreferrer' : undefined}
-                    className="group flex w-fit max-w-full items-center gap-3 rounded-ui-md p-2 no-underline! focus-visible:outline-offset-2!"
+                    aria-describedby={isExternal ? newTabHintId : undefined}
+                    className="group flex w-fit max-w-full items-center gap-3 rounded-ui-md p-2 text-ui-text! no-underline! hover:text-ui-text! focus-visible:outline-offset-2!"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
                       {card.id === 'linkedin' ? (
@@ -381,21 +410,28 @@ export default function HomePage() {
 
             <form className="space-y-4" noValidate onSubmit={handleSubmit(handleContactSubmit)}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label
-                  className={`block text-sm font-medium ${errors.name ? 'text-ui-error' : 'text-ui-text'}`}
-                >
-                  {t('home.name')}{' '}
-                  <span aria-hidden="true" className="text-ui-accent">
-                    *
-                  </span>
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className={`block text-sm font-medium ${errors.name ? 'text-ui-error' : 'text-ui-text'}`}
+                  >
+                    {t('home.name')}{' '}
+                    <span aria-hidden="true" className="text-ui-accent">
+                      *
+                    </span>
+                  </label>
                   <TextInput
+                    id="contact-name"
                     autoComplete="name"
                     aria-describedby={errors.name ? 'contact-name-error' : undefined}
                     aria-invalid={Boolean(errors.name)}
                     className="mt-2 min-h-11"
                     placeholder={t('home.namePlaceholder')}
                     required
-                    {...register('name', { required: t('home.validation.nameRequired') })}
+                    {...register('name', {
+                      setValueAs: trimValue,
+                      required: t('home.validation.nameRequired'),
+                    })}
                   />
                   {errors.name && (
                     <p
@@ -406,15 +442,19 @@ export default function HomePage() {
                       {errors.name.message}
                     </p>
                   )}
-                </label>
-                <label
-                  className={`block text-sm font-medium ${errors.email ? 'text-ui-error' : 'text-ui-text'}`}
-                >
-                  {t('home.email')}{' '}
-                  <span aria-hidden="true" className="text-ui-accent">
-                    *
-                  </span>
+                </div>
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className={`block text-sm font-medium ${errors.email ? 'text-ui-error' : 'text-ui-text'}`}
+                  >
+                    {t('home.email')}{' '}
+                    <span aria-hidden="true" className="text-ui-accent">
+                      *
+                    </span>
+                  </label>
                   <TextInput
+                    id="contact-email"
                     autoComplete="email"
                     aria-describedby={errors.email ? 'contact-email-error' : undefined}
                     aria-invalid={Boolean(errors.email)}
@@ -423,6 +463,7 @@ export default function HomePage() {
                     required
                     type="email"
                     {...register('email', {
+                      setValueAs: trimValue,
                       required: t('home.validation.emailRequired'),
                       pattern: {
                         value: /^\S+@\S+\.\S+$/,
@@ -439,16 +480,20 @@ export default function HomePage() {
                       {errors.email.message}
                     </p>
                   )}
-                </label>
+                </div>
               </div>
-              <label
-                className={`block text-sm font-medium ${errors.subject ? 'text-ui-error' : 'text-ui-text'}`}
-              >
-                {t('home.subject')}{' '}
-                <span aria-hidden="true" className="text-ui-accent">
-                  *
-                </span>
+              <div>
+                <label
+                  htmlFor="contact-subject"
+                  className={`block text-sm font-medium ${errors.subject ? 'text-ui-error' : 'text-ui-text'}`}
+                >
+                  {t('home.subject')}{' '}
+                  <span aria-hidden="true" className="text-ui-accent">
+                    *
+                  </span>
+                </label>
                 <Dropdown
+                  id="contact-subject"
                   aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
                   aria-invalid={Boolean(errors.subject)}
                   className="mt-2"
@@ -474,22 +519,29 @@ export default function HomePage() {
                     {errors.subject.message}
                   </p>
                 )}
-              </label>
-              <label
-                className={`block text-sm font-medium ${errors.message ? 'text-ui-error' : 'text-ui-text'}`}
-              >
-                {t('home.message')}{' '}
-                <span aria-hidden="true" className="text-ui-accent">
-                  *
-                </span>
+              </div>
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className={`block text-sm font-medium ${errors.message ? 'text-ui-error' : 'text-ui-text'}`}
+                >
+                  {t('home.message')}{' '}
+                  <span aria-hidden="true" className="text-ui-accent">
+                    *
+                  </span>
+                </label>
                 <TextArea
+                  id="contact-message"
                   aria-describedby={errors.message ? 'contact-message-error' : undefined}
                   aria-invalid={Boolean(errors.message)}
                   className="mt-2 min-h-28"
                   placeholder={t('home.messagePlaceholder')}
                   required
                   rows={4}
-                  {...register('message', { required: t('home.validation.messageRequired') })}
+                  {...register('message', {
+                    setValueAs: trimValue,
+                    required: t('home.validation.messageRequired'),
+                  })}
                 />
                 {errors.message && (
                   <p
@@ -500,15 +552,12 @@ export default function HomePage() {
                     {errors.message.message}
                   </p>
                 )}
-              </label>
+              </div>
               <div className="flex justify-end pt-1">
-                <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md bg-ui-action px-5 text-sm font-medium text-ui-on-action transition-colors hover:bg-ui-action-hover motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-accent"
-                  type="submit"
-                >
+                <Button type="submit" className="min-h-11 px-5 text-sm font-medium">
                   {t('home.openEmailApp')}
                   <Send aria-hidden="true" focusable="false" className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
             </form>
           </Card>

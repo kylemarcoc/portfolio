@@ -190,7 +190,7 @@ export function createSamplePdf(findings: SampleFinding[] = sampleFindings) {
     ],
   ];
   const stream = lines
-    .map(([x, y, size, value]) => `BT /F1 ${size} Tf ${x} ${y} Td (${encodeText(value)}) Tj ET`)
+    .map(([x, y, size, value]) => `BT /F1 ${size} Tf ${x} ${y} Td ${encodeText(value)} Tj ET`)
     .join('\n');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
