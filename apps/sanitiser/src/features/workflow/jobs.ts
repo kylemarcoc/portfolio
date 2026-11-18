@@ -4,7 +4,6 @@ import { inngest } from '../../server/jobs';
 import { getStorage, rpc } from '../../server/db';
 import { cleanupExpiredSessions } from './data';
 import type { DocumentRow, JobRow } from './types';
-import { extractDocument, renderSanitisedDocument } from '../../server/integrations/pdf-engine.mjs';
 
 const jobEvent = z.object({ sessionId: z.uuid(), jobId: z.uuid() });
 
@@ -25,6 +24,10 @@ export async function processPdfJob(sessionId: string, jobId: string) {
   const bytes = await source.data.arrayBuffer();
   const input = JSON.parse(started.input_json);
   const prefix = `${sessionId}/${started.document.id}-${jobId}-`;
+  // Load the PDF/Canvas engine only when executing a job so SSR and light API
+  // routes importing the workflow barrel do not resolve or trace PDF font assets.
+  const { extractDocument, renderSanitisedDocument } =
+    await import('../../server/integrations/pdf-engine.mjs');
   let result;
   if (started.kind === 'analysis') {
     const analysis = await extractDocument(
