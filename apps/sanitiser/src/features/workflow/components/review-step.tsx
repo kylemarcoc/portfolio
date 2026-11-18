@@ -18,6 +18,7 @@ function getPreviewError(hasSession: boolean, previewMatchesPage: boolean, error
 
 export function ReviewStep({
   state,
+  storageBaseUrl,
   hasUnsaved,
   fieldError,
   replacementRef,
@@ -33,6 +34,7 @@ export function ReviewStep({
   onProceed,
 }: {
   state: WorkflowState;
+  storageBaseUrl: string | null;
   hasUnsaved: boolean;
   fieldError: string;
   replacementRef: RefObject<HTMLTextAreaElement | null>;
@@ -73,7 +75,13 @@ export function ReviewStep({
     const controller = new AbortController();
     let objectUrl: string | null = null;
 
-    void fetchPagePreview(state.sessionId, state.sessionToken, effectivePage, controller.signal)
+    void fetchPagePreview(
+      state.sessionId,
+      state.sessionToken,
+      effectivePage,
+      storageBaseUrl,
+      controller.signal,
+    )
       .then((blob) => {
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
@@ -102,7 +110,7 @@ export function ReviewStep({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [state.sessionId, state.sessionToken, effectivePage, state.previewVersion]);
+  }, [state.sessionId, state.sessionToken, effectivePage, state.previewVersion, storageBaseUrl]);
 
   const previewMatchesPage =
     preview.page === effectivePage && preview.version === state.previewVersion;

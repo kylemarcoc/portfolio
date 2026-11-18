@@ -1,6 +1,27 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 
+export function getPrivateStorageBaseUrl(): string | null {
+  const configuredUrl = process.env.SUPABASE_URL?.trim();
+  if (!configuredUrl || !/^https:\/\//i.test(configuredUrl)) return null;
+
+  try {
+    const baseUrl = new URL(configuredUrl.endsWith('/') ? configuredUrl : `${configuredUrl}/`);
+    if (
+      baseUrl.protocol !== 'https:' ||
+      baseUrl.username ||
+      baseUrl.password ||
+      baseUrl.search ||
+      baseUrl.hash
+    ) {
+      return null;
+    }
+    return new URL('storage/v1/', baseUrl).href;
+  } catch {
+    return null;
+  }
+}
+
 export function getCloudClient() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

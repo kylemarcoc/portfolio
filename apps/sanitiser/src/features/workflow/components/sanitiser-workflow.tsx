@@ -11,7 +11,7 @@ import { WorkflowFooter, WorkflowHeader } from './workflow-chrome';
 import { useSanitiserWorkflow } from '../hooks/use-sanitiser-workflow';
 import { steps } from '../types';
 
-function SanitiserWorkflow() {
+function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }) {
   const {
     state,
     dragging,
@@ -43,7 +43,7 @@ function SanitiserWorkflow() {
     downloadUpdatedPdf,
     downloadPlan,
     restart,
-  } = useSanitiserWorkflow();
+  } = useSanitiserWorkflow(storageBaseUrl);
 
   function renderWorkflowStep() {
     if (state.approved) {
@@ -98,6 +98,7 @@ function SanitiserWorkflow() {
         return (
           <ReviewStep
             state={state}
+            storageBaseUrl={storageBaseUrl}
             hasUnsaved={hasUnsaved}
             fieldError={fieldError}
             replacementRef={replacementRef}
@@ -156,10 +157,10 @@ function SanitiserWorkflow() {
   );
 }
 
-export default function SanitiserWorkflowPage() {
+export default function SanitiserWorkflowPage({ storageBaseUrl }: { storageBaseUrl: string | null }) {
   return (
     <ToastProvider>
-      <SanitiserWorkflow />
+      <SanitiserWorkflow storageBaseUrl={storageBaseUrl} />
     </ToastProvider>
   );
 }

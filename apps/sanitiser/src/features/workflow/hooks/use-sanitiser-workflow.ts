@@ -39,7 +39,7 @@ import {
   validatePdfSelection,
 } from '../workflow-helpers';
 
-export function useSanitiserWorkflow() {
+export function useSanitiserWorkflow(storageBaseUrl: string | null) {
   const [state, setState] = useState(initialState);
   const [dragging, setDragging] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -262,11 +262,21 @@ export function useSanitiserWorkflow() {
         }
         let result;
         try {
-          result = await uploadDocument(state.sessionId, state.sessionToken, state.file);
+          result = await uploadDocument(
+            state.sessionId,
+            state.sessionToken,
+            state.file,
+            storageBaseUrl,
+          );
         } catch (error) {
           if (!(error instanceof SanitiserApiError && error.status === 409)) throw error;
           await deleteServerDocument(state.sessionId, state.sessionToken);
-          result = await uploadDocument(state.sessionId, state.sessionToken, state.file);
+          result = await uploadDocument(
+            state.sessionId,
+            state.sessionToken,
+            state.file,
+            storageBaseUrl,
+          );
         }
         if (!mountedRef.current) return;
         fileId = result.documentId;
@@ -539,7 +549,12 @@ export function useSanitiserWorkflow() {
   async function downloadUpdatedPdf() {
     if (!state.sessionId || !state.sessionToken || !state.exportJobId || !state.file) return;
     try {
-      const pdf = await downloadExport(state.sessionId, state.sessionToken, state.exportJobId);
+      const pdf = await downloadExport(
+        state.sessionId,
+        state.sessionToken,
+        state.exportJobId,
+        storageBaseUrl,
+      );
       downloadBlob(pdf, buildSanitisedFilename(state.file.name, '.sanitised.pdf'));
       showToast('Sanitised PDF downloaded. The original upload remains unchanged.');
     } catch (error) {
