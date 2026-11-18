@@ -5,7 +5,7 @@ import type { CatalogItem } from '../cartSlice';
 export function useCartCatalog() {
   return useQuery<CatalogItem[]>({
     queryKey: ['dummyjson-carts'],
-    queryFn: cartApi.getAllCarts,
+    queryFn: ({ signal }) => cartApi.getAllCarts(signal),
     staleTime: 60_000,
   });
 }

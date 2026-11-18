@@ -1,4 +1,28 @@
+import { isAxiosError } from 'axios';
 import type { CartLine, CatalogItem } from '../cartSlice';
+
+export type SafeErrorSummary = {
+  name: string;
+  status?: number;
+  code?: string;
+};
+
+/** Extracts non-sensitive error metadata for diagnostic logging. */
+export function getSafeErrorSummary(error: unknown): SafeErrorSummary {
+  if (isAxiosError(error)) {
+    return {
+      name: error.name,
+      ...(error.response?.status !== undefined ? { status: error.response.status } : {}),
+      ...(error.code !== undefined ? { code: error.code } : {}),
+    };
+  }
+
+  if (error instanceof Error) {
+    return { name: error.name };
+  }
+
+  return { name: 'UnknownError' };
+}
 
 export type FilterValue = 'all' | 'available' | 'unavailable';
 

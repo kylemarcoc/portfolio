@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError, AxiosHeaders, CanceledError } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cartApi } from './cartApi';
 
@@ -34,7 +34,9 @@ describe('cartApi.getAllCarts', () => {
 
     const products = await cartApi.getAllCarts();
 
-    expect(get).toHaveBeenCalledExactlyOnceWith('https://dummyjson.com/carts');
+    expect(get).toHaveBeenCalledExactlyOnceWith('https://dummyjson.com/carts', {
+      signal: undefined,
+    });
     expect(products).toEqual([
       {
         id: '2-7',
@@ -186,13 +188,60 @@ describe('cartApi.getAllCarts', () => {
     },
   );
 
-  it('resolves an empty catalog on request failure rather than rejecting', async () => {
-    const error = new Error('Offline');
+  it('resolves an empty catalog and logs sanitized metadata on request failure', async () => {
+    const headers = new AxiosHeaders({ authorization: 'Bearer secret-token' });
+    const error = new AxiosError(
+      'Bad Gateway',
+      AxiosError.ERR_BAD_RESPONSE,
+      { headers },
+      {},
+      {
+        status: 502,
+        statusText: 'Bad Gateway',
+        headers: new AxiosHeaders(),
+        config: { headers },
+        data: { privateBody: 'do-not-log' },
+      },
+    );
     vi.spyOn(axios, 'get').mockRejectedValue(error);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(cartApi.getAllCarts()).resolves.toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), {
+      name: 'AxiosError',
+      status: 502,
+      code: AxiosError.ERR_BAD_RESPONSE,
+    });
+  });
+
+  it('forwards the AbortSignal and propagates cancellation before the fallback', async () => {
+    const controller = new AbortController();
+    const cancelError = new CanceledError('Aborted');
+    const get = vi.spyOn(axios, 'get').mockRejectedValue(cancelError);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    controller.abort();
+
+    await expect(cartApi.getAllCarts(controller.signal)).rejects.toBe(cancelError);
+    expect(get).toHaveBeenCalledExactlyOnceWith('https://dummyjson.com/carts', {
+      signal: controller.signal,
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    'not-an-object',
+    { carts: 'not-an-array' },
+    { carts: [{ products: [] }] },
+    { carts: [{ id: 1, products: 'not-an-array' }] },
+    { carts: [{ id: 1, products: [null] }] },
+  ])('logs sanitized validation failure and falls back to empty for %j', async (data) => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(cartApi.getAllCarts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), { name: 'Error' });
   });
 });
 
@@ -221,5 +270,15 @@ describe('cartApi mutations', () => {
 
     await expect(cartApi.addToCart({ userId: 1, products: [] })).rejects.toBe(error);
     await expect(cartApi.deleteCart(1)).rejects.toBe(error);
+  });
+
+  it('rejects malformed non-object mutation responses', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: null });
+    vi.spyOn(axios, 'delete').mockResolvedValue({ data: 'ok' });
+
+    await expect(cartApi.addToCart({ userId: 1, products: [] })).rejects.toThrow(
+      'Invalid add-to-cart response payload.',
+    );
+    await expect(cartApi.deleteCart(1)).rejects.toThrow('Invalid delete-cart response payload.');
   });
 });

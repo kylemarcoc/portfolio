@@ -19,14 +19,9 @@ export type CartLine = {
   quantity: number;
 };
 
-export let catalogItems: CatalogItem[] = [];
-
-export const setCatalogItems = (items: CatalogItem[]) => {
-  catalogItems = items;
-};
-
-const getMaxQuantity = (itemId: string) =>
-  catalogItems.find((item) => item.id === itemId)?.quantity ?? 0;
+function sanitizeStockLimit(maxQuantity: number): number {
+  return Number.isFinite(maxQuantity) && maxQuantity > 0 ? Math.floor(maxQuantity) : 0;
+}
 
 const initialState: { items: CartLine[] } = {
   items: [],
@@ -36,29 +31,35 @@ const cartSlice = createSlice({
   name: 'cart',
   initialState,
   reducers: {
-    addToCart: (state, action: PayloadAction<{ itemId: string; quantity: number }>) => {
-      const { itemId, quantity } = action.payload;
+    addToCart: (
+      state,
+      action: PayloadAction<{ itemId: string; quantity: number; maxQuantity: number }>,
+    ) => {
+      const { itemId, quantity, maxQuantity } = action.payload;
       const requestedQuantity = Number.isFinite(quantity) ? Math.floor(quantity) : 0;
-      const maxQuantity = getMaxQuantity(itemId);
+      const availableStock = sanitizeStockLimit(maxQuantity);
 
-      if (requestedQuantity <= 0 || maxQuantity <= 0) {
+      if (requestedQuantity <= 0 || availableStock <= 0) {
         return;
       }
 
       const existingItem = state.items.find((item) => item.itemId === itemId);
 
       if (existingItem) {
-        existingItem.quantity = Math.min(existingItem.quantity + requestedQuantity, maxQuantity);
+        existingItem.quantity = Math.min(existingItem.quantity + requestedQuantity, availableStock);
         return;
       }
 
-      state.items.push({ itemId, quantity: Math.min(requestedQuantity, maxQuantity) });
+      state.items.push({ itemId, quantity: Math.min(requestedQuantity, availableStock) });
     },
     removeFromCart: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter((item) => item.itemId !== action.payload);
     },
-    updateCartQuantity: (state, action: PayloadAction<{ itemId: string; quantity: number }>) => {
-      const { itemId, quantity } = action.payload;
+    updateCartQuantity: (
+      state,
+      action: PayloadAction<{ itemId: string; quantity: number; maxQuantity: number }>,
+    ) => {
+      const { itemId, quantity, maxQuantity } = action.payload;
       const existingItem = state.items.find((item) => item.itemId === itemId);
 
       if (!existingItem) {
@@ -69,7 +70,8 @@ const cartSlice = createSlice({
         return;
       }
 
-      const requestedQuantity = Math.min(Math.floor(quantity), getMaxQuantity(itemId));
+      const availableStock = sanitizeStockLimit(maxQuantity);
+      const requestedQuantity = Math.min(Math.floor(quantity), availableStock);
 
       if (requestedQuantity <= 0) {
         state.items = state.items.filter((item) => item.itemId !== itemId);

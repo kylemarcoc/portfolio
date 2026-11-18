@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { ToastProvider } from '@portfolio/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../app/i18n';
-import { cartApi, cartReducer, setCatalogItems, type CatalogItem } from '@/features/cart';
+import { cartApi, cartReducer, type CatalogItem } from '@/features/cart';
 import ShopPage from './ShopPage';
 
 vi.mock('../../features/cart/api/cartApi', () => ({
@@ -52,14 +52,12 @@ beforeEach(async () => {
   vi.mocked(cartApi.getAllCarts).mockResolvedValue([product]);
   vi.mocked(cartApi.addToCart).mockResolvedValue({ id: 1 });
   vi.mocked(cartApi.deleteCart).mockResolvedValue({ id: 1, isDeleted: true });
-  setCatalogItems([]);
   await i18n.changeLanguage('en');
 });
 
 afterEach(async () => {
   cleanup();
   queryClient.clear();
-  setCatalogItems([]);
   vi.resetAllMocks();
   await i18n.changeLanguage('en');
 });
@@ -74,7 +72,7 @@ describe('ShopPage', () => {
     );
     renderShop();
 
-    expect(screen.getByText('Loading products...')).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveProperty('textContent', 'Loading products...');
     expect(screen.queryByRole('article')).toBeNull();
     await act(async () => {
       resolveCatalog([product]);
@@ -82,6 +80,7 @@ describe('ShopPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Desk' })).toBeTruthy();
     expect(screen.queryByText('Loading products...')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(cartApi.getAllCarts).toHaveBeenCalledOnce();
   });
 
@@ -102,7 +101,10 @@ describe('ShopPage', () => {
     vi.mocked(cartApi.getAllCarts).mockRejectedValue(new Error('Unexpected catalog failure'));
     renderShop();
 
-    expect(await screen.findByText('Unable to load the product catalog.')).toBeTruthy();
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Unable to load the product catalog.',
+    );
     expect(screen.queryByText('Loading products...')).toBeNull();
     expect(screen.queryByRole('article')).toBeNull();
     expect(cartApi.getAllCarts).toHaveBeenCalledOnce();
@@ -202,5 +204,27 @@ describe('ShopPage', () => {
     expect(cartApi.deleteCart).toHaveBeenCalledOnce();
     expect(vi.mocked(cartApi.deleteCart).mock.calls[0][0]).toBe(1);
     expect(store.getState().cart.items).toEqual([]);
+  });
+
+  it('updates cart quantities within catalog stock and removes the line at zero', async () => {
+    const store = renderShop();
+    await screen.findByRole('heading', { name: 'Desk' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to cart' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 1 items' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Cart' }));
+
+    const increase = dialog.getByRole('button', { name: 'Increase quantity of Desk' });
+    const decrease = dialog.getByRole('button', { name: 'Decrease quantity of Desk' });
+
+    fireEvent.click(increase);
+    fireEvent.click(increase);
+    expect(store.getState().cart.items).toEqual([{ itemId: 'desk', quantity: 3 }]);
+    expect((increase as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(decrease);
+    fireEvent.click(decrease);
+    fireEvent.click(decrease);
+    expect(store.getState().cart.items).toEqual([]);
+    expect(dialog.getByText('Your cart is empty.')).toBeTruthy();
   });
 });

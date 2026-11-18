@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { ShoppingCart } from 'lucide-react';
@@ -8,16 +8,13 @@ import {
   ProductCard,
   ProductPagination,
   addToCart,
-  buildCartSummary,
-  catalogItems,
   clearCart,
   filterCatalogProducts,
   paginateProducts,
   removeFromCart,
-  setCatalogItems,
   updateCartQuantity,
   useCartCatalog,
-  useCartMutations,
+  useCartWorkflow,
   type FilterValue,
 } from '@/features/cart';
 import { useToast } from '@portfolio/ui';
@@ -37,19 +34,30 @@ export default function ShopPage() {
   const { success } = useToast();
   const [filter, setFilter] = useState<FilterValue>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedQuantities, setSelectedQuantities] = useState<Record<string, number>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
   const cartTriggerRef = useRef<HTMLButtonElement>(null);
   const cartCloseRef = useRef<HTMLButtonElement>(null);
 
-  const { addToCartMutation, clearCartMutation } = useCartMutations();
-  const { data: catalogData = [], isLoading, isError } = useCartCatalog();
-
-  useEffect(() => {
-    setCatalogItems(catalogData);
-  }, [catalogData]);
-
-  const products = catalogData.length > 0 ? catalogData : catalogItems;
+  const { data: products = [], isLoading, isError } = useCartCatalog();
+  const {
+    cartProducts,
+    cartQuantityById,
+    totalItems,
+    totalPrice,
+    discountedTotal,
+    selectedQuantities,
+    handleSelectQuantity,
+    handleAddToCart,
+    handleUpdateCartQuantity,
+    handleClearCart,
+  } = useCartWorkflow({
+    cartItems,
+    products,
+    onAddLine: (payload) => dispatch(addToCart(payload)),
+    onUpdateLine: (payload) => dispatch(updateCartQuantity(payload)),
+    onClearLines: () => dispatch(clearCart()),
+    onItemAdded: (name) => success(t('shop.added', { name })),
+  });
 
   const visibleProducts = useMemo(
     () => filterCatalogProducts(products, filter),
@@ -62,60 +70,9 @@ export default function ShopPage() {
     paginatedItems: paginatedProducts,
   } = paginateProducts(visibleProducts, currentPage);
 
-  const { cartProducts, cartQuantityById, totalItems, totalPrice, discountedTotal } = useMemo(
-    () => buildCartSummary(cartItems, products),
-    [cartItems, products],
-  );
-
   const closeCart = useCallback(() => {
     setIsCartOpen(false);
   }, []);
-
-  const handleQuantityChange = (itemId: string, value: string) => {
-    const quantity = Number(value);
-    setSelectedQuantities((current) => ({
-      ...current,
-      [itemId]: quantity,
-    }));
-  };
-
-  const handleAddToCart = async (itemId: string) => {
-    const product = products.find((item) => item.id === itemId);
-
-    if (!product || !product.available) {
-      return;
-    }
-
-    const currentQuantity = cartQuantityById.get(itemId) ?? 0;
-    const remainingQuantity = Math.max(product.quantity - currentQuantity, 0);
-    const quantity = Math.min(selectedQuantities[itemId] ?? 1, remainingQuantity);
-
-    if (quantity <= 0) {
-      return;
-    }
-
-    try {
-      await addToCartMutation.mutateAsync({
-        userId: 1,
-        products: [{ id: product.productId, quantity }],
-      });
-    } catch (error) {
-      console.error('Unable to add item to cart via API.', error);
-    } finally {
-      dispatch(addToCart({ itemId, quantity }));
-      success(t('shop.added', { name: product.name }));
-    }
-  };
-
-  const handleClearCart = async () => {
-    try {
-      await clearCartMutation.mutateAsync(1);
-    } catch (error) {
-      console.warn('Unable to clear the server-side cart.', error);
-    } finally {
-      dispatch(clearCart());
-    }
-  };
 
   return (
     <main className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
@@ -143,14 +100,22 @@ export default function ShopPage() {
         </div>
       </header>
 
-      {isLoading && (
-        <div className="mb-6 rounded-2xl border border-ui-border bg-ui-canvas p-4 text-ui-text">
-          {t('shop.loading')}
-        </div>
-      )}
+      <div aria-live="polite" aria-atomic="true">
+        {isLoading && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border border-ui-border bg-ui-canvas p-4 text-ui-text"
+          >
+            {t('shop.loading')}
+          </div>
+        )}
+      </div>
 
       {isError && (
-        <div className="mb-6 rounded-2xl border border-ui-error/30 bg-ui-error-surface p-4 text-ui-error">
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-ui-error/30 bg-ui-error-surface p-4 text-ui-error"
+        >
           {t('shop.error')}
         </div>
       )}
@@ -192,7 +157,7 @@ export default function ShopPage() {
               item={item}
               cartQuantity={cartQuantityById.get(item.id) ?? 0}
               selectedQuantity={selectedQuantities[item.id]}
-              onQuantityChange={handleQuantityChange}
+              onQuantityChange={handleSelectQuantity}
               onAddToCart={(itemId) => void handleAddToCart(itemId)}
             />
           ))}
@@ -234,7 +199,7 @@ export default function ShopPage() {
         discountedTotal={discountedTotal}
         onClearCart={() => void handleClearCart()}
         onRemoveItem={(itemId) => dispatch(removeFromCart(itemId))}
-        onUpdateQuantity={(itemId, quantity) => dispatch(updateCartQuantity({ itemId, quantity }))}
+        onUpdateQuantity={handleUpdateCartQuantity}
       />
     </main>
   );

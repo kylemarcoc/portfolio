@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { describe, expect, it } from 'vitest';
 import {
   addToCart,
   clearCart,
   removeFromCart,
-  setCatalogItems,
   updateCartQuantity,
   type CatalogItem,
 } from './cartSlice';
@@ -12,6 +12,7 @@ import {
   buildCartSummary,
   filterCatalogProducts,
   formatDiscountPercent,
+  getSafeErrorSummary,
   paginateProducts,
 } from './utils/cartUtils';
 
@@ -28,49 +29,49 @@ const catalogItem: CatalogItem = {
 };
 
 describe('cart reducer', () => {
-  beforeEach(() => {
-    setCatalogItems([catalogItem]);
-  });
-
-  afterEach(() => {
-    setCatalogItems([]);
-  });
-
   it.each([0, -1, 0.9, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     'ignores an invalid addition of %s without changing existing lines',
     (quantity) => {
       const state = { items: [{ itemId: 'item-1', quantity: 2 }] };
 
-      expect(cartReducer(state, addToCart({ itemId: 'item-1', quantity }))).toBe(state);
+      expect(cartReducer(state, addToCart({ itemId: 'item-1', quantity, maxQuantity: 5 }))).toBe(
+        state,
+      );
     },
   );
 
   it('floors each addition and caps a first addition at stock', () => {
-    const state = cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 2.9 }));
+    const state = cartReducer(
+      undefined,
+      addToCart({ itemId: 'item-1', quantity: 2.9, maxQuantity: 5 }),
+    );
     expect(state.items).toEqual([{ itemId: 'item-1', quantity: 2 }]);
-    expect(cartReducer(state, addToCart({ itemId: 'item-1', quantity: 1.9 })).items).toEqual([
-      { itemId: 'item-1', quantity: 3 },
-    ]);
-    expect(cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 99 })).items).toEqual([
-      { itemId: 'item-1', quantity: 5 },
-    ]);
+    expect(
+      cartReducer(state, addToCart({ itemId: 'item-1', quantity: 1.9, maxQuantity: 5 })).items,
+    ).toEqual([{ itemId: 'item-1', quantity: 3 }]);
+    expect(
+      cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 99, maxQuantity: 5 })).items,
+    ).toEqual([{ itemId: 'item-1', quantity: 5 }]);
     expect(state.items).toEqual([{ itemId: 'item-1', quantity: 2 }]);
   });
 
-  it.each(['missing', 'sold-out'])('does not add a line for %s stock', (itemId) => {
-    setCatalogItems([catalogItem, { ...catalogItem, id: 'sold-out', quantity: 0 }]);
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'does not add a line when maxQuantity is %s',
+    (maxQuantity) => {
+      expect(
+        cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 1, maxQuantity })).items,
+      ).toEqual([]);
+    },
+  );
 
-    expect(cartReducer(undefined, addToCart({ itemId, quantity: 1 })).items).toEqual([]);
-  });
-
-  it.each([{ catalog: [] }, { catalog: [{ ...catalogItem, quantity: 0 }] }])(
-    'removes a line when an update finds no remaining stock (%j)',
-    ({ catalog }) => {
+  it.each([0, -1, Number.NaN])(
+    'removes a line when an update finds no remaining stock (%s)',
+    (maxQuantity) => {
       const state = { items: [{ itemId: 'item-1', quantity: 2 }] };
-      setCatalogItems(catalog);
 
       expect(
-        cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity: 3 })).items,
+        cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity: 3, maxQuantity }))
+          .items,
       ).toEqual([]);
       expect(state.items).toEqual([{ itemId: 'item-1', quantity: 2 }]);
     },
@@ -81,7 +82,9 @@ describe('cart reducer', () => {
     (quantity) => {
       const state = { items: [{ itemId: 'item-1', quantity: 2 }] };
 
-      expect(cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity }))).toBe(state);
+      expect(
+        cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity, maxQuantity: 5 })),
+      ).toBe(state);
     },
   );
 
@@ -93,9 +96,9 @@ describe('cart reducer', () => {
       ],
     };
 
-    expect(cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity })).items).toEqual([
-      { itemId: 'other', quantity: 1 },
-    ]);
+    expect(
+      cartReducer(state, updateCartQuantity({ itemId: 'item-1', quantity, maxQuantity: 5 })).items,
+    ).toEqual([{ itemId: 'other', quantity: 1 }]);
   });
 
   it('ignores unknown updates and preserves other lines when removing or clearing', () => {
@@ -106,7 +109,9 @@ describe('cart reducer', () => {
       ],
     };
 
-    expect(cartReducer(state, updateCartQuantity({ itemId: 'missing', quantity: 2 }))).toBe(state);
+    expect(
+      cartReducer(state, updateCartQuantity({ itemId: 'missing', quantity: 2, maxQuantity: 5 })),
+    ).toBe(state);
     expect(cartReducer(state, removeFromCart('item-1')).items).toEqual([
       { itemId: 'other', quantity: 1 },
     ]);
@@ -116,8 +121,14 @@ describe('cart reducer', () => {
   });
 
   it('limits added quantities to available stock', () => {
-    const state = cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 3 }));
-    const updatedState = cartReducer(state, addToCart({ itemId: 'item-1', quantity: 4 }));
+    const state = cartReducer(
+      undefined,
+      addToCart({ itemId: 'item-1', quantity: 3, maxQuantity: 5 }),
+    );
+    const updatedState = cartReducer(
+      state,
+      addToCart({ itemId: 'item-1', quantity: 4, maxQuantity: 5 }),
+    );
 
     expect(updatedState.items).toEqual([{ itemId: 'item-1', quantity: 5 }]);
   });
@@ -125,7 +136,7 @@ describe('cart reducer', () => {
   it('ignores non-positive or non-finite quantities', () => {
     const state = [0, -1, Number.NaN, Number.POSITIVE_INFINITY].reduce(
       (currentState, quantity) =>
-        cartReducer(currentState, addToCart({ itemId: 'item-1', quantity })),
+        cartReducer(currentState, addToCart({ itemId: 'item-1', quantity, maxQuantity: 5 })),
       cartReducer(undefined, clearCart()),
     );
 
@@ -133,18 +144,21 @@ describe('cart reducer', () => {
   });
 
   it('floors and caps updated quantities, and removes an item when set to zero', () => {
-    const initialState = cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 2 }));
+    const initialState = cartReducer(
+      undefined,
+      addToCart({ itemId: 'item-1', quantity: 2, maxQuantity: 5 }),
+    );
     const flooredState = cartReducer(
       initialState,
-      updateCartQuantity({ itemId: 'item-1', quantity: 3.9 }),
+      updateCartQuantity({ itemId: 'item-1', quantity: 3.9, maxQuantity: 5 }),
     );
     const cappedState = cartReducer(
       flooredState,
-      updateCartQuantity({ itemId: 'item-1', quantity: 20 }),
+      updateCartQuantity({ itemId: 'item-1', quantity: 20, maxQuantity: 5 }),
     );
     const removedState = cartReducer(
       cappedState,
-      updateCartQuantity({ itemId: 'item-1', quantity: 0 }),
+      updateCartQuantity({ itemId: 'item-1', quantity: 0, maxQuantity: 5 }),
     );
 
     expect(flooredState.items).toEqual([{ itemId: 'item-1', quantity: 3 }]);
@@ -153,17 +167,23 @@ describe('cart reducer', () => {
   });
 
   it('ignores non-finite quantity updates', () => {
-    const initialState = cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 2 }));
+    const initialState = cartReducer(
+      undefined,
+      addToCart({ itemId: 'item-1', quantity: 2, maxQuantity: 5 }),
+    );
     const updatedState = cartReducer(
       initialState,
-      updateCartQuantity({ itemId: 'item-1', quantity: Number.NaN }),
+      updateCartQuantity({ itemId: 'item-1', quantity: Number.NaN, maxQuantity: 5 }),
     );
 
     expect(updatedState.items).toEqual([{ itemId: 'item-1', quantity: 2 }]);
   });
 
   it('removes an item and clears all cart items', () => {
-    const populatedState = cartReducer(undefined, addToCart({ itemId: 'item-1', quantity: 2 }));
+    const populatedState = cartReducer(
+      undefined,
+      addToCart({ itemId: 'item-1', quantity: 2, maxQuantity: 5 }),
+    );
     const removedState = cartReducer(populatedState, removeFromCart('item-1'));
     const clearedState = cartReducer(populatedState, clearCart());
 
@@ -242,5 +262,30 @@ describe('cart utils', () => {
     expect(formatDiscountPercent(25)).toBe('25');
     expect(formatDiscountPercent(12.5)).toBe('12.5');
     expect(formatDiscountPercent(12.345)).toBe('12.35');
+  });
+
+  it('extracts non-sensitive error metadata for diagnostic logs', () => {
+    const headers = new AxiosHeaders({ authorization: 'Bearer token' });
+    const axiosError = new AxiosError(
+      'Forbidden',
+      AxiosError.ERR_BAD_REQUEST,
+      { headers },
+      {},
+      {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: new AxiosHeaders(),
+        config: { headers },
+        data: { secret: 'value' },
+      },
+    );
+
+    expect(getSafeErrorSummary(axiosError)).toEqual({
+      name: 'AxiosError',
+      status: 403,
+      code: AxiosError.ERR_BAD_REQUEST,
+    });
+    expect(getSafeErrorSummary(new TypeError('Invalid shape'))).toEqual({ name: 'TypeError' });
+    expect(getSafeErrorSummary('raw string failure')).toEqual({ name: 'UnknownError' });
   });
 });
