@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, FileText } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Link, RevealSection } from '@portfolio/ui';
-import { profile } from '../portfolioData';
+import { profile } from '@/shared/content/portfolio-data';
 
 /** Hero introduction section with primary contact/resume actions and portrait. */
 export function HeroSection({ newTabHintId }: { newTabHintId: string }) {

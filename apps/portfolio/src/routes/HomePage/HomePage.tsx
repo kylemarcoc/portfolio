@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Container } from '@portfolio/ui';
-import { pageContainerClass } from '../../app/layout/layoutStyles';
+import { PageContainer } from '@/shared/components/PageContainer';
+import { getIntlLocale } from '@/shared/lib/language';
 import { HeroSection } from './HeroSection';
 import { AboutSection } from './AboutSection';
 import { ExperienceSection } from './ExperienceSection';
@@ -10,7 +10,7 @@ import { ContactSection } from './ContactSection';
 export default function HomePage() {
   const { t, i18n } = useTranslation();
   const newTabHintId = useId();
-  const locale = i18n.resolvedLanguage?.startsWith('fil') ? 'fil-PH' : 'en-PH';
+  const locale = getIntlLocale(i18n.resolvedLanguage);
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
     [locale],
@@ -22,11 +22,7 @@ export default function HomePage() {
   );
 
   return (
-    <Container
-      size="full"
-      className={`relative isolate ${pageContainerClass}`}
-      style={{ marginBlock: 0, paddingBlock: 0 }}
-    >
+    <PageContainer className="relative isolate">
       <span id={newTabHintId} className="sr-only">
         {t('home.opensInNewTab')}
       </span>
@@ -38,6 +34,6 @@ export default function HomePage() {
       <AboutSection newTabHintId={newTabHintId} formatMonthYear={formatMonthYear} />
       <ExperienceSection formatMonthYear={formatMonthYear} />
       <ContactSection newTabHintId={newTabHintId} />
-    </Container>
+    </PageContainer>
   );
 }

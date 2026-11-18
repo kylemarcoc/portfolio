@@ -1,7 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from '@portfolio/ui';
 import { LinkButton } from '@portfolio/ui/router';
-import { useTranslation } from 'react-i18next';
-import { projects } from '../portfolioData';
+import { projects } from '@/shared/content/portfolio-data';
 
 const highlightKeys = ['experience', 'toolkit', 'education', 'storefront'] as const;
 

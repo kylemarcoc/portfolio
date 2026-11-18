@@ -1,11 +1,12 @@
-import { Button, Container, Dropdown, DropdownOption, Header, Text } from '@portfolio/ui';
 import { Moon, Sun } from 'lucide-react';
-import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { profile } from '../../routes/portfolioData';
+import { Link as RouterLink } from 'react-router-dom';
+import { Button, Dropdown, DropdownOption, Header, Text } from '@portfolio/ui';
+import { PageContainer } from '@/shared/components/PageContainer';
+import { profile } from '@/shared/content/portfolio-data';
+import { normalizeLanguage } from '@/shared/lib/language';
 import { persistLanguage } from '../i18n';
 import { useTheme } from '../providers/themeContext';
-import { pageContainerClass } from './layoutStyles';
 
 export default function AppHeader() {
   const { t, i18n } = useTranslation();
@@ -19,11 +20,7 @@ export default function AppHeader() {
 
   return (
     <Header className="sticky top-0 z-10" style={{ marginBlock: 0, paddingBlock: 0 }}>
-      <Container
-        size="full"
-        className={pageContainerClass}
-        style={{ marginBlock: 0, paddingBlock: 0 }}
-      >
+      <PageContainer>
         <div className="flex items-center justify-between gap-3 py-4 sm:gap-5">
           <RouterLink
             to="/"
@@ -54,7 +51,7 @@ export default function AppHeader() {
             </Text>
             <Dropdown
               id="language-select"
-              value={i18n.resolvedLanguage?.startsWith('fil') ? 'fil' : 'en'}
+              value={normalizeLanguage(i18n.resolvedLanguage)}
               onChange={(event) => {
                 const nextLanguage = event.target.value;
                 persistLanguage(nextLanguage);
@@ -67,7 +64,7 @@ export default function AppHeader() {
             </Dropdown>
           </div>
         </div>
-      </Container>
+      </PageContainer>
     </Header>
   );
 }

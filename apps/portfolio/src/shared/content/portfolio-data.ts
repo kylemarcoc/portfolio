@@ -2,7 +2,7 @@ export const profile = {
   firstName: 'Kyle Marco',
   lastName: 'Cabiling',
   email: 'kylemarcocabiling@gmail.com',
-};
+} as const;
 
 export const projects = [
   {
@@ -28,11 +28,23 @@ export const experiences = [
   {
     id: 'kpmg',
     company: 'KPMG (RG Manabat & Co.)',
+    websiteHref: null,
     startDate: { year: 2026, month: 4 },
     endDate: null,
-    accent: 'bg-ui-accent',
-    technologies:
-      'React.js, TypeScript, TanStack Query, Zustand, Tailwind CSS, React Hook Form, Recharts, Storybook, Material UI, Redux Toolkit, Jest, React Testing Library',
+    technologies: [
+      'React.js',
+      'TypeScript',
+      'TanStack Query',
+      'Zustand',
+      'Tailwind CSS',
+      'React Hook Form',
+      'Recharts',
+      'Storybook',
+      'Material UI',
+      'Redux Toolkit',
+      'Jest',
+      'React Testing Library',
+    ],
     highlights: [
       'prototypeConversion',
       'documentReview',
@@ -44,11 +56,25 @@ export const experiences = [
   {
     id: 'felix',
     company: 'FELIX (ZZ Connect, Inc.)',
+    websiteHref: 'https://www.felix.net/',
     startDate: { year: 2021, month: 7 },
     endDate: { year: 2026, month: 3 },
-    accent: 'bg-ui-accent',
-    technologies:
-      'React.js, TypeScript, react-virtualized, Tailwind CSS, Storybook, Auth0, REST APIs, React Profiler, Redux DevTools, Jest, React Testing Library, CodeIgniter, Laravel, CI/CD',
+    technologies: [
+      'React.js',
+      'TypeScript',
+      'react-virtualized',
+      'Tailwind CSS',
+      'Storybook',
+      'Auth0',
+      'REST APIs',
+      'React Profiler',
+      'Redux DevTools',
+      'Jest',
+      'React Testing Library',
+      'CodeIgniter',
+      'Laravel',
+      'CI/CD',
+    ],
     highlights: [
       'dropdownOptimization',
       'tenderRequests',
@@ -61,10 +87,10 @@ export const experiences = [
   {
     id: 'fujitsu',
     company: 'FUJITSU (WeServ Systems International, Inc.)',
+    websiteHref: 'https://weserv.com/home',
     startDate: { year: 2017, month: 9 },
     endDate: { year: 2021, month: 4 },
-    accent: 'bg-ui-accent',
-    technologies: 'React.js, TypeScript, React Hooks, Redux, Redux-Saga, VB.NET',
+    technologies: ['React.js', 'TypeScript', 'React Hooks', 'Redux', 'Redux-Saga', 'VB.NET'],
     highlights: ['bankingProject', 'bankingPrototype', 'earlierWork'],
   },
 ] as const;
@@ -149,4 +175,4 @@ export const contactCards = [
     value: 'github.com/kylemarcoc',
     href: 'https://github.com/kylemarcoc',
   },
-];
+] as const;

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Card, RevealSection } from '@portfolio/ui';
-import { experiences } from '../portfolioData';
+import { experiences } from '@/shared/content/portfolio-data';
 import { SectionHeading } from './HomeShared';
 
 /** Employment timeline cards listing roles, dates, highlights, and technologies. */
@@ -23,7 +23,7 @@ export function ExperienceSection({
         id="experience-title"
       />
       <div className="grid gap-6">
-        {experiences.map((experience, index) => (
+        {experiences.map((experience) => (
           <article key={experience.id} aria-labelledby={`experience-company-${experience.id}`}>
             <Card
               className="grid gap-3 sm:grid-cols-[minmax(12rem,0.7fr)_1.3fr] sm:gap-10 [--ui-surface-default:var(--ui-surface-muted)]"
@@ -59,33 +59,30 @@ export function ExperienceSection({
                       <span
                         aria-hidden="true"
                         className="absolute -left-[1.34rem] top-[0.8rem] h-1.5 w-1.5 rounded-full bg-ui-accent"
-                      ></span>
+                      />
                       {t(`portfolio.experience.${experience.id}.highlights.${highlightKey}`)}
                     </li>
                   ))}
                 </ul>
                 <div className="mt-5 border-t border-ui-border pt-4">
                   <h4
-                    id={`experience-technologies-${index}`}
+                    id={`experience-technologies-${experience.id}`}
                     className="text-xs font-semibold uppercase tracking-[0.12em] text-ui-text-muted"
                   >
                     {t('home.technologies')}
                   </h4>
                   <ul
-                    aria-labelledby={`experience-technologies-${index}`}
+                    aria-labelledby={`experience-technologies-${experience.id}`}
                     className="mt-3 flex flex-wrap gap-2"
                   >
-                    {experience.technologies.split(',').map((rawTechnology) => {
-                      const technology = rawTechnology.trim();
-                      return (
-                        <li
-                          key={technology}
-                          className="rounded-ui-sm border border-ui-border bg-ui-surface-muted px-2.5 py-1 text-xs font-medium leading-5 text-ui-text"
-                        >
-                          {technology}
-                        </li>
-                      );
-                    })}
+                    {experience.technologies.map((technology) => (
+                      <li
+                        key={technology}
+                        className="rounded-ui-sm border border-ui-border bg-ui-surface-muted px-2.5 py-1 text-xs font-medium leading-5 text-ui-text"
+                      >
+                        {technology}
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>

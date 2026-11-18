@@ -1,29 +1,16 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-
+import { normalizeLanguage, type SupportedLanguage } from '@/shared/lib/language';
+import { readStorageItem, writeStorageItem } from '@/shared/lib/storage';
 import { en } from './locales/en';
 import { fil } from './locales/fil';
 
 export const resources = { en, fil } as const;
 export const LANGUAGE_STORAGE_KEY = 'portfolio-language';
 
-type SupportedLanguage = keyof typeof resources;
-
-function normalizeLanguage(language?: string | null): SupportedLanguage {
-  return language?.startsWith('fil') ? 'fil' : 'en';
-}
-
 function getInitialLanguage(): SupportedLanguage {
-  try {
-    const savedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (savedLanguage === 'en' || savedLanguage === 'fil') {
-      return savedLanguage;
-    }
-  } catch {
-    // Fall back to English when local storage is unavailable.
-  }
-
-  return 'en';
+  const savedLanguage = readStorageItem(LANGUAGE_STORAGE_KEY);
+  return savedLanguage === 'fil' ? 'fil' : 'en';
 }
 
 function syncDocumentLanguage(language: string) {
@@ -33,11 +20,7 @@ function syncDocumentLanguage(language: string) {
 }
 
 export function persistLanguage(language: string) {
-  try {
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalizeLanguage(language));
-  } catch {
-    // Keep the current session usable when local storage is unavailable.
-  }
+  writeStorageItem(LANGUAGE_STORAGE_KEY, normalizeLanguage(language));
 }
 
 const initialLanguage = getInitialLanguage();

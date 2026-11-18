@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
-import i18n from '../../app/i18n';
+import i18n from '@/app/i18n';
 import NotFoundPage from './NotFoundPage';
 
 afterEach(async () => {

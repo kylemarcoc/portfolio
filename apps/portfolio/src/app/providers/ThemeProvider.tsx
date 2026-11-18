@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { readStorageItem, writeStorageItem } from '@/shared/lib/storage';
 import { ThemeContext } from './themeContext';
 
 type Theme = 'light' | 'dark';
@@ -21,13 +21,9 @@ function getSystemTheme(): Theme {
 }
 
 function getInitialTheme(): ThemePreference {
-  try {
-    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      return { theme: savedTheme, manualOverride: true };
-    }
-  } catch {
-    // Fall back to the system preference when local storage is unavailable.
+  const savedTheme = readStorageItem(THEME_STORAGE_KEY);
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    return { theme: savedTheme, manualOverride: true };
   }
 
   return { theme: getSystemTheme(), manualOverride: false };
@@ -68,12 +64,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = useCallback(() => {
     const nextTheme = isDark ? 'light' : 'dark';
     setPreference({ theme: nextTheme, manualOverride: true });
-
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // Keep the current session usable when local storage is unavailable.
-    }
+    writeStorageItem(THEME_STORAGE_KEY, nextTheme);
   }, [isDark]);
 
   const value = useMemo(() => ({ isDark, toggleTheme }), [isDark, toggleTheme]);

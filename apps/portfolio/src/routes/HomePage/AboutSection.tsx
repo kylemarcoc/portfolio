@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { RevealSection, Text } from '@portfolio/ui';
-import { education, experiences, skillGroups } from '../portfolioData';
+import { education, experiences, skillGroups } from '@/shared/content/portfolio-data';
 import { EmployerLink, SectionHeading } from './HomeShared';
 
 /** Biography, education, and categorized technical expertise section. */
@@ -12,6 +12,7 @@ export function AboutSection({
   formatMonthYear: (date: { year: number; month: number }) => string;
 }) {
   const { t } = useTranslation();
+  const [currentExperience, felixExperience, fujitsuExperience] = experiences;
 
   return (
     <RevealSection
@@ -34,8 +35,8 @@ export function AboutSection({
               t={t}
               i18nKey="home.currentExperience"
               values={{
-                company: experiences[0].company,
-                role: t(`portfolio.experience.${experiences[0].id}.role`),
+                company: currentExperience.company,
+                role: t(`portfolio.experience.${currentExperience.id}.role`),
               }}
               components={{ company: <b />, role: <b /> }}
             />
@@ -45,20 +46,20 @@ export function AboutSection({
               t={t}
               i18nKey="home.previousExperience"
               values={{
-                felixRole: t(`portfolio.experience.${experiences[1].id}.role`),
-                felixCompany: experiences[1].company,
-                fujitsuRole: t(`portfolio.experience.${experiences[2].id}.role`),
-                fujitsuCompany: experiences[2].company,
+                felixRole: t(`portfolio.experience.${felixExperience.id}.role`),
+                felixCompany: felixExperience.company,
+                fujitsuRole: t(`portfolio.experience.${fujitsuExperience.id}.role`),
+                fujitsuCompany: fujitsuExperience.company,
               }}
               components={{
                 felix: (
-                  <EmployerLink href="https://www.felix.net/" describedBy={newTabHintId}>
-                    {experiences[1].company}
+                  <EmployerLink href={felixExperience.websiteHref} describedBy={newTabHintId}>
+                    {felixExperience.company}
                   </EmployerLink>
                 ),
                 fujitsu: (
-                  <EmployerLink href="https://weserv.com/home" describedBy={newTabHintId}>
-                    {experiences[2].company}
+                  <EmployerLink href={fujitsuExperience.websiteHref} describedBy={newTabHintId}>
+                    {fujitsuExperience.company}
                   </EmployerLink>
                 ),
               }}
@@ -70,7 +71,7 @@ export function AboutSection({
             {t('home.education')}
           </p>
           {education.map((item) => (
-            <div key={item.institution} className="mt-3">
+            <div key={item.id} className="mt-3">
               <p className="font-medium text-ui-text">{item.institution}</p>
               <p className="mt-1 text-sm text-ui-text-muted">
                 {t(`portfolio.education.${item.id}.program`)} <span aria-hidden="true">·</span>{' '}

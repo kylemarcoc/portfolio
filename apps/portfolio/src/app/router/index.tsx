@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { HomePage, NotFoundPage } from '../../routes';
+import { HomePage, NotFoundPage } from '@/routes';
 import AppLayout from '../layout/AppLayout';
 
 function AppRouter() {

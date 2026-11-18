@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/app/i18n';
+import { contactCards, experiences, profile, skillGroups } from '@/shared/content/portfolio-data';
 import HomePage from './HomePage';
 import { buildContactMailtoUrl } from './contactMailto';
-import { contactCards, experiences, profile, skillGroups } from '../portfolioData';
-import { MemoryRouter } from 'react-router-dom';
-import { I18nextProvider } from 'react-i18next';
-import i18n from '../../app/i18n';
 
 function renderHomePage() {
   return render(

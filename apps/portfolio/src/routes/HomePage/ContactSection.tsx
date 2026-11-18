@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { CodeXml, Mail, MessageSquareText, Phone, Send } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { CodeXml, Mail, MessageSquareText, Phone, Send } from 'lucide-react';
 import {
   Button,
   Card,
@@ -12,8 +12,8 @@ import {
   TextArea,
   TextInput,
 } from '@portfolio/ui';
+import { contactCards, profile } from '@/shared/content/portfolio-data';
 import { buildContactMailtoUrl, type ContactFormValues } from './contactMailto';
-import { contactCards, profile } from '../portfolioData';
 
 const trimValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
