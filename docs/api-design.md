@@ -295,19 +295,26 @@ See [Portfolio state](state-management.md#portfolio).
 ## Storefront
 
 The [cart API adapter](../apps/storefront/src/features/cart/api/cartApi.ts) uses
-Axios to read DummyJSON carts and normalize their products into catalog items.
-`GET /carts` is a demo catalog source. A fetch failure returns an empty array,
-which is a successful empty result for TanStack Query. Demo mutations call
-`POST /carts/add` and `DELETE /carts/{cartId}`. The visible cart applies the
-[local fallbacks](state-management.md#storefront) when these requests fail.
-The [catalog query](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts)
-uses `['dummyjson-carts']` and a 60-second freshness window. The
+Axios to read DummyJSON carts as `unknown`, validates required payload shapes at
+the transport boundary, and normalizes their products into catalog items with
+documented defaults for optional demo fields. `GET /carts` is a demo catalog
+source. A non-cancelled fetch or validation failure logs sanitized metadata
+through `getSafeErrorSummary` and returns an empty array, which is a successful
+empty result for TanStack Query. Demo mutations call `POST /carts/add` and
+`DELETE /carts/{cartId}` and validate that responses are non-null objects. The
+visible cart applies the [local fallbacks](state-management.md#storefront) when
+these requests fail. The
+[catalog query](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts)
+uses `['dummyjson-carts']`, forwards TanStack Query's `AbortSignal` to
+`cartApi.getAllCarts` (which propagates cancellation before the fallback), and
+uses a 60-second freshness window. The
 [provider](../apps/storefront/src/app/providers/AppProviders.tsx) retries thrown
 query failures once and disables refetch on window focus. The empty catalog
 fallback bypasses those retries. The
 [mutation hooks](../apps/storefront/src/features/cart/hooks/useCartMutations.ts)
-delegate writes to the same adapter. The demo writes update the local cart and
-leave the catalog cache alone.
+delegate writes to the same adapter, coordinated by
+[useCartWorkflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts).
+The demo writes update the local cart and leave the catalog cache alone.
 
 ## Sanitiser
 
@@ -353,25 +360,17 @@ Keep existing contracts and cover them with tests when migrating a touched
 operation. Reuse the owning workspace's dependencies. Add shared infrastructure
 or a new library only when a concrete need justifies it.
 
-- **Failures logged as raw errors.** The cart adapter converts catalog failures
-  into an empty success. It and the shop route log raw request errors. Sanitize
-  diagnostics while preserving the demo fallback. Show a distinct error if the
-  demo contract changes. See the
-  [cart adapter](../apps/storefront/src/features/cart/api/cartApi.ts) and
-  [shop route](../apps/storefront/src/routes/ShopPage/ShopPage.tsx).
-- **Reads without cancellation.** The catalog hook calls an adapter that
-  lacks signal support. Forward the query signal to Axios and let cancellation
-  propagate before the fallback. Introduce structured keys when the API serves
+- **Demo failure policy.** [cartApi.ts](../apps/storefront/src/features/cart/api/cartApi.ts)
+  and [useCartWorkflow.ts](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts)
+  now log sanitized `getSafeErrorSummary` metadata (`name`, `status`, `code`),
+  validate responses from `unknown`, and propagate query cancellation before
+  the fallback. Non-cancelled catalog failures still convert to an empty array
+  for the demo; expose a distinct contract failure state if the storefront
+  requirements change.
+- **Single-key catalog read.** The catalog query uses `['dummyjson-carts']` for
+  one full demo catalog response. Introduce structured keys when the API serves
   separate filters, pages, or details. See the
   [catalog hook](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts).
-- **Unchecked storefront response shapes.** The
-  [cart adapter](../apps/storefront/src/features/cart/api/cartApi.ts) relies on
-  a response generic and fallback mapping without runtime validation. Validate
-  required fields at the transport boundary and preserve documented defaults for
-  optional demo fields. (The
-  [sanitiser client](../apps/sanitiser/src/features/workflow/client.ts) now
-  validates its file-transfer JSON payloads with Zod and checks signed Storage
-  URLs and export paths before use.)
 
 Before expanding the API surface, decide whether the storefront should expose
 catalog failures separately and set freshness, retry, and refetch policy for

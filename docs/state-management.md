@@ -211,13 +211,16 @@ mail client.
   handled by the [API adapter](api-design.md#storefront) and displays the empty
   catalog on initial load. The storefront provider retries thrown query
   failures once and disables refetch on window focus.
-- Redux Toolkit owns the visible cart lines. The shop page updates the reducer's
-  stock lookup from the current catalog. Missing or sold-out products cannot be
-  added. Quantities are capped by available stock, and a quantity update that
-  leaves no stock removes the line.
-- The shop page holds the filter, page, quantity selections, and cart dialog
-  state locally. It derives product lists and totals from the current filter,
-  catalog, and cart. A filter change returns pagination to the first page.
+- Redux Toolkit owns the visible cart lines. `ShopPage` passes catalog stock limits
+  explicitly through `useCartWorkflow` when dispatching cart additions and
+  quantity updates. Missing or sold-out products cannot be added. Quantities are
+  capped by available stock, and a quantity update that leaves no stock removes
+  the line.
+- The shop page holds the filter, page, and cart dialog state locally, while
+  [useCartWorkflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts)
+  holds pending quantity selections and coordinates cart totals and mutations. It
+  derives product lists and totals from the current filter, catalog, and cart. A
+  filter change returns pagination to the first page.
 - The cart resets on reload. Failed add and clear requests still update the
   local cart, and add displays the success toast. Checkout, payments, and
   persistent carts are outside the demo workflow.
@@ -250,12 +253,6 @@ session cleanup when those paths change. See [Testing strategy](testing-strategy
 Keep working stores and flows in place and migrate during focused changes.
 Preserve current demo behavior until its contract changes.
 
-- **Catalog ownership.** The shop effect mirrors cached data into a mutable
-  module variable that the reducer reads for stock. This couples reducer output
-  to state outside its arguments. Use the query cache for display and pass the
-  stock limit needed for each action explicitly. Preserve stock caps and removal
-  behavior. See the [shop page](../apps/storefront/src/routes/ShopPage/ShopPage.tsx)
-  and [cart slice](../apps/storefront/src/features/cart/cartSlice.ts).
 - **Failure and cache policy.** The adapter converts failures to empty results,
   bypassing Query's retry and error state. Keep this demo fallback until the
   product calls for distinct empty and error states. Review the provider's shared

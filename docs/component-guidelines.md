@@ -299,18 +299,19 @@ The sanitiser keeps its app stylesheet and uses Node-based workflow tests.
 See the [lockfile](../package-lock.json) and
 [Testing strategy](testing-strategy.md#frontend-validation).
 
-- The storefront shop page currently writes catalog query results into the
-  cart's mutable stock data in an effect and handles both cart actions and
-  catalog presentation. As the route grows, move coordinated cart behavior
-  behind its feature contract and resolve the stock data's ownership before
-  removing the effect. Preserve the demo fallback and stock limits.
-  See [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx)
-  and [Storefront state](state-management.md#storefront).
-- The shop's pending and error notices are conditional text blocks without an
-  explicit live-region contract. Review async announcements when revising
-  those states, including the distinction between a failed load and an empty
-  catalog. See [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx)
-  and [Storefront API behavior](api-design.md#storefront).
+- [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) now reads
+  catalog data directly from `useCartCatalog()`, delegates coordinated cart
+  workflow behavior to
+  [useCartWorkflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts),
+  and keeps Redux store wiring in the route while passing explicit `maxQuantity`
+  limits to pure cart reducers.
+- The shop's loading notice renders `role="status"` inside a mounted
+  `aria-live="polite"` `aria-atomic="true"` container, and query failures render
+  with `role="alert"`. Verify announcements with assistive technology and
+  revisit the distinction between a failed load and an empty catalog if the
+  adapter stops falling back to an empty array. See
+  [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) and
+  [Storefront API behavior](api-design.md#storefront).
 - `PopupDialog` wraps keyboard tabbing but does not explicitly make the
   background inert. When revisiting modal behavior, verify background isolation
   with assistive technology and choose an approach that preserves dismissal,
