@@ -144,16 +144,16 @@ See [the README](../README.md#deployment) for build outputs and the Pages
 artifact layout.
 
 - GitHub Pages serves the portfolio, storefront, and Storybook under
-  `/portfolio/`, `/portfolio/demo/`, and `/portfolio/storybook/`. It serves
+  `/portfolio/`, `/portfolio/storefront/`, and `/portfolio/storybook/`. It serves
   a handoff page at `/portfolio/sanitiser/` for the separately hosted Next.js
   Node.js runtime. Preserve these bases and use standard links across apps.
 - GitHub Pages has one site-level 404 fallback, which serves the portfolio. The
   deployed app roots have static files, but unknown or unbuilt nested paths under
-  `/portfolio/demo/` or `/portfolio/storybook/` fall back to the portfolio. The
+  `/portfolio/storefront/` or `/portfolio/storybook/` fall back to the portfolio. The
   sanitiser handoff is a single static page. Its runtime host serves the Next.js
   routes and API at the configured base path.
 - For Pages build changes, check [the deployment workflow](../.github/workflows/deploy.yml).
-  It stages the portfolio at the artifact root, storefront under `demo/`, Storybook under
+  It stages the portfolio at the artifact root, storefront under `storefront/`, Storybook under
   `storybook/`, and a sanitiser handoff page under `sanitiser/`, with
   `STORYBOOK_BASE_PATH=/portfolio/storybook/` during the build. The optional
   `SANITISER_PUBLIC_URL` repository Actions variable sets the HTTPS runtime URL
@@ -179,7 +179,7 @@ workspace build; shared UI source is included through npm workspaces.
 | Service      | Public path                                                        | Build output            |
 | ------------ | ------------------------------------------------------------------ | ----------------------- |
 | `portfolio`  | `/portfolio/`                                                      | `apps/portfolio/dist/`  |
-| `storefront` | `/portfolio/demo/`                                                 | `apps/storefront/dist/` |
+| `storefront` | `/portfolio/storefront/`                                           | `apps/storefront/dist/` |
 | `sanitiser`  | `/portfolio/sanitiser/` (UI, API, Server Actions, Inngest webhook) | `apps/sanitiser/.next/` |
 | `storybook`  | `/portfolio/storybook/`                                            | `apps/storybook/dist/`  |
 

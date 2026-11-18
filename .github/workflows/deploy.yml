@@ -42,9 +42,9 @@ jobs:
 
       - name: Stage Pages artifact
         run: |
-          mkdir -p dist/demo dist/storybook dist/sanitiser
+          mkdir -p dist/storefront dist/storybook dist/sanitiser
           cp -R apps/portfolio/dist/. dist/
-          cp -R apps/storefront/dist/. dist/demo/
+          cp -R apps/storefront/dist/. dist/storefront/
           cp -R apps/storybook/dist/. dist/storybook/
           node apps/sanitiser/scripts/create-pages-handoff.mjs dist/sanitiser/index.html
           cp dist/index.html dist/404.html

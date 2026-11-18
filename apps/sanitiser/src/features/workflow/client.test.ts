@@ -229,7 +229,7 @@ describe('private cloud file transport', () => {
   it.each([
     ['another origin', `https://other.test${sessionPath}/export?jobId=${jobId}`],
     ['a network-relative URL', `//other.test${sessionPath}/export?jobId=${jobId}`],
-    ['an unrelated app route', '/portfolio/demo/'],
+    ['an unrelated app route', '/portfolio/storefront/'],
     ['a different job', `${sessionPath}/export?jobId=${documentId}`],
   ])(
     'rejects an export job destination pointing to %s before an authenticated fetch',

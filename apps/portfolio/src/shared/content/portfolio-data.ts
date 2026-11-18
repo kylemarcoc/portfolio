@@ -11,8 +11,8 @@ export const projects = [
     screenshot: 'images/storefront-demo.png',
     demoHref:
       import.meta.env.DEV && import.meta.env.VERCEL !== '1'
-        ? 'http://localhost:5174/portfolio/demo/'
-        : `${import.meta.env.BASE_URL}demo/`,
+        ? 'http://localhost:5174/portfolio/storefront/'
+        : `${import.meta.env.BASE_URL}storefront/`,
     sourceHref: 'https://github.com/kylemarcoc/portfolio',
   },
   {

@@ -372,7 +372,7 @@ conventions can stay in place.
 
 Check the built site at its deployed base. Record any checks you could not complete.
 
-- Open `/portfolio/`, `/portfolio/demo/`, `/portfolio/storybook/`, and
+- Open `/portfolio/`, `/portfolio/storefront/`, `/portfolio/storybook/`, and
   `/portfolio/sanitiser/` directly and reload each. Check the browser console and
   network panel for missing scripts, styles, images, or base-path errors. Open a
   component story as well as the Storybook manager.

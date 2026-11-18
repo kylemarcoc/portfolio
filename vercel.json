@@ -38,7 +38,7 @@
       "outputDirectory": "dist",
       "routes": [
         {
-          "src": "/portfolio/demo/(.*)",
+          "src": "/portfolio/storefront/(.*)",
           "dest": "/$1",
           "continue": true
         },
@@ -80,14 +80,14 @@
       }
     },
     {
-      "source": "/portfolio/demo/",
+      "source": "/portfolio/storefront/",
       "destination": {
         "service": "storefront",
         "path": "/index.html"
       }
     },
     {
-      "source": "/portfolio/demo/:path(.*)",
+      "source": "/portfolio/storefront/:path(.*)",
       "destination": {
         "service": "storefront",
         "path": "/:path"

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  base: '/portfolio/demo/',
+  base: '/portfolio/storefront/',
   define: { 'import.meta.env.VERCEL': JSON.stringify(process.env.VERCEL ?? '') },
   plugins: [react(), tailwindcss()],
   resolve: {

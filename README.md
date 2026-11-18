@@ -46,12 +46,12 @@ If PowerShell blocks the npm or npx launchers, use `npm.cmd` or `npx.cmd`.
 Run `npm run dev` from the root to start all four workspaces. To start just one,
 use its command below.
 
-| Workspace               | Command                  | Local URL                                    |
-| ----------------------- | ------------------------ | -------------------------------------------- |
-| `@portfolio/site`       | `npm run dev:portfolio`  | <http://localhost:5173/portfolio/>           |
-| `@portfolio/storefront` | `npm run dev:storefront` | <http://localhost:5174/portfolio/demo/>      |
-| `@portfolio/sanitiser`  | `npm run dev:sanitiser`  | <http://localhost:3000/portfolio/sanitiser/> |
-| `@portfolio/storybook`  | `npm run dev:storybook`  | <http://localhost:6006/>                     |
+| Workspace               | Command                  | Local URL                                     |
+| ----------------------- | ------------------------ | --------------------------------------------- |
+| `@portfolio/site`       | `npm run dev:portfolio`  | <http://localhost:5173/portfolio/>            |
+| `@portfolio/storefront` | `npm run dev:storefront` | <http://localhost:5174/portfolio/storefront/> |
+| `@portfolio/sanitiser`  | `npm run dev:sanitiser`  | <http://localhost:3000/portfolio/sanitiser/>  |
+| `@portfolio/storybook`  | `npm run dev:storybook`  | <http://localhost:6006/>                      |
 
 Vite requires ports 5173 and 5174 to be available. Use the URL printed by
 Next.js or Storybook if either selects a different port.
@@ -98,16 +98,16 @@ For portfolio content changes, start with
 
 ## Checks and builds
 
-| Command                      | Purpose                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `npm run lint`               | Lint the repository with Oxlint                                            |
-| `npm run format:check`       | Check formatting with Prettier                                             |
-| `npm run test`               | Run the portfolio, storefront, sanitiser, and shared UI suites with Vitest |
-| `npm run typecheck`          | Type-check the apps, Storybook, and shared UI                              |
-| `npm run build`              | Build the apps and Storybook with Turbo                                    |
-| `npm run preview`            | Serve the built portfolio at `http://localhost:4173/portfolio/`            |
-| `npm run preview:storefront` | Serve the built storefront at `http://localhost:4174/portfolio/demo/`      |
-| `npm run format`             | Format the repository with Prettier                                        |
+| Command                      | Purpose                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `npm run lint`               | Lint the repository with Oxlint                                             |
+| `npm run format:check`       | Check formatting with Prettier                                              |
+| `npm run test`               | Run the portfolio, storefront, sanitiser, and shared UI suites with Vitest  |
+| `npm run typecheck`          | Type-check the apps, Storybook, and shared UI                               |
+| `npm run build`              | Build the apps and Storybook with Turbo                                     |
+| `npm run preview`            | Serve the built portfolio at `http://localhost:4173/portfolio/`             |
+| `npm run preview:storefront` | Serve the built storefront at `http://localhost:4174/portfolio/storefront/` |
+| `npm run format`             | Format the repository with Prettier                                         |
 
 Build before previewing. To build one workspace, use `npm run build:portfolio`,
 `npm run build:storefront`, `npm run build:sanitiser`, or `npm run build:storybook`.
@@ -132,7 +132,7 @@ After CI succeeds for a push to `main`, the
 [Pages workflow](./.github/workflows/deploy.yml) rebuilds the validated commit
 and publishes it to [GitHub Pages](https://kylemarcoc.github.io/portfolio/).
 The artifact contains the portfolio at its root, the portfolio's `404.html`
-fallback, the storefront under `demo/`, Storybook under `storybook/`, and the
+fallback, the storefront under `storefront/`, Storybook under `storybook/`, and the
 Node.js app handoff under `sanitiser/`. The optional repository Actions variable
 `SANITISER_PUBLIC_URL` points the handoff to the hosted sanitiser.
 
