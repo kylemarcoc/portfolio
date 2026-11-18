@@ -188,7 +188,7 @@ More specific service prefixes precede the portfolio rewrite. Requests outside
 these prefixes have no matching service. Explicit app-root rules match trailing-slash
 roots before descendant rules. Descendant rules use `:path(.*)` and preserve a
 trailing slash in the captured path. The static services' destination `path`
-selects the file lookup path. The Vite services also strip their public prefix
+selects the file lookup path. The static services also strip their public prefix
 in a service-scoped route before the filesystem check.
 The browser retains its original URL and React Router base. Vite
 services check static files before falling back to `index.html` for client routes.
