@@ -164,7 +164,13 @@ for GitHub Actions workflow permissions.
 - Upload with an authorized, insert-only signed URL. Verify actual file size and
   the PDF header on finalization. The server authorizes preview and export
   requests before issuing 60-second signed URLs. The browser sends the session
-  token on the app request and uses the returned signed URL for Storage. A
+  token on the app request and uses the returned signed URL for Storage. The
+  [server page](../apps/sanitiser/src/app/page.tsx) passes `getPrivateStorageBaseUrl()`
+  derived from `SUPABASE_URL`, and the
+  [workflow client](../apps/sanitiser/src/features/workflow/client.ts) validates
+  session, job, and page identifiers, file-transfer JSON payloads with Zod, signed
+  Storage URLs against that HTTPS base URL and session path, and the expected
+  export route before transferring bytes or sending credentials. A
   previously issued URL can remain usable until expiry or object removal. The
   JSON route helpers send `Cache-Control: no-store`, and the browser bypasses
   its cache for file downloads. Verify actual Storage response caching
@@ -251,9 +257,11 @@ upgrade. [Coding standards](coding-standards.md#dependencies-and-review), [npm a
 use `contents: read`. The Pages deploy job gets `pages: write` and `id-token: write`
 and follows successful `main` push CI. Keep release credentials out of PR jobs,
 avoid persisting checkout credentials where unused, and grant permissions only
-to the jobs that need them. The current actions use version tags. Prefer
-verified full commit SHAs when hardening workflow references, with a maintenance
-plan for updating them. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+to the jobs that need them. CI pins its actions to full commit SHAs and sets
+`persist-credentials: false`, while the Pages workflow still uses version tags
+without `persist-credentials: false`. Prefer verified full commit SHAs when
+hardening workflow references, with a maintenance plan for updating them.
+[GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 
 ## Dependency overrides
 
@@ -303,13 +311,12 @@ reflects potential impact and current trust boundaries. This documentation
 review confirmed no exploitable vulnerability. Live configuration, exposure,
 and any actual credential or document disclosure remain unverified.
 
-| Priority                    | Evidence                                                                                                                                                                                                                                                                                               | Follow-up and owner                                                                                                                                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| High                        | [Sanitiser client](../apps/sanitiser/src/features/workflow/client.ts) trusts the upload and signed download destinations. The export path returned by the job also becomes a bearer-authenticated URL.                                                                                                 | In the workflow client, validate the app route and Storage URL contracts before attaching a bearer or sending a PDF. Decide how to supply the allowed Storage origin in each deployment. Preserve the existing direct-to-Storage flow. |
-| High for broader public use | [Session creation and job scheduling](../apps/sanitiser/src/features/workflow/service.ts) lack app-side abuse limits. [Job concurrency](../apps/sanitiser/src/features/workflow/jobs.ts) limits concurrent processing.                                                                                 | Backend or host owners should set measured limits for session creation, uploads, and expensive operations before broader use. Verify any existing provider rules, define quotas and retention targets, and monitor cleanup failures.   |
-| Medium                      | [Storefront adapter](../apps/storefront/src/features/cart/api/cartApi.ts) and [shop route](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) log raw Axios errors. The adapter also forwards external image URLs to [ProductCard](../apps/storefront/src/features/cart/components/ProductCard.tsx). | Frontend owners should log selected fields, validate catalog schema and image destinations, and use a safe image fallback. The current demo requests use public data.                                                                  |
-| Medium                      | [Next.js config](../apps/sanitiser/next.config.ts) and [Vercel config](../vercel.json) do not define a complete headers policy. The combined host serves public apps and the private workflow on the same origin.                                                                                      | Deployment owners should inventory live headers and decide whether to isolate Sanitiser on its own origin. Verify approved script and frame sources, private response caching, and referrer behavior before enforcing a policy.        |
-| Medium                      | [CI](../.github/workflows/ci.yml) and [Pages deployment](../.github/workflows/deploy.yml) use tag-based actions and lack a dedicated dependency or secret scanning step.                                                                                                                               | CI owners should review action pins, checkout credential persistence, and enabled repository alerts. Decide how to triage, block, and track findings before adding a blocking check.                                                   |
+| Priority                    | Evidence                                                                                                                                                                                                                                                                                               | Follow-up and owner                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| High for broader public use | [Session creation and job scheduling](../apps/sanitiser/src/features/workflow/service.ts) lack app-side abuse limits. [Job concurrency](../apps/sanitiser/src/features/workflow/jobs.ts) limits concurrent processing.                                                                                 | Backend or host owners should set measured limits for session creation, uploads, and expensive operations before broader use. Verify any existing provider rules, define quotas and retention targets, and monitor cleanup failures. |
+| Medium                      | [Storefront adapter](../apps/storefront/src/features/cart/api/cartApi.ts) and [shop route](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) log raw Axios errors. The adapter also forwards external image URLs to [ProductCard](../apps/storefront/src/features/cart/components/ProductCard.tsx). | Frontend owners should log selected fields, validate catalog schema and image destinations, and use a safe image fallback. The current demo requests use public data.                                                                |
+| Medium                      | [Next.js config](../apps/sanitiser/next.config.ts) and [Vercel config](../vercel.json) do not define a complete headers policy. The combined host serves public apps and the private workflow on the same origin.                                                                                      | Deployment owners should inventory live headers and decide whether to isolate Sanitiser on its own origin. Verify approved script and frame sources, private response caching, and referrer behavior before enforcing a policy.      |
+| Medium                      | [Pages deployment](../.github/workflows/deploy.yml) uses tag-based actions without `persist-credentials: false`, and neither [CI](../.github/workflows/ci.yml) nor Pages defines a dedicated dependency or secret scanning step.                                                                     | CI owners should pin Pages actions to full commit SHAs, disable unused checkout credential persistence in `deploy.yml`, and verify enabled repository alerts. Decide how to triage, block, and track findings before adding a blocking check. |
 
 Verify private bucket policy, environment separation, Inngest signing and
 cleanup, and public-host header support before expanding private data usage.

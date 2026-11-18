@@ -331,7 +331,9 @@ The Node.js [HTTP routes](../apps/sanitiser/src/app/api) mount under
 
 Session routes use bearer authorization and return JSON, including
 `{ error }` with an HTTP status on failure. The browser translates HTTP and
-action failures to `SanitiserApiError` with a status. Private reads are
+action failures to `SanitiserApiError` with a status, validates file-transfer
+JSON payloads with Zod, and checks signed Storage URLs and the expected export
+route before transferring files or sending credentials. Private reads are
 uncached and the session routes use `Cache-Control: no-store`. PDF and image
 bytes move directly between the browser and private storage over signed URLs.
 Preview requests forward cancellation across both HTTP requests. Cancelling
@@ -362,13 +364,14 @@ or a new library only when a concrete need justifies it.
   propagate before the fallback. Introduce structured keys when the API serves
   separate filters, pages, or details. See the
   [catalog hook](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts).
-- **Unchecked response shapes.** The cart adapter relies on a response generic
-  and fallback mapping. The sanitiser client asserts JSON shapes, including
-  signed file URLs. Validate required fields at the transport boundary and
-  preserve documented defaults for optional demo fields. Validate signed URL
-  shape and allowed storage destination before use. See the
-  [cart adapter](../apps/storefront/src/features/cart/api/cartApi.ts) and
-  [sanitiser client](../apps/sanitiser/src/features/workflow/client.ts).
+- **Unchecked storefront response shapes.** The
+  [cart adapter](../apps/storefront/src/features/cart/api/cartApi.ts) relies on
+  a response generic and fallback mapping without runtime validation. Validate
+  required fields at the transport boundary and preserve documented defaults for
+  optional demo fields. (The
+  [sanitiser client](../apps/sanitiser/src/features/workflow/client.ts) now
+  validates its file-transfer JSON payloads with Zod and checks signed Storage
+  URLs and export paths before use.)
 
 Before expanding the API surface, decide whether the storefront should expose
 catalog failures separately and set freshness, retry, and refetch policy for
