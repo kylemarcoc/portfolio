@@ -1,0 +1,277 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSupabaseRoomTransport, readSupabaseRealtimeConfig } from './supabase-realtime';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('readSupabaseRealtimeConfig', () => {
+  it('returns normalized config for valid https or localhost URLs and rejects invalid or placeholder inputs', () => {
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://demo-proj.supabase.co/',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_value',
+      }),
+    ).toEqual({
+      url: 'https://demo-proj.supabase.co',
+      publishableKey: 'sb_publishable_demo_value',
+    });
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://demo-proj.supabase.co/',
+        VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY: 'sb_publishable_default_value',
+      }),
+    ).toEqual({
+      url: 'https://demo-proj.supabase.co',
+      publishableKey: 'sb_publishable_default_value',
+    });
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://demo-proj.supabase.co/',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_primary',
+        VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY: 'sb_publishable_fallback',
+      }),
+    ).toEqual({
+      url: 'https://demo-proj.supabase.co',
+      publishableKey: 'sb_publishable_primary',
+    });
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_local_value',
+      }),
+    ).toEqual({
+      url: 'http://127.0.0.1:54321',
+      publishableKey: 'sb_publishable_local_value',
+    });
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'http://insecure-remote.example.com',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'key',
+      }),
+    ).toBeNull();
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://user:pass@demo-proj.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'key',
+      }),
+    ).toBeNull();
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://your-project.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'your-supabase-publishable-key',
+      }),
+    ).toBeNull();
+
+    expect(
+      readSupabaseRealtimeConfig({
+        VITE_SUPABASE_URL: 'https://demo-proj.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'your-supabase-publishable-key',
+      }),
+    ).toBeNull();
+  });
+
+  it('reads publishable environment variables from import.meta.env by default', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://stubbed-proj.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY', 'sb_publishable_stubbed_default');
+
+    expect(readSupabaseRealtimeConfig()).toEqual({
+      url: 'https://stubbed-proj.supabase.co',
+      publishableKey: 'sb_publishable_stubbed_default',
+    });
+  });
+});
+
+describe('createSupabaseRoomTransport', () => {
+  it('wires Realtime broadcast, presence, and clean disconnect against Supabase channel', async () => {
+    const handlersMap = new Map<string, (payload?: unknown) => void>();
+    let subscribeCb: ((status: string) => void) | undefined;
+    let presenceSnapshot: Record<string, unknown[]> = {};
+
+    const fakeChannel = {
+      on: vi.fn(
+        (type: string, filter: { event?: string }, callback: (payload?: unknown) => void) => {
+          handlersMap.set(`${type}:${filter.event ?? ''}`, callback);
+          return fakeChannel;
+        },
+      ),
+      subscribe: vi.fn((callback: (status: string) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => presenceSnapshot),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+      send: vi.fn(async () => 'ok'),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const onSubscribed = vi.fn();
+    const onPresenceSync = vi.fn();
+    const onMove = vi.fn();
+    const onError = vi.fn();
+
+    const connection = transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed,
+        onPresenceSync,
+        onMove,
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError,
+      },
+    });
+
+    expect(fakeSupabase.channel).toHaveBeenCalledWith(
+      'tic-tac-toe:room:K7M9P2',
+      expect.objectContaining({
+        config: expect.objectContaining({
+          presence: { key: 'client-1', enabled: true },
+        }),
+      }),
+    );
+
+    subscribeCb?.('SUBSCRIBED');
+    expect(onSubscribed).toHaveBeenCalledTimes(1);
+    expect(fakeChannel.track).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: 'client-1', name: 'Kyle' }),
+    );
+
+    presenceSnapshot = {
+      'client-1': [
+        {
+          clientId: 'client-1',
+          rolePreference: 'host',
+          joinedAt: 100,
+          name: 'Kyle',
+          color: '#0f766e',
+        },
+      ],
+    };
+    handlersMap.get('presence:sync')?.();
+    expect(onPresenceSync).toHaveBeenCalledWith([
+      expect.objectContaining({ clientId: 'client-1', name: 'Kyle' }),
+    ]);
+
+    handlersMap.get('broadcast:move')?.({
+      payload: {
+        clientId: 'client-2',
+        roundSeq: 1,
+        moveNumber: 1,
+        cellIndex: 0,
+        mark: 'X',
+        playerName: 'Ana',
+        playerColor: '#7c3aed',
+        playedAt: '2026-11-18T12:00:00.000Z',
+        matchId: 'm1',
+      },
+    });
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ cellIndex: 0, mark: 'X' }));
+
+    await connection.sendNewRound({ clientId: 'client-1', nextRoundSeq: 2 });
+    expect(fakeChannel.send).toHaveBeenCalledWith({
+      type: 'broadcast',
+      event: 'new_round',
+      payload: { clientId: 'client-1', nextRoundSeq: 2 },
+    });
+
+    await connection.disconnect();
+    expect(fakeChannel.untrack).toHaveBeenCalledTimes(1);
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('logs channel error details in dev and notifies the room handler', () => {
+    let subscribeCb: ((status: string, err?: Error) => void) | undefined;
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const fakeChannel = {
+      on: vi.fn(() => fakeChannel),
+      subscribe: vi.fn((callback: (status: string, err?: Error) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => ({})),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+      send: vi.fn(async () => 'ok'),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const onError = vi.fn();
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError,
+      },
+    });
+
+    const channelError = new Error('PrivateOnly');
+    subscribeCb?.('CHANNEL_ERROR', channelError);
+    subscribeCb?.('CLOSED');
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith('channel_error');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[tic-tac-toe] Supabase Realtime channel error:',
+      channelError,
+    );
+  });
+});

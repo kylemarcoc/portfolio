@@ -1,0 +1,1379 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  defaultSupabaseRoomTransport,
+  type OnlineRoomConnection,
+  type OnlineRoomTransport,
+} from '../api/supabase-realtime';
+import {
+  DEFAULT_PLAYER1_COLOR,
+  DEFAULT_PLAYER2_COLOR,
+  MAX_MATCH_HISTORY_ITEMS,
+  PLAYER_NAME_MAX_LENGTH,
+} from '../constants/game-config';
+import type {
+  BoardState,
+  BotDifficulty,
+  GameMode,
+  GameStatus,
+  MatchRecord,
+  MoveRecord,
+  OnlineConnectionErrorCode,
+  OnlineConnectionStatus,
+  OnlineParticipant,
+  OnlineRolePreference,
+  OnlineRoomState,
+  PersistedTicTacToeState,
+  PlayerConfig,
+  PlayerMark,
+  PlayerRole,
+  WinResult,
+} from '../types/tic-tac-toe.types';
+import {
+  createEmptyBoard,
+  evaluateBoard,
+  getCellPosition,
+  getTurnMark,
+  normalizeHexColor,
+} from '../utils/game-engine';
+import {
+  generateOpaqueClientId,
+  generateRoomCode,
+  normalizeRoomCode,
+  type OnlineMoveMessage,
+  type OnlineProfileMessage,
+  type OnlineSnapshotMessage,
+  resolveSeatAssignments,
+} from '../utils/online-protocol';
+import { getMoveSoundEvent, playGameEffectSound } from '../utils/sound-effects';
+import { loadTicTacToeState, saveTicTacToeState } from '../utils/storage';
+
+export interface PlayerDisplayDefaults {
+  player1Name: string;
+  player2Name: string;
+  botName: string;
+}
+
+export interface UseTicTacToeOptions {
+  initialRoomCode?: string | null;
+  onRoomCodeChange?: (roomCode: string | null) => void;
+  transport?: OnlineRoomTransport;
+}
+
+interface InternalOnlineState {
+  roomCode: string | null;
+  invitedRoomCode: string | null;
+  rolePreference: OnlineRolePreference;
+  joinNonce: number;
+  status: OnlineConnectionStatus;
+  errorCode: OnlineConnectionErrorCode | null;
+  localSeat: PlayerRole | null;
+  hostParticipant: OnlineParticipant | null;
+  guestParticipant: OnlineParticipant | null;
+  roundSeq: number;
+}
+
+interface InternalGameState extends PersistedTicTacToeState {
+  board: BoardState;
+  moveLog: readonly MoveRecord[];
+  lastMove: { index: number; nonce: number } | null;
+  moveNonce: number;
+  online: InternalOnlineState;
+}
+
+type GameAction =
+  | {
+      type: 'APPLY_MOVE';
+      index: number;
+      defaults: PlayerDisplayDefaults;
+      playedAt: string;
+      matchId: string;
+    }
+  | {
+      type: 'APPLY_ONLINE_MOVE';
+      move: OnlineMoveMessage;
+      defaults: PlayerDisplayDefaults;
+    }
+  | { type: 'SET_MODE'; mode: GameMode }
+  | { type: 'SET_DIFFICULTY'; difficulty: BotDifficulty }
+  | { type: 'SET_PLAYER_NAME'; role: PlayerRole; name: string }
+  | { type: 'SET_PLAYER_COLOR'; role: PlayerRole; color: string }
+  | { type: 'TOGGLE_SOUND' }
+  | { type: 'UNDO_MOVE' }
+  | { type: 'REWIND_TO_MOVE'; moveNumber: number }
+  | { type: 'NEW_ROUND' }
+  | { type: 'START_ONLINE_NEW_ROUND'; nextRoundSeq: number }
+  | { type: 'SYNC_ONLINE_NEW_ROUND'; nextRoundSeq: number }
+  | { type: 'CLEAR_HISTORY' }
+  | {
+      type: 'ONLINE_CONNECTING';
+      roomCode: string;
+      rolePreference: OnlineRolePreference;
+    }
+  | { type: 'ONLINE_SET_INVITE'; invitedRoomCode: string | null }
+  | { type: 'ONLINE_SUBSCRIBED'; rolePreference: OnlineRolePreference }
+  | {
+      type: 'ONLINE_PRESENCE_UPDATED';
+      host: OnlineParticipant | null;
+      guest: OnlineParticipant | null;
+      localSeat: PlayerRole | null;
+    }
+  | { type: 'ONLINE_OPPONENT_PROFILE'; profile: OnlineProfileMessage }
+  | { type: 'ONLINE_SYNC_SNAPSHOT'; snapshot: OnlineSnapshotMessage }
+  | { type: 'ONLINE_ERROR'; errorCode: OnlineConnectionErrorCode }
+  | { type: 'ONLINE_CLEAR_ERROR' }
+  | { type: 'ONLINE_LEAVE' };
+
+function resolvePlayerName(rawName: string, fallback: string): string {
+  const trimmed = rawName.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+}
+
+function getActivePlayers(
+  state: Pick<InternalGameState, 'mode' | 'player1' | 'player2' | 'bot' | 'online'>,
+  defaults: PlayerDisplayDefaults,
+): {
+  player1: { name: string; color: string };
+  player2: { name: string; color: string };
+} {
+  if (state.mode === 'online') {
+    const localSeat = state.online.localSeat;
+    const hostParticipant = state.online.hostParticipant;
+    const guestParticipant = state.online.guestParticipant;
+
+    if (localSeat === 'player2') {
+      return {
+        player1: hostParticipant
+          ? {
+              name: resolvePlayerName(hostParticipant.name, defaults.player1Name),
+              color: hostParticipant.color,
+            }
+          : {
+              name: defaults.player1Name,
+              color: DEFAULT_PLAYER1_COLOR,
+            },
+        player2: {
+          name: resolvePlayerName(state.player1.name, defaults.player2Name),
+          color: state.player1.color,
+        },
+      };
+    }
+
+    if (localSeat === 'player1') {
+      return {
+        player1: {
+          name: resolvePlayerName(state.player1.name, defaults.player1Name),
+          color: state.player1.color,
+        },
+        player2: guestParticipant
+          ? {
+              name: resolvePlayerName(guestParticipant.name, defaults.player2Name),
+              color: guestParticipant.color,
+            }
+          : {
+              name: defaults.player2Name,
+              color: DEFAULT_PLAYER2_COLOR,
+            },
+      };
+    }
+
+    return {
+      player1: {
+        name: resolvePlayerName(state.player1.name, defaults.player1Name),
+        color: state.player1.color,
+      },
+      player2: {
+        name: defaults.player2Name,
+        color: DEFAULT_PLAYER2_COLOR,
+      },
+    };
+  }
+
+  return {
+    player1: {
+      name: resolvePlayerName(state.player1.name, defaults.player1Name),
+      color: state.player1.color,
+    },
+    player2:
+      state.mode === 'single'
+        ? {
+            name: resolvePlayerName(state.bot.name, defaults.botName),
+            color: state.bot.color,
+          }
+        : {
+            name: resolvePlayerName(state.player2.name, defaults.player2Name),
+            color: state.player2.color,
+          },
+  };
+}
+
+function createInitialOnlineState(
+  roomCode: string | null,
+  rolePreference: OnlineRolePreference = 'host',
+  joinNonce = 0,
+  invitedRoomCode: string | null = null,
+): InternalOnlineState {
+  return {
+    roomCode,
+    invitedRoomCode,
+    rolePreference,
+    joinNonce,
+    status: roomCode ? 'connecting' : 'idle',
+    errorCode: null,
+    localSeat: null,
+    hostParticipant: null,
+    guestParticipant: null,
+    roundSeq: 1,
+  };
+}
+
+function createInitialState(initialRoomCode: string | null): InternalGameState {
+  const persisted = loadTicTacToeState();
+  return {
+    ...persisted,
+    mode: 'online',
+    board: createEmptyBoard(),
+    moveLog: [],
+    lastMove: null,
+    moveNonce: 0,
+    online: createInitialOnlineState(null, initialRoomCode ? 'guest' : 'host', 0, initialRoomCode),
+  };
+}
+
+function resetBoardFields(state: InternalGameState): InternalGameState {
+  return {
+    ...state,
+    board: createEmptyBoard(),
+    moveLog: [],
+    lastMove: null,
+  };
+}
+
+function appendMoveToState(
+  state: InternalGameState,
+  params: {
+    index: number;
+    mark: PlayerMark;
+    defaults: PlayerDisplayDefaults;
+    playedAt: string;
+    matchId: string;
+    roundSeq?: number;
+  },
+): InternalGameState {
+  const { index, mark, defaults, playedAt, matchId, roundSeq } = params;
+  const playerRole: PlayerRole = mark === 'X' ? 'player1' : 'player2';
+  const activePlayers = getActivePlayers(state, defaults);
+  const actor = playerRole === 'player1' ? activePlayers.player1 : activePlayers.player2;
+  const position = getCellPosition(index);
+
+  const nextBoard = [...state.board];
+  nextBoard[index] = mark;
+
+  const nextNonce = state.moveNonce + 1;
+  const moveNumber = state.moveLog.length + 1;
+  const nextMove: MoveRecord = {
+    id: nextNonce,
+    moveNumber,
+    mark,
+    playerRole,
+    playerName: actor.name,
+    playerColor: actor.color,
+    cellIndex: index,
+    cellCode: position.code,
+    boardAfter: nextBoard,
+  };
+
+  const nextMoveLog = [...state.moveLog, nextMove];
+  const nextEval = evaluateBoard(nextBoard);
+  let nextMatchHistory = state.matchHistory;
+
+  if (nextEval.status !== 'playing') {
+    const winnerRole: PlayerRole | 'draw' =
+      nextEval.winResult === null
+        ? 'draw'
+        : nextEval.winResult.winner === 'X'
+          ? 'player1'
+          : 'player2';
+    const winnerMark = nextEval.winResult?.winner ?? null;
+    const winnerName =
+      winnerRole === 'draw'
+        ? null
+        : winnerRole === 'player1'
+          ? activePlayers.player1.name
+          : activePlayers.player2.name;
+
+    const nextGameNumber = (state.matchHistory[0]?.gameNumber ?? 0) + 1;
+    const newRecord: MatchRecord = {
+      id: matchId,
+      gameNumber: nextGameNumber,
+      mode: state.mode,
+      difficulty: state.mode === 'single' ? state.difficulty : null,
+      player1Name: activePlayers.player1.name,
+      player1Color: activePlayers.player1.color,
+      player2Name: activePlayers.player2.name,
+      player2Color: activePlayers.player2.color,
+      winnerRole,
+      winnerMark,
+      winnerName,
+      totalMoves: nextMoveLog.length,
+      playedAt,
+    };
+
+    nextMatchHistory = [newRecord, ...state.matchHistory].slice(0, MAX_MATCH_HISTORY_ITEMS);
+  }
+
+  return {
+    ...state,
+    board: nextBoard,
+    moveLog: nextMoveLog,
+    lastMove: { index, nonce: nextNonce },
+    moveNonce: nextNonce,
+    matchHistory: nextMatchHistory,
+    online: roundSeq ? { ...state.online, roundSeq } : state.online,
+  };
+}
+
+function canApplyOnlineMove(state: InternalGameState, move: OnlineMoveMessage): boolean {
+  if (state.mode !== 'online') {
+    return false;
+  }
+  if (move.cellIndex < 0 || move.cellIndex > 8 || state.board[move.cellIndex] !== null) {
+    return false;
+  }
+  if (evaluateBoard(state.board).status !== 'playing') {
+    return false;
+  }
+  const expectedMoveNumber = state.moveLog.length + 1;
+  const expectedMark = getTurnMark(state.moveLog.length);
+  if (move.moveNumber !== expectedMoveNumber || move.mark !== expectedMark) {
+    return false;
+  }
+  return (
+    move.roundSeq === state.online.roundSeq ||
+    (state.moveLog.length === 0 &&
+      move.moveNumber === 1 &&
+      move.mark === 'X' &&
+      move.roundSeq >= state.online.roundSeq)
+  );
+}
+
+function gameReducer(state: InternalGameState, action: GameAction): InternalGameState {
+  switch (action.type) {
+    case 'APPLY_MOVE': {
+      const { index, defaults, playedAt, matchId } = action;
+      if (index < 0 || index > 8 || state.board[index] !== null) {
+        return state;
+      }
+      if (evaluateBoard(state.board).status !== 'playing') {
+        return state;
+      }
+
+      const mark: PlayerMark = getTurnMark(state.moveLog.length);
+      return appendMoveToState(state, { index, mark, defaults, playedAt, matchId });
+    }
+
+    case 'APPLY_ONLINE_MOVE': {
+      const { move, defaults } = action;
+      if (!canApplyOnlineMove(state, move)) {
+        return state;
+      }
+      return appendMoveToState(state, {
+        index: move.cellIndex,
+        mark: move.mark,
+        defaults,
+        playedAt: move.playedAt,
+        matchId: move.matchId,
+        roundSeq: move.roundSeq,
+      });
+    }
+
+    case 'SET_MODE': {
+      // Online mode is the only active mode for now.
+      return state;
+    }
+
+    case 'SET_DIFFICULTY': {
+      if (action.difficulty === state.difficulty) {
+        return state;
+      }
+      return resetBoardFields({ ...state, difficulty: action.difficulty });
+    }
+
+    case 'SET_PLAYER_NAME': {
+      const nextName = action.name.slice(0, PLAYER_NAME_MAX_LENGTH);
+      if (state.mode === 'online' || action.role === 'player1') {
+        return { ...state, player1: { ...state.player1, name: nextName } };
+      }
+      return { ...state, player2: { ...state.player2, name: nextName } };
+    }
+
+    case 'SET_PLAYER_COLOR': {
+      if (state.mode === 'online' || action.role === 'player1') {
+        const nextColor = normalizeHexColor(action.color, DEFAULT_PLAYER1_COLOR);
+        return { ...state, player1: { ...state.player1, color: nextColor } };
+      }
+      const nextColor = normalizeHexColor(action.color, DEFAULT_PLAYER2_COLOR);
+      return { ...state, player2: { ...state.player2, color: nextColor } };
+    }
+
+    case 'TOGGLE_SOUND': {
+      return { ...state, soundEnabled: !state.soundEnabled };
+    }
+
+    case 'UNDO_MOVE': {
+      if (state.mode === 'online' || state.moveLog.length === 0) {
+        return state;
+      }
+      if (evaluateBoard(state.board).status !== 'playing') {
+        return state;
+      }
+
+      const stepsBack =
+        state.mode === 'single' &&
+        getTurnMark(state.moveLog.length) === 'X' &&
+        state.moveLog.length >= 2
+          ? 2
+          : 1;
+      const targetCount = Math.max(0, state.moveLog.length - stepsBack);
+      const nextMoveLog = state.moveLog.slice(0, targetCount);
+      const lastRemaining = nextMoveLog[nextMoveLog.length - 1];
+
+      return {
+        ...state,
+        board: lastRemaining ? lastRemaining.boardAfter : createEmptyBoard(),
+        moveLog: nextMoveLog,
+        lastMove: lastRemaining
+          ? { index: lastRemaining.cellIndex, nonce: lastRemaining.id }
+          : null,
+      };
+    }
+
+    case 'REWIND_TO_MOVE': {
+      if (state.mode === 'online') {
+        return state;
+      }
+      if (evaluateBoard(state.board).status !== 'playing') {
+        return state;
+      }
+      if (action.moveNumber < 0 || action.moveNumber >= state.moveLog.length) {
+        return state;
+      }
+      const nextMoveLog = state.moveLog.slice(0, action.moveNumber);
+      const lastRemaining = nextMoveLog[nextMoveLog.length - 1];
+
+      return {
+        ...state,
+        board: lastRemaining ? lastRemaining.boardAfter : createEmptyBoard(),
+        moveLog: nextMoveLog,
+        lastMove: lastRemaining
+          ? { index: lastRemaining.cellIndex, nonce: lastRemaining.id }
+          : null,
+      };
+    }
+
+    case 'NEW_ROUND': {
+      return resetBoardFields(state);
+    }
+
+    case 'START_ONLINE_NEW_ROUND': {
+      return {
+        ...resetBoardFields(state),
+        online: {
+          ...state.online,
+          roundSeq: action.nextRoundSeq,
+        },
+      };
+    }
+
+    case 'SYNC_ONLINE_NEW_ROUND': {
+      if (action.nextRoundSeq <= state.online.roundSeq) {
+        return state;
+      }
+      return {
+        ...resetBoardFields(state),
+        online: {
+          ...state.online,
+          roundSeq: action.nextRoundSeq,
+        },
+      };
+    }
+
+    case 'CLEAR_HISTORY': {
+      return { ...state, matchHistory: [] };
+    }
+
+    case 'ONLINE_CONNECTING': {
+      return {
+        ...resetBoardFields(state),
+        mode: 'online',
+        online: createInitialOnlineState(
+          action.roomCode,
+          action.rolePreference,
+          state.online.joinNonce + 1,
+          null,
+        ),
+      };
+    }
+
+    case 'ONLINE_SET_INVITE': {
+      return {
+        ...state,
+        mode: 'online',
+        online: {
+          ...state.online,
+          invitedRoomCode: action.invitedRoomCode,
+          rolePreference: action.invitedRoomCode ? 'guest' : 'host',
+          errorCode: null,
+        },
+      };
+    }
+
+    case 'ONLINE_SUBSCRIBED': {
+      if (state.mode !== 'online' || state.online.roomCode === null) {
+        return state;
+      }
+      const nextStatus: OnlineConnectionStatus =
+        state.online.hostParticipant && state.online.guestParticipant ? 'connected' : 'waiting';
+      return {
+        ...state,
+        online: {
+          ...state.online,
+          status: nextStatus,
+          errorCode: null,
+          localSeat:
+            state.online.localSeat ??
+            (action.rolePreference === 'host' ? 'player1' : state.online.localSeat),
+        },
+      };
+    }
+
+    case 'ONLINE_PRESENCE_UPDATED': {
+      if (state.mode !== 'online' || state.online.roomCode === null) {
+        return state;
+      }
+      const hasOpponent = action.host !== null && action.guest !== null;
+      const resolvedSeat =
+        action.localSeat ??
+        (action.host === null && action.guest === null ? state.online.localSeat : null);
+      return {
+        ...state,
+        online: {
+          ...state.online,
+          status: hasOpponent ? 'connected' : 'waiting',
+          errorCode: null,
+          hostParticipant: action.host,
+          guestParticipant: action.guest,
+          localSeat: resolvedSeat,
+        },
+      };
+    }
+
+    case 'ONLINE_OPPONENT_PROFILE': {
+      if (state.mode !== 'online') {
+        return state;
+      }
+      const { profile } = action;
+      const updateParticipant = (
+        participant: OnlineParticipant | null,
+      ): OnlineParticipant | null =>
+        participant && participant.clientId === profile.clientId
+          ? {
+              ...participant,
+              name: profile.name,
+              color: profile.color,
+            }
+          : participant;
+
+      return {
+        ...state,
+        online: {
+          ...state.online,
+          hostParticipant: updateParticipant(state.online.hostParticipant),
+          guestParticipant: updateParticipant(state.online.guestParticipant),
+        },
+      };
+    }
+
+    case 'ONLINE_SYNC_SNAPSHOT': {
+      if (state.mode !== 'online' || state.online.localSeat !== 'player2') {
+        return state;
+      }
+      const { snapshot } = action;
+      if (
+        snapshot.roundSeq < state.online.roundSeq ||
+        (snapshot.roundSeq === state.online.roundSeq &&
+          snapshot.moveLog.length <= state.moveLog.length)
+      ) {
+        return state;
+      }
+
+      let nextNonce = state.moveNonce;
+      const syncedMoves: MoveRecord[] = snapshot.moveLog.map((move) => {
+        nextNonce += 1;
+        return {
+          ...move,
+          id: nextNonce,
+        };
+      });
+      const lastSynced = syncedMoves[syncedMoves.length - 1];
+
+      return {
+        ...state,
+        board: snapshot.board,
+        moveLog: syncedMoves,
+        lastMove: lastSynced ? { index: lastSynced.cellIndex, nonce: lastSynced.id } : null,
+        moveNonce: nextNonce,
+        online: {
+          ...state.online,
+          roundSeq: snapshot.roundSeq,
+        },
+      };
+    }
+
+    case 'ONLINE_ERROR': {
+      return {
+        ...state,
+        online: {
+          ...state.online,
+          status: 'error',
+          errorCode: action.errorCode,
+        },
+      };
+    }
+
+    case 'ONLINE_CLEAR_ERROR': {
+      if (state.online.roomCode !== null) {
+        return {
+          ...resetBoardFields(state),
+          online: createInitialOnlineState(null, 'host', state.online.joinNonce, null),
+        };
+      }
+      return {
+        ...state,
+        online: {
+          ...state.online,
+          status: 'idle',
+          errorCode: null,
+        },
+      };
+    }
+
+    case 'ONLINE_LEAVE': {
+      return {
+        ...resetBoardFields(state),
+        online: createInitialOnlineState(null, 'host', state.online.joinNonce, null),
+      };
+    }
+
+    default:
+      return state;
+  }
+}
+
+export interface TicTacToeGameController {
+  mode: GameMode;
+  difficulty: BotDifficulty;
+  soundEnabled: boolean;
+  player1Config: PlayerConfig;
+  player2Config: PlayerConfig;
+  player1DisplayName: string;
+  player2DisplayName: string;
+  board: BoardState;
+  moveLog: readonly MoveRecord[];
+  lastMove: { index: number; nonce: number } | null;
+  status: GameStatus;
+  winResult: WinResult | null;
+  currentTurn: PlayerMark;
+  isBotTurn: boolean;
+  canUndo: boolean;
+  matchHistory: readonly MatchRecord[];
+  scoreboard: {
+    player1Wins: number;
+    player2Wins: number;
+    draws: number;
+    totalMatches: number;
+  };
+  highlightedCellIndex: number | null;
+  online: OnlineRoomState;
+  isOnlineConfigured: boolean;
+  isOnlineWaitingForTurn: boolean;
+  canStartNewRound: boolean;
+  setHighlightedCellIndex: (index: number | null) => void;
+  selectTile: (index: number) => void;
+  setMode: (mode: GameMode) => void;
+  setDifficulty: (difficulty: BotDifficulty) => void;
+  setPlayerName: (role: PlayerRole, name: string) => void;
+  setPlayerColor: (role: PlayerRole, color: string) => void;
+  toggleSound: () => void;
+  undoMove: () => void;
+  rewindToMove: (moveNumber: number) => void;
+  startNewRound: () => void;
+  clearMatchHistory: () => void;
+  createOnlineRoom: () => string | null;
+  joinOnlineRoom: (rawCode: string) => boolean;
+  leaveOnlineRoom: () => void;
+  clearOnlineError: () => void;
+}
+
+function createMatchId(nonce: number): string {
+  return `match-${Date.now()}-${nonce}`;
+}
+
+/** Coordinates local AI, same-device multiplayer, and Supabase Realtime online rooms. */
+export function useTicTacToeGame(
+  defaults: PlayerDisplayDefaults,
+  options: UseTicTacToeOptions = {},
+): TicTacToeGameController {
+  const { player1Name, player2Name, botName } = defaults;
+  const resolvedDefaults = useMemo(
+    () => ({ player1Name, player2Name, botName }),
+    [player1Name, player2Name, botName],
+  );
+  const transport = options.transport ?? defaultSupabaseRoomTransport;
+  const onRoomCodeChange = options.onRoomCodeChange;
+  const initialNormalizedRoom = useMemo(
+    () => normalizeRoomCode(options.initialRoomCode),
+    [options.initialRoomCode],
+  );
+
+  const [localClientId] = useState<string>(() => generateOpaqueClientId());
+  const [state, dispatch] = useReducer(gameReducer, initialNormalizedRoom, createInitialState);
+  const [highlightedCellIndex, setHighlightedCellIndex] = useState<number | null>(null);
+
+  const connectionRef = useRef<OnlineRoomConnection | null>(null);
+  const localJoinedAtRef = useRef<number | null>(null);
+  const syncedProfileRef = useRef<{
+    connection: OnlineRoomConnection;
+    name: string;
+    color: string;
+  } | null>(null);
+  const lastPresenceTrackAtRef = useRef(0);
+  const presenceTrackTimerRef = useRef<number | null>(null);
+  const prevOpponentIdRef = useRef<string | null>(null);
+  const prevInitialRoomPropRef = useRef<string | null>(initialNormalizedRoom);
+
+  const isOnlineConfigured = transport.isConfigured();
+  const evaluation = evaluateBoard(state.board);
+  const currentTurn = getTurnMark(state.moveLog.length);
+  const isBotTurn = false;
+
+  const activePlayers = getActivePlayers(state, resolvedDefaults);
+
+  let player1Config: PlayerConfig = state.player1;
+  let player2Config: PlayerConfig = state.mode === 'single' ? state.bot : state.player2;
+  if (state.mode === 'online') {
+    if (state.online.localSeat === 'player2') {
+      player1Config = state.online.hostParticipant
+        ? {
+            name: state.online.hostParticipant.name,
+            color: state.online.hostParticipant.color,
+          }
+        : { name: '', color: DEFAULT_PLAYER1_COLOR };
+      player2Config = state.player1;
+    } else if (state.online.localSeat === 'player1') {
+      player1Config = state.player1;
+      player2Config = state.online.guestParticipant
+        ? {
+            name: state.online.guestParticipant.name,
+            color: state.online.guestParticipant.color,
+          }
+        : { name: '', color: DEFAULT_PLAYER2_COLOR };
+    } else {
+      player1Config = state.player1;
+      player2Config = { name: '', color: DEFAULT_PLAYER2_COLOR };
+    }
+  }
+
+  const opponentPresent =
+    state.online.status === 'connected' &&
+    state.online.hostParticipant !== null &&
+    state.online.guestParticipant !== null;
+
+  const expectedOnlineSeat: PlayerRole = currentTurn === 'X' ? 'player1' : 'player2';
+  const isOnlineBoardLocked =
+    state.mode === 'online' && (!opponentPresent || state.online.localSeat !== expectedOnlineSeat);
+  const isOnlineWaitingForTurn =
+    state.mode === 'online' &&
+    evaluation.status === 'playing' &&
+    opponentPresent &&
+    state.online.localSeat !== expectedOnlineSeat;
+
+  const latestRef = useRef({
+    state,
+    resolvedDefaults,
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      state,
+      resolvedDefaults,
+    };
+  });
+
+  // Sync external URL ?room= changes (such as browser Back/Forward navigation) into invite state.
+  useEffect(() => {
+    if (initialNormalizedRoom === prevInitialRoomPropRef.current) {
+      return;
+    }
+    prevInitialRoomPropRef.current = initialNormalizedRoom;
+
+    const currentRoomCode = latestRef.current.state.online.roomCode;
+    if (initialNormalizedRoom !== null && initialNormalizedRoom === currentRoomCode) {
+      return;
+    }
+
+    if (initialNormalizedRoom !== null) {
+      if (currentRoomCode !== null) {
+        dispatch({ type: 'ONLINE_LEAVE' });
+      }
+      dispatch({ type: 'ONLINE_SET_INVITE', invitedRoomCode: initialNormalizedRoom });
+    } else {
+      if (currentRoomCode !== null) {
+        dispatch({ type: 'ONLINE_LEAVE' });
+      }
+      if (latestRef.current.state.online.invitedRoomCode !== null) {
+        dispatch({ type: 'ONLINE_SET_INVITE', invitedRoomCode: null });
+      }
+    }
+  }, [initialNormalizedRoom]);
+
+  const scoreboard = state.matchHistory.reduce(
+    (acc, match) => {
+      acc.totalMatches += 1;
+      if (match.winnerRole === 'player1') acc.player1Wins += 1;
+      else if (match.winnerRole === 'player2') acc.player2Wins += 1;
+      else acc.draws += 1;
+      return acc;
+    },
+    { player1Wins: 0, player2Wins: 0, draws: 0, totalMatches: 0 },
+  );
+
+  useEffect(() => {
+    saveTicTacToeState({
+      mode: state.mode,
+      difficulty: state.difficulty,
+      soundEnabled: state.soundEnabled,
+      player1: state.player1,
+      player2: state.player2,
+      bot: state.bot,
+      matchHistory: state.matchHistory,
+    });
+  }, [
+    state.mode,
+    state.difficulty,
+    state.soundEnabled,
+    state.player1,
+    state.player2,
+    state.bot,
+    state.matchHistory,
+  ]);
+
+  // Manage Supabase Realtime connection lifecycle cleanly across strict mode, room switches, & unmount.
+  useEffect(() => {
+    const targetRoomCode = state.online.roomCode;
+    const rolePreference = state.online.rolePreference;
+    const joinNonce = state.online.joinNonce;
+
+    if (state.mode !== 'online' || !targetRoomCode || joinNonce === 0) {
+      if (presenceTrackTimerRef.current !== null) {
+        window.clearTimeout(presenceTrackTimerRef.current);
+        presenceTrackTimerRef.current = null;
+      }
+      prevOpponentIdRef.current = null;
+      connectionRef.current = null;
+      localJoinedAtRef.current = null;
+      syncedProfileRef.current = null;
+      lastPresenceTrackAtRef.current = 0;
+      return;
+    }
+
+    if (!transport.isConfigured()) {
+      dispatch({ type: 'ONLINE_ERROR', errorCode: 'missing_config' });
+      return;
+    }
+
+    let disposed = false;
+    prevOpponentIdRef.current = null;
+    const joinedAt = Date.now();
+    localJoinedAtRef.current = joinedAt;
+    lastPresenceTrackAtRef.current = 0;
+    const initialSnapshot = latestRef.current;
+
+    const connection = transport.connect({
+      roomCode: targetRoomCode,
+      localParticipant: {
+        clientId: localClientId,
+        rolePreference,
+        joinedAt,
+        name: initialSnapshot.state.player1.name,
+        color: initialSnapshot.state.player1.color,
+      },
+      handlers: {
+        onSubscribed: () => {
+          if (disposed) return;
+          dispatch({
+            type: 'ONLINE_SUBSCRIBED',
+            rolePreference,
+          });
+        },
+        onPresenceSync: (participants) => {
+          if (disposed) return;
+          const assignment = resolveSeatAssignments(participants, localClientId);
+          if (assignment.isRoomFull) {
+            void connection.disconnect();
+            connectionRef.current = null;
+            dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_full' });
+            return;
+          }
+
+          dispatch({
+            type: 'ONLINE_PRESENCE_UPDATED',
+            host: assignment.host,
+            guest: assignment.guest,
+            localSeat: assignment.localSeat,
+          });
+
+          const opponentId =
+            assignment.localSeat === 'player1'
+              ? (assignment.guest?.clientId ?? null)
+              : (assignment.host?.clientId ?? null);
+
+          if (opponentId !== null && opponentId !== prevOpponentIdRef.current) {
+            const snapshot = latestRef.current;
+            if (assignment.localSeat === 'player1') {
+              void connection.sendSnapshot({
+                clientId: localClientId,
+                roundSeq: snapshot.state.online.roundSeq,
+                board: snapshot.state.board,
+                moveLog: snapshot.state.moveLog,
+              });
+            } else if (assignment.localSeat === 'player2') {
+              void connection.sendSnapshotRequest({ clientId: localClientId });
+            }
+          }
+          prevOpponentIdRef.current = opponentId;
+        },
+        onMove: (move) => {
+          if (disposed || move.clientId === localClientId) {
+            return;
+          }
+          const snapshot = latestRef.current;
+          const seat = snapshot.state.online.localSeat;
+          if (seat === 'player1' && move.mark !== 'O') {
+            return;
+          }
+          if (seat === 'player2' && move.mark !== 'X') {
+            return;
+          }
+
+          if (snapshot.state.soundEnabled && canApplyOnlineMove(snapshot.state, move)) {
+            const nextBoard = [...snapshot.state.board];
+            nextBoard[move.cellIndex] = move.mark;
+            const nextEval = evaluateBoard(nextBoard);
+            if (nextEval.status === 'won') playGameEffectSound('win');
+            else if (nextEval.status === 'draw') playGameEffectSound('draw');
+            else playGameEffectSound(getMoveSoundEvent(move.mark));
+          }
+
+          dispatch({
+            type: 'APPLY_ONLINE_MOVE',
+            move,
+            defaults: snapshot.resolvedDefaults,
+          });
+        },
+        onNewRound: (message) => {
+          if (disposed || message.clientId === localClientId) {
+            return;
+          }
+          setHighlightedCellIndex(null);
+          dispatch({
+            type: 'SYNC_ONLINE_NEW_ROUND',
+            nextRoundSeq: message.nextRoundSeq,
+          });
+        },
+        onProfileUpdate: (profile) => {
+          if (disposed || profile.clientId === localClientId) {
+            return;
+          }
+          dispatch({ type: 'ONLINE_OPPONENT_PROFILE', profile });
+        },
+        onSnapshot: (snapshot) => {
+          if (disposed || snapshot.clientId === localClientId) {
+            return;
+          }
+          const hostId = latestRef.current.state.online.hostParticipant?.clientId;
+          if (hostId && hostId !== snapshot.clientId) {
+            return;
+          }
+          dispatch({ type: 'ONLINE_SYNC_SNAPSHOT', snapshot });
+        },
+        onSnapshotRequest: (request) => {
+          if (disposed || request.clientId === localClientId) {
+            return;
+          }
+          const snapshot = latestRef.current;
+          if (snapshot.state.online.localSeat !== 'player1') {
+            return;
+          }
+          void connection.sendSnapshot({
+            clientId: localClientId,
+            roundSeq: snapshot.state.online.roundSeq,
+            board: snapshot.state.board,
+            moveLog: snapshot.state.moveLog,
+          });
+        },
+        onError: (errorCode) => {
+          if (disposed) return;
+          dispatch({ type: 'ONLINE_ERROR', errorCode });
+        },
+      },
+    });
+
+    connectionRef.current = connection;
+    syncedProfileRef.current = {
+      connection,
+      name: initialSnapshot.state.player1.name,
+      color: initialSnapshot.state.player1.color,
+    };
+
+    return () => {
+      disposed = true;
+      prevOpponentIdRef.current = null;
+      if (presenceTrackTimerRef.current !== null) {
+        window.clearTimeout(presenceTrackTimerRef.current);
+        presenceTrackTimerRef.current = null;
+      }
+      if (connectionRef.current === connection) {
+        connectionRef.current = null;
+        localJoinedAtRef.current = null;
+        lastPresenceTrackAtRef.current = 0;
+      }
+      if (syncedProfileRef.current?.connection === connection) {
+        syncedProfileRef.current = null;
+      }
+      void connection.disconnect();
+    };
+  }, [
+    state.mode,
+    state.online.roomCode,
+    state.online.rolePreference,
+    state.online.joinNonce,
+    transport,
+    localClientId,
+  ]);
+
+  // Sync local profile edits to active Supabase room without triggering presence loops.
+  useEffect(() => {
+    const connection = connectionRef.current;
+    if (
+      state.mode !== 'online' ||
+      !connection ||
+      (state.online.status !== 'waiting' && state.online.status !== 'connected')
+    ) {
+      return;
+    }
+
+    const lastSynced = syncedProfileRef.current;
+    if (
+      lastSynced &&
+      lastSynced.connection === connection &&
+      lastSynced.name === state.player1.name &&
+      lastSynced.color === state.player1.color
+    ) {
+      return;
+    }
+
+    syncedProfileRef.current = {
+      connection,
+      name: state.player1.name,
+      color: state.player1.color,
+    };
+
+    void connection.sendProfileUpdate({
+      clientId: localClientId,
+      name: state.player1.name,
+      color: state.player1.color,
+    });
+
+    const joinedAt = localJoinedAtRef.current ?? Date.now();
+    localJoinedAtRef.current = joinedAt;
+    const presencePayload: OnlineParticipant = {
+      clientId: localClientId,
+      rolePreference: state.online.rolePreference,
+      joinedAt,
+      name: state.player1.name,
+      color: state.player1.color,
+    };
+
+    if (presenceTrackTimerRef.current !== null) {
+      window.clearTimeout(presenceTrackTimerRef.current);
+      presenceTrackTimerRef.current = null;
+    }
+
+    const elapsed = Date.now() - lastPresenceTrackAtRef.current;
+    if (elapsed >= 500) {
+      lastPresenceTrackAtRef.current = Date.now();
+      void connection.trackPresence(presencePayload);
+      return;
+    }
+
+    const expectedRolePreference = state.online.rolePreference;
+    presenceTrackTimerRef.current = window.setTimeout(() => {
+      presenceTrackTimerRef.current = null;
+      if (connectionRef.current !== connection) {
+        return;
+      }
+      const latestPlayer = latestRef.current.state.player1;
+      lastPresenceTrackAtRef.current = Date.now();
+      void connection.trackPresence({
+        clientId: localClientId,
+        rolePreference: expectedRolePreference,
+        joinedAt,
+        name: latestPlayer.name,
+        color: latestPlayer.color,
+      });
+    }, 500 - elapsed);
+  }, [
+    state.mode,
+    state.player1.name,
+    state.player1.color,
+    state.online.status,
+    state.online.rolePreference,
+    localClientId,
+  ]);
+
+  const selectTile = useCallback(
+    (index: number) => {
+      if (isBotTurn || evaluation.status !== 'playing' || state.board[index] !== null) {
+        return;
+      }
+
+      if (state.mode === 'online') {
+        if (isOnlineBoardLocked) {
+          return;
+        }
+        const actor = currentTurn === 'X' ? activePlayers.player1 : activePlayers.player2;
+        const move: OnlineMoveMessage = {
+          clientId: localClientId,
+          roundSeq: state.online.roundSeq,
+          moveNumber: state.moveLog.length + 1,
+          cellIndex: index,
+          mark: currentTurn,
+          playerName: actor.name,
+          playerColor: actor.color,
+          playedAt: new Date().toISOString(),
+          matchId: createMatchId(state.moveNonce + 1),
+        };
+
+        if (state.soundEnabled) {
+          const nextBoard = [...state.board];
+          nextBoard[index] = currentTurn;
+          const nextEval = evaluateBoard(nextBoard);
+          if (nextEval.status === 'won') playGameEffectSound('win');
+          else if (nextEval.status === 'draw') playGameEffectSound('draw');
+          else playGameEffectSound(getMoveSoundEvent(currentTurn));
+        }
+
+        dispatch({
+          type: 'APPLY_ONLINE_MOVE',
+          move,
+          defaults: resolvedDefaults,
+        });
+        void connectionRef.current?.sendMove(move);
+        return;
+      }
+
+      if (state.soundEnabled) {
+        const nextBoard = [...state.board];
+        nextBoard[index] = currentTurn;
+        const nextEval = evaluateBoard(nextBoard);
+        if (nextEval.status === 'won') playGameEffectSound('win');
+        else if (nextEval.status === 'draw') playGameEffectSound('draw');
+        else playGameEffectSound(getMoveSoundEvent(currentTurn));
+      }
+
+      dispatch({
+        type: 'APPLY_MOVE',
+        index,
+        defaults: resolvedDefaults,
+        playedAt: new Date().toISOString(),
+        matchId: createMatchId(state.moveNonce + 1),
+      });
+    },
+    [
+      isBotTurn,
+      evaluation.status,
+      state.board,
+      state.mode,
+      isOnlineBoardLocked,
+      currentTurn,
+      activePlayers,
+      localClientId,
+      state.online.roundSeq,
+      state.moveLog.length,
+      state.moveNonce,
+      state.soundEnabled,
+      resolvedDefaults,
+    ],
+  );
+
+  const setMode = useCallback((mode: GameMode) => {
+    setHighlightedCellIndex(null);
+    dispatch({ type: 'SET_MODE', mode });
+  }, []);
+
+  const setDifficulty = useCallback((difficulty: BotDifficulty) => {
+    setHighlightedCellIndex(null);
+    dispatch({ type: 'SET_DIFFICULTY', difficulty });
+  }, []);
+
+  const setPlayerName = useCallback((role: PlayerRole, name: string) => {
+    dispatch({ type: 'SET_PLAYER_NAME', role, name });
+  }, []);
+
+  const setPlayerColor = useCallback((role: PlayerRole, color: string) => {
+    dispatch({ type: 'SET_PLAYER_COLOR', role, color });
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    dispatch({ type: 'TOGGLE_SOUND' });
+  }, []);
+
+  const undoMove = useCallback(() => {
+    setHighlightedCellIndex(null);
+    dispatch({ type: 'UNDO_MOVE' });
+  }, []);
+
+  const rewindToMove = useCallback((moveNumber: number) => {
+    setHighlightedCellIndex(null);
+    dispatch({ type: 'REWIND_TO_MOVE', moveNumber });
+  }, []);
+
+  const startNewRound = useCallback(() => {
+    setHighlightedCellIndex(null);
+    if (state.mode === 'online') {
+      if (!opponentPresent) {
+        return;
+      }
+      const nextRoundSeq = state.online.roundSeq + 1;
+      dispatch({ type: 'START_ONLINE_NEW_ROUND', nextRoundSeq });
+      void connectionRef.current?.sendNewRound({
+        clientId: localClientId,
+        nextRoundSeq,
+      });
+      return;
+    }
+    dispatch({ type: 'NEW_ROUND' });
+  }, [state.mode, opponentPresent, state.online.roundSeq, localClientId]);
+
+  const clearMatchHistory = useCallback(() => {
+    dispatch({ type: 'CLEAR_HISTORY' });
+  }, []);
+
+  const createOnlineRoom = useCallback((): string | null => {
+    setHighlightedCellIndex(null);
+    if (!isOnlineConfigured) {
+      dispatch({ type: 'ONLINE_ERROR', errorCode: 'missing_config' });
+      return null;
+    }
+
+    const roomCode = generateRoomCode();
+    dispatch({ type: 'ONLINE_CONNECTING', roomCode, rolePreference: 'host' });
+    onRoomCodeChange?.(roomCode);
+    return roomCode;
+  }, [isOnlineConfigured, onRoomCodeChange]);
+
+  const joinOnlineRoom = useCallback(
+    (rawCode: string): boolean => {
+      setHighlightedCellIndex(null);
+      if (!isOnlineConfigured) {
+        dispatch({ type: 'ONLINE_ERROR', errorCode: 'missing_config' });
+        return false;
+      }
+
+      const normalized = normalizeRoomCode(rawCode);
+      if (!normalized) {
+        dispatch({ type: 'ONLINE_ERROR', errorCode: 'invalid_room_code' });
+        return false;
+      }
+
+      dispatch({
+        type: 'ONLINE_CONNECTING',
+        roomCode: normalized,
+        rolePreference: 'guest',
+      });
+      onRoomCodeChange?.(normalized);
+      return true;
+    },
+    [isOnlineConfigured, onRoomCodeChange],
+  );
+
+  const leaveOnlineRoom = useCallback(() => {
+    setHighlightedCellIndex(null);
+    dispatch({ type: 'ONLINE_LEAVE' });
+    onRoomCodeChange?.(null);
+  }, [onRoomCodeChange]);
+
+  const clearOnlineError = useCallback(() => {
+    if (state.online.roomCode !== null) {
+      onRoomCodeChange?.(null);
+    }
+    dispatch({ type: 'ONLINE_CLEAR_ERROR' });
+  }, [state.online.roomCode, onRoomCodeChange]);
+
+  const canUndo =
+    state.mode !== 'online' && evaluation.status === 'playing' && state.moveLog.length > 0;
+  const canStartNewRound = state.mode !== 'online' || opponentPresent;
+
+  const onlineState: OnlineRoomState = {
+    isConfigured: isOnlineConfigured,
+    roomCode: state.online.roomCode,
+    invitedRoomCode: state.online.invitedRoomCode,
+    status: state.online.status,
+    errorCode: state.online.errorCode,
+    localSeat: state.online.localSeat,
+    localClientId,
+    hostParticipant: state.online.hostParticipant,
+    guestParticipant: state.online.guestParticipant,
+    roundSeq: state.online.roundSeq,
+  };
+
+  return {
+    mode: state.mode,
+    difficulty: state.difficulty,
+    soundEnabled: state.soundEnabled,
+    player1Config,
+    player2Config,
+    player1DisplayName: activePlayers.player1.name,
+    player2DisplayName: activePlayers.player2.name,
+    board: state.board,
+    moveLog: state.moveLog,
+    lastMove: state.lastMove,
+    status: evaluation.status,
+    winResult: evaluation.winResult,
+    currentTurn,
+    isBotTurn,
+    canUndo,
+    matchHistory: state.matchHistory,
+    scoreboard,
+    highlightedCellIndex,
+    online: onlineState,
+    isOnlineConfigured,
+    isOnlineWaitingForTurn,
+    canStartNewRound,
+    setHighlightedCellIndex,
+    selectTile,
+    setMode,
+    setDifficulty,
+    setPlayerName,
+    setPlayerColor,
+    toggleSound,
+    undoMove,
+    rewindToMove,
+    startNewRound,
+    clearMatchHistory,
+    createOnlineRoom,
+    joinOnlineRoom,
+    leaveOnlineRoom,
+    clearOnlineError,
+  };
+}

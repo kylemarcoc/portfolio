@@ -1,0 +1,209 @@
+.tileButton {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease-out,
+    background-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+@media (hover: hover) {
+  .tileInteractive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -8px var(--tile-glow, rgb(15 118 110 / 25%));
+  }
+}
+
+.tileInteractive:active {
+  transform: scale(0.95);
+}
+
+.ghostMark {
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 140ms ease-out,
+    transform 160ms ease-out;
+}
+
+@media (hover: hover) {
+  .tileInteractive:hover .ghostMark {
+    opacity: 0.24;
+    transform: scale(0.96);
+  }
+}
+
+.tileInteractive:focus-visible .ghostMark {
+  opacity: 0.26;
+  transform: scale(0.96);
+}
+
+.tileFlash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, var(--tile-tint) 0%, transparent 72%);
+  animation: tileFlashPop 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tileRipple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  height: 68%;
+  border-radius: 9999px;
+  border: 2.5px solid var(--tile-color);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: tileRippleExpand 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tileSpark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: var(--tile-color);
+  pointer-events: none;
+  animation: tileSparkBurst 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.markEnter {
+  animation: markSpring 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.strokeX1 {
+  stroke-dasharray: 84;
+  stroke-dashoffset: 84;
+  animation: strokeDraw 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.strokeX2 {
+  stroke-dasharray: 84;
+  stroke-dashoffset: 84;
+  animation: strokeDraw 170ms cubic-bezier(0.22, 1, 0.36, 1) 85ms forwards;
+}
+
+.strokeO {
+  stroke-dasharray: 184;
+  stroke-dashoffset: 184;
+  animation: strokeDraw 270ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.winningTile {
+  animation: winTilePulse 1.4s ease-in-out infinite;
+}
+
+.winStrikeLine {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: winStrikeDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards;
+}
+
+@keyframes tileFlashPop {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tileRippleExpand {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.32);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.42);
+  }
+}
+
+@keyframes tileSparkBurst {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(-8px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(-38px) scale(0.25);
+  }
+}
+
+@keyframes markSpring {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.74);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes strokeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes winTilePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--tile-tint);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--tile-glow);
+  }
+}
+
+@keyframes winStrikeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileButton,
+  .ghostMark {
+    transition: none;
+  }
+
+  .tileInteractive:hover,
+  .tileInteractive:active {
+    transform: none;
+  }
+
+  .tileFlash,
+  .tileRipple,
+  .tileSpark,
+  .markEnter,
+  .winningTile {
+    animation: none;
+  }
+
+  .tileFlash,
+  .tileRipple,
+  .tileSpark {
+    display: none;
+  }
+
+  .strokeX1,
+  .strokeX2,
+  .strokeO,
+  .winStrikeLine {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

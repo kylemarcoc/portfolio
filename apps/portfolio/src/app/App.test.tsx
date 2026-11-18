@@ -137,4 +137,26 @@ describe('App shared UI integration', () => {
     fireEvent.click(homeLink);
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   });
+
+  it('renders the Tic Tac Toe route while preserving theme and language', async () => {
+    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}tic-tac-toe`);
+    window.localStorage.setItem('portfolio-theme', 'light');
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    );
+
+    const header = screen.getByRole('banner');
+    expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
+    expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
+
+    fireEvent.click(within(header).getByRole('button', { name: 'Switch to dark mode' }));
+    expect(document.documentElement.dataset.uiTheme).toBe('dark');
+
+    fireEvent.change(within(header).getByRole('combobox', { name: 'Language' }), {
+      target: { value: 'fil' },
+    });
+    expect(await screen.findByText('Online na silid · Supabase Realtime')).toBeTruthy();
+  });
 });

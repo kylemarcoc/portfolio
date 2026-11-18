@@ -12,6 +12,9 @@ export const fil: LocaleShape<typeof en> = {
   translation: {
     navigation: {
       skipToContent: 'Lumaktaw sa pangunahing nilalaman',
+      primary: 'Pangunahing nabigasyon',
+      home: 'Home',
+      ticTacToe: 'Tic Tac Toe',
       homeLabel: '{{name}}, pumunta sa home page',
       language: 'Wika',
       switchToDark: 'Lumipat sa madilim na mode',
@@ -98,6 +101,144 @@ export const fil: LocaleShape<typeof en> = {
     },
     footer: {
       poweredBy: 'Pinapagana ng',
+    },
+    ticTacToe: {
+      eyebrow: 'Interactive na Laro',
+      title: 'Tic Tac Toe',
+      description:
+        'Makipaglaro sa ibang manlalaro online gamit ang Supabase Realtime na may custom na pangalan, kulay, tile effects, at kasaysayan ng laro.',
+      defaults: {
+        player1: 'Manlalaro 1',
+        player2: 'Manlalaro 2',
+        bot: 'Bot',
+      },
+      modes: {
+        single: 'Isang manlalaro',
+        multiplayer: 'Dalawang manlalaro',
+        online: 'Online',
+      },
+      difficulty: {
+        easy: 'Madali',
+        medium: 'Katamtaman',
+        hard: 'Mahirap',
+      },
+      colors: {
+        teal: 'Teal',
+        cobalt: 'Cobalt',
+        violet: 'Lila',
+        rose: 'Rosas',
+        amber: 'Amber',
+        cyan: 'Cyan',
+        orange: 'Kahel',
+        emerald: 'Esmeralda',
+      },
+      setup: {
+        modeGroupLabel: 'Paraan ng paglalaro',
+        difficultyLabel: 'Antas ng AI',
+        soundOn: 'May tunog ang effects',
+        soundOff: 'Naka-mute ang tunog',
+        player1Label: 'Manlalaro 1',
+        player2Label: 'Manlalaro 2',
+        botLabel: 'Kalabang AI',
+        youBadge: 'Ikaw',
+        liveBadge: 'Online',
+        yourProfileLabel: 'Iyong profile sa online',
+        opponentSlotLabel: 'Kalaban online',
+        pendingMarkLabel: 'Itatakda sa silid',
+        waitingOpponentCardTitle: 'Naghihintay sa pagsali ng kalaban',
+        waitingOpponentCardHint:
+          'Ibahagi ang invite link. Kusang magsi-sync ang pangalan, kulay, at tira niya.',
+        preJoinOpponentCardHint:
+          'Gumawa ng room o tanggapin ang invite link para makipaglaro sa ibang tao online.',
+        markLabel: 'Tanda: {{mark}}',
+        colorLabel: 'Kulay ng manlalaro',
+        customColor: 'Custom',
+        customColorAria: 'Custom na kulay para kay {{player}}',
+        colorPresetsAria: 'Mga nakahandang kulay para kay {{player}}',
+      },
+      online: {
+        panelTitle: 'Online na silid · Supabase Realtime',
+        notConfiguredTitle: 'Kailangan ng Supabase environment variables para sa Online mode',
+        notConfiguredDescription:
+          'Ilagay ang VITE_SUPABASE_URL at VITE_SUPABASE_PUBLISHABLE_KEY sa apps/portfolio/.env.local para makakonekta sa online rooms.',
+        notConfiguredShort: 'Idagdag ang Supabase public env vars para maglaro online',
+        createPrompt:
+          'I-customize ang iyong pangalan at kulay sa itaas, pagkatapos ay gumawa ng room para makakuha ng invite link.',
+        createRoom: 'Gumawa ng online room',
+        joinPrompt:
+          'I-customize ang iyong pangalan at kulay sa itaas, pagkatapos ay sumali sa room.',
+        roomCodeLabel: 'Sumali gamit ang room code',
+        roomCodePlaceholder: 'hal. K7M9P2',
+        joinRoom: 'Sumali sa room',
+        roomBadge: 'Room {{code}}',
+        copyLink: 'Kopyahin ang invite link',
+        copiedLink: 'Nakopya ang link!',
+        leaveRoom: 'Umalis sa room',
+        statusIdle: 'Gumawa ng online room para makapaglaro',
+        statusConnecting: 'Kumokonekta sa room {{code}}…',
+        statusWaitingOpponent: 'Naghihintay ng kalaban sa room {{code}}…',
+        statusConnected: 'Nakakonekta · 2 manlalaro sa room',
+        yourTurn: 'Tira mo na · {{player}} ({{mark}})',
+        opponentTurn: 'Naghihintay kay {{player}} ({{mark}})…',
+        errors: {
+          missing_config:
+            'Hindi pa naka-configure ang Supabase Realtime. Idagdag ang VITE_SUPABASE_URL at VITE_SUPABASE_PUBLISHABLE_KEY.',
+          invalid_room_code:
+            'Maglagay ng wastong 4–12 karakter na room code gamit ang mga letra at numero.',
+          room_full:
+            'Puno na ang room na ito (dalawang manlalaro ang nakakonekta). Subukan ang iba.',
+          channel_error:
+            'Hindi makakonekta sa Supabase Realtime. Suriin ang koneksyon at subukan muli.',
+          timed_out: 'Nag-time out ang koneksyon sa online room. Subukan muli.',
+          disconnected: 'Naputol ang koneksyon sa online room.',
+        },
+      },
+      status: {
+        turn: 'Tira ni {{player}} ({{mark}})',
+        botThinking: 'Nag-iisip si {{player}}…',
+        won: 'Panalo si {{player}} ({{mark}})!',
+        draw: 'Tabla ang laro!',
+      },
+      board: {
+        gridLabel: 'Board ng Tic Tac Toe',
+        moveCount: '{{count}} / 9 tira',
+        emptyCellAria: 'Hilera {{row}}, Hanay {{column}} ({{code}}), walang laman',
+        occupiedCellAria: 'Hilera {{row}}, Hanay {{column}} ({{code}}), {{mark}} ni {{player}}',
+        undo: 'Ibalik ang tira',
+        restartRound: 'Ulitin ang round',
+        playAgain: 'Maglaro muli',
+      },
+      scoreboard: {
+        title: 'Talaan ng Iskor',
+        totalMatches: '{{count}} laro',
+        draws: 'Tabla',
+      },
+      history: {
+        panelAria: 'Iskor at kasaysayan ng laro',
+        moveLogTitle: 'Mga tira sa kasalukuyang laro',
+        moveLogCaption: 'Talaan ng bawat tira sa kasalukuyang laro ng Tic Tac Toe',
+        moveLogEmpty: 'Pumili ng kahit anong tile sa board upang maitala ang unang tira.',
+        matchHistoryTitle: 'Kasaysayan ng mga laro',
+        matchHistoryCaption: 'Mga natapos na laro ng Tic Tac Toe at ang mga nanalo',
+        matchHistoryEmpty:
+          'Tapusin ang isang round upang maisave ang resulta sa talahanayan ng kasaysayan.',
+        clearHistory: 'Burahin',
+        rewind: 'Balikan',
+        latestMove: 'Pinakabago',
+        modeBot: 'Bot · {{difficulty}}',
+        versus: 'laban kay',
+        drawBadge: 'Tabla',
+        columns: {
+          turn: '#',
+          player: 'Manlalaro',
+          tile: 'Tile',
+          action: 'Aksyon',
+          game: '#',
+          mode: 'Laro',
+          result: 'Nanalo',
+          moves: 'Tira',
+        },
+      },
     },
     portfolio: {
       profile: {

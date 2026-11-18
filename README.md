@@ -59,6 +59,11 @@ Next.js or Storybook if either selects a different port.
 ### Environment configuration
 
 Portfolio, storefront, and Storybook run locally without an environment file.
+For optional Online Tic Tac Toe multiplayer in the portfolio app, copy
+[its environment template](./apps/portfolio/.env.example) to
+`apps/portfolio/.env.local` and set the public `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` values (`VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
+from Supabase Connect snippets is also supported).
 The storefront needs network access to DummyJSON to populate its catalog.
 Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base. The Vite apps
 expose the nonsecret `VERCEL` flag to select development links.
