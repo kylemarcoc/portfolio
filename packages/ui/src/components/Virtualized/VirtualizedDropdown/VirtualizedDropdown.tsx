@@ -11,16 +11,18 @@ import {
   type FormEventHandler,
   type KeyboardEvent,
 } from 'react';
-import { defaultRangeExtractor } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
 import { fieldBaseStyles } from '../../fieldStyles';
-import { useVirtualizedList } from '../VirtualizedList/useVirtualizedList';
+import { VirtualizedDropdownOptionList } from './VirtualizedDropdownOptionList';
+import {
+  findBoundaryOptionIndex,
+  findNextEnabledOptionIndex,
+  findTypeaheadMatchIndex,
+  resolveActiveOptionIndex,
+  type VirtualizedDropdownOption,
+} from './virtualizedDropdownUtils';
 
-export type VirtualizedDropdownOption = {
-  value: string;
-  label: string;
-  disabled?: boolean;
-};
+export type { VirtualizedDropdownOption };
 
 export type VirtualizedDropdownProps = Omit<
   ComponentPropsWithRef<'button'>,
@@ -53,111 +55,7 @@ export type VirtualizedDropdownProps = Omit<
 
 const triggerStyles = `flex items-center justify-between gap-ui-2 text-start ${fieldBaseStyles}`;
 
-type OptionListProps = {
-  id: string;
-  labelledBy: string;
-  options: readonly VirtualizedDropdownOption[];
-  activeIndex: number;
-  selectedValue: string;
-  height: number;
-  optionHeight: number;
-  overscan: number;
-  emptyMessage: string;
-  onSelect: (index: number) => void;
-};
-
-function OptionList({
-  id,
-  labelledBy,
-  options,
-  activeIndex,
-  selectedValue,
-  height,
-  optionHeight,
-  overscan,
-  emptyMessage,
-  onSelect,
-}: OptionListProps) {
-  const getItemKey = useCallback((index: number) => options[index].value, [options]);
-  const rangeExtractor = useCallback(
-    (range: Parameters<typeof defaultRangeExtractor>[0]) => {
-      const indexes = defaultRangeExtractor(range);
-      // Keep the aria-activedescendant target mounted even during pointer scrolling.
-      if (activeIndex >= 0 && !indexes.includes(activeIndex)) {
-        indexes.push(activeIndex);
-        indexes.sort((a, b) => a - b);
-      }
-      return indexes;
-    },
-    [activeIndex],
-  );
-  const { scrollElementRef, virtualizer } = useVirtualizedList({
-    count: options.length,
-    estimateSize: optionHeight,
-    overscan,
-    getItemKey,
-    rangeExtractor,
-    initialRect: { width: 0, height },
-  });
-
-  useLayoutEffect(() => {
-    if (activeIndex >= 0) virtualizer.scrollToIndex(activeIndex, { align: 'auto' });
-  }, [activeIndex, virtualizer]);
-
-  return (
-    <>
-      <div
-        ref={scrollElementRef}
-        id={id}
-        role="listbox"
-        aria-labelledby={labelledBy}
-        className="overflow-auto overscroll-contain"
-        style={{ height: options.length ? Math.min(height, options.length * optionHeight) : 0 }}
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <div
-          role="presentation"
-          style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
-        >
-          {virtualizer.getVirtualItems().map((row) => {
-            const option = options[row.index];
-            return (
-              <div
-                id={`${id}-option-${encodeURIComponent(option.value)}`}
-                key={row.key}
-                role="option"
-                aria-selected={option.value === selectedValue}
-                aria-disabled={option.disabled || undefined}
-                aria-posinset={row.index + 1}
-                aria-setsize={options.length}
-                data-active={row.index === activeIndex || undefined}
-                className="flex cursor-pointer items-center truncate px-ui-3 text-ui-text hover:bg-ui-surface-muted aria-selected:font-semibold aria-disabled:cursor-not-allowed aria-disabled:text-ui-on-disabled aria-disabled:hover:bg-transparent data-active:bg-ui-action data-active:text-ui-on-action"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: row.size,
-                  transform: `translateY(${row.start}px)`,
-                }}
-                onClick={() => onSelect(row.index)}
-                title={option.label}
-              >
-                <span className="truncate">{option.label}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      {options.length === 0 && (
-        <p role="status" className="m-0 px-ui-3 py-ui-2 text-ui-text-muted">
-          {emptyMessage}
-        </p>
-      )}
-    </>
-  );
-}
-
+/** Accessible, virtualized single-select combobox for large option collections. */
 export function VirtualizedDropdown({
   options,
   value,
@@ -211,12 +109,12 @@ export function VirtualizedDropdown({
   const firstEnabled = options.findIndex((option) => !option.disabled);
   const candidateIndex =
     menu?.activeValue == null ? -1 : (optionIndices.get(menu.activeValue) ?? -1);
-  const activeIndex =
-    candidateIndex >= 0 && !options[candidateIndex].disabled
-      ? candidateIndex
-      : selectedIndex >= 0 && !selectedOption.disabled
-        ? selectedIndex
-        : firstEnabled;
+  const activeIndex = resolveActiveOptionIndex(
+    options,
+    candidateIndex,
+    selectedIndex,
+    firstEnabled,
+  );
   const rowHeight = Math.max(1, optionHeight);
   const popupHeight = Math.max(1, height);
 
@@ -297,25 +195,15 @@ export function VirtualizedDropdown({
     setMenu({ activeValue: options[index]?.value ?? null });
   }
 
-  function boundary(direction: 1 | -1) {
-    for (
-      let index = direction === 1 ? 0 : options.length - 1;
-      index >= 0 && index < options.length;
-      index += direction
-    ) {
-      if (!options[index].disabled) return index;
-    }
-    return -1;
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     onKeyDown?.(event);
     if (
       event.defaultPrevented ||
       event.nativeEvent.isComposing ||
       triggerRef.current?.matches(':disabled')
-    )
+    ) {
       return;
+    }
 
     if (event.key === 'Escape') {
       if (open) {
@@ -335,7 +223,6 @@ export function VirtualizedDropdown({
     if (event.altKey && event.key === 'ArrowUp' && open) {
       event.preventDefault();
       select(activeIndex);
-      close();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) {
@@ -343,15 +230,13 @@ export function VirtualizedDropdown({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (open) {
-        select(activeIndex);
-        close();
-      } else activate(activeIndex);
+      if (open) select(activeIndex);
+      else activate(activeIndex);
       return;
     }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      activate(boundary(event.key === 'Home' ? 1 : -1));
+      activate(findBoundaryOptionIndex(options, event.key === 'Home' ? 1 : -1));
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -360,17 +245,12 @@ export function VirtualizedDropdown({
         activate(activeIndex);
         return;
       }
-      const direction = event.key === 'ArrowDown' ? 1 : -1;
-      for (
-        let index = activeIndex + direction;
-        index >= 0 && index < options.length;
-        index += direction
-      ) {
-        if (!options[index].disabled) {
-          activate(index);
-          return;
-        }
-      }
+      const nextIndex = findNextEnabledOptionIndex(
+        options,
+        activeIndex,
+        event.key === 'ArrowDown' ? 1 : -1,
+      );
+      if (nextIndex >= 0) activate(nextIndex);
       return;
     }
     if (event.key.length !== 1) return;
@@ -379,16 +259,10 @@ export function VirtualizedDropdown({
     const previous = typeahead.current;
     const text = (time - previous.time < 700 ? previous.text : '') + event.key.toLocaleLowerCase();
     typeahead.current = { text, time };
-    const repeated = Array.from(text).every((character) => character === text[0]);
-    const search = repeated ? text[0] : text;
-    const start = open ? activeIndex : selectedIndex;
-    const startIndex = Math.max(0, repeated ? start + 1 : start);
-    for (let offset = 0; offset < options.length; offset++) {
-      const index = (startIndex + offset) % options.length;
-      if (!options[index].disabled && options[index].label.toLocaleLowerCase().startsWith(search)) {
-        activate(index);
-        return;
-      }
+    const matchedIndex = findTypeaheadMatchIndex(options, text, open ? activeIndex : selectedIndex);
+    if (matchedIndex >= 0) {
+      activate(matchedIndex);
+      return;
     }
     if (!open) activate(activeIndex);
   }
@@ -430,7 +304,9 @@ export function VirtualizedDropdown({
           if (!rootRef.current?.contains(event.relatedTarget)) close();
         }}
       >
-        <span className="truncate">{selectedOption?.label ?? placeholder}</span>
+        <span className={selectedOption ? 'truncate' : 'truncate text-ui-text-muted'}>
+          {selectedOption?.label ?? placeholder}
+        </span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0" />
       </button>
       <select
@@ -471,7 +347,7 @@ export function VirtualizedDropdown({
         <div
           className={`absolute inset-x-0 z-50 overflow-hidden rounded-ui-md border border-ui-border bg-ui-surface text-ui-text shadow-ui-card ${placement.above ? 'bottom-full mb-ui-1' : 'top-full mt-ui-1'}`}
         >
-          <OptionList
+          <VirtualizedDropdownOptionList
             id={listId}
             labelledBy={props['aria-labelledby'] ?? triggerId}
             options={options}

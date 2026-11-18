@@ -111,4 +111,20 @@ describe('private cloud file transport', () => {
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('forwards AbortSignal to private preview requests when provided', async () => {
+    const controller = new AbortController();
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ url: 'https://storage.test/preview?signature=temporary' }),
+      )
+      .mockResolvedValueOnce(new Response('png', { headers: { 'Content-Type': 'image/png' } }));
+    vi.stubGlobal('fetch', fetcher);
+
+    await fetchPagePreview('session', 'token', 2, controller.signal);
+
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ signal: controller.signal });
+    expect(fetcher.mock.calls[1][1]).toMatchObject({ signal: controller.signal });
+  });
 });

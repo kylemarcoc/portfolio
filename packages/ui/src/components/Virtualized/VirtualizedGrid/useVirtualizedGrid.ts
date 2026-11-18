@@ -20,6 +20,7 @@ export function useVirtualizedGrid({
 }: UseVirtualizedGridOptions) {
   const scrollElementRef = useRef<HTMLDivElement>(null);
   const getScrollElement = useCallback(() => scrollElementRef.current, []);
+  // oxlint-disable-next-line react/incompatible-library -- React Compiler is not enabled in this repository
   const rowVirtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement,
@@ -27,6 +28,7 @@ export function useVirtualizedGrid({
     overscan: rowOverscan,
     useFlushSync: false,
   });
+  // oxlint-disable-next-line react/incompatible-library -- React Compiler is not enabled in this repository
   const columnVirtualizer = useVirtualizer({
     count: columnCount,
     getScrollElement,

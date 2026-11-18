@@ -18,6 +18,7 @@ export function useVirtualizedList({
   initialRect,
 }: UseVirtualizedListOptions) {
   const scrollElementRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line react/incompatible-library -- React Compiler is not enabled in this repository
   const virtualizer = useVirtualizer({
     count,
     getScrollElement: () => scrollElementRef.current,

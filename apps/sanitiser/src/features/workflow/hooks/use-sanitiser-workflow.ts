@@ -11,23 +11,33 @@ import {
 } from 'react';
 import { useToast } from '@portfolio/ui';
 import { createSamplePdf } from '../../../lib/utils';
-import { initialState, type Finding, type FindingStatus, type WorkflowState } from '../types';
-
 import {
-  createServerSession,
-  uploadDocument,
-  deleteServerDocument,
-  startAnalysis,
-  waitForJob,
-  saveReview,
-  startApproval,
-  downloadExport,
-  deleteServerSession,
+  initialState,
+  type AnalysisResult,
+  type Finding,
+  type FindingStatus,
+  type WorkflowState,
+} from '../types';
+import {
   SanitiserApiError,
+  createServerSession,
+  deleteServerDocument,
+  deleteServerSession,
+  downloadExport,
+  saveReview,
+  startAnalysis,
+  startApproval,
+  uploadDocument,
+  waitForJob,
 } from '../client';
-import type { AnalysisResult } from '../types';
+import {
+  buildReviewPlanPayload,
+  buildSanitisedFilename,
+  mergeRescannedFindings,
+  resolveFindingSave,
+  validatePdfSelection,
+} from '../workflow-helpers';
 
-const maximumPdfSize = 20 * 1024 * 1024;
 export function useSanitiserWorkflow() {
   const [state, setState] = useState(initialState);
   const [dragging, setDragging] = useState(false);
@@ -146,47 +156,60 @@ export function useSanitiserWorkflow() {
     if (!file || state.busy) return;
     const requestId = ++validationIdRef.current;
     updateState({ error: '' });
-    if (!/\.pdf$/i.test(file.name)) {
-      const error = 'Please choose a PDF document (.pdf).';
-      updateState({ error });
-      announce(error);
-      return;
-    }
-    if (file.size > maximumPdfSize) {
-      const error = 'This PDF is larger than 20 MB. Please choose a smaller document.';
-      updateState({ error });
-      announce(error);
+
+    const validationError = validatePdfSelection(file);
+    if (validationError) {
+      updateState({ error: validationError });
+      announce(validationError);
       return;
     }
 
-    let error = '';
+    let header: string;
     try {
-      const header = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
-      if (
-        !mountedRef.current ||
-        requestId !== validationIdRef.current ||
-        state.busy ||
-        state.step !== 1
-      ) {
-        return;
-      }
-      if (header !== '%PDF-') {
-        error = 'This file does not appear to be a PDF. Please choose a valid PDF document.';
-        updateState({ error });
-      } else {
-        if (state.file && state.sessionId && state.sessionToken) {
-          await deleteServerDocument(state.sessionId, state.sessionToken);
-        }
-        setFile(file);
-      }
+      header = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
     } catch {
       if (mountedRef.current) {
-        error = 'This file could not be read. Please choose the PDF again.';
-        updateState({ error });
+        const readError = 'This file could not be read. Please choose the PDF again.';
+        updateState({ error: readError });
+        announce(readError);
+      }
+      return;
+    }
+
+    if (
+      !mountedRef.current ||
+      requestId !== validationIdRef.current ||
+      state.busy ||
+      state.step !== 1
+    ) {
+      return;
+    }
+
+    if (header !== '%PDF-') {
+      const formatError =
+        'This file does not appear to be a PDF. Please choose a valid PDF document.';
+      updateState({ error: formatError });
+      announce(formatError);
+      return;
+    }
+
+    try {
+      if (state.file && state.sessionId && state.sessionToken) {
+        await deleteServerDocument(state.sessionId, state.sessionToken);
+      }
+      if (!mountedRef.current || requestId !== validationIdRef.current) return;
+      setFile(file);
+      announce(`${file.name} is ready to analyse.`);
+    } catch (error) {
+      if (mountedRef.current) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'The previous document could not be replaced. Please try again.';
+        updateState({ error: message });
+        announce(message);
       }
     }
-    if (!mountedRef.current) return;
-    announce(error || `${file.name} is ready to analyse.`);
   }
 
   async function createSession(withSample: boolean) {
@@ -226,19 +249,6 @@ export function useSanitiserWorkflow() {
     }
   }
 
-  function mergeFindings(incoming: Finding[]) {
-    const previous = new Map(state.findings.map((finding) => [finding.id, finding]));
-    const findings = incoming.map((finding): Finding => {
-      const existing = previous.get(finding.id);
-      if (existing) return existing;
-      return { ...finding, draft: finding.replacement, status: finding.status ?? 'unselected' };
-    });
-    const selected = findings.some((finding) => finding.id === state.selected)
-      ? state.selected
-      : (findings[0]?.id ?? null);
-    updateState({ findings, selected });
-  }
-
   async function analyse(rescan = false) {
     if (state.busy || !state.sessionId || !state.file || hasUnsaved) return;
     updateState({ busy: true, error: '' });
@@ -246,8 +256,9 @@ export function useSanitiserWorkflow() {
     try {
       let fileId = state.fileId;
       if (!fileId) {
-        if (!state.sessionToken)
+        if (!state.sessionToken) {
           throw new Error('This session has expired. Start again to continue.');
+        }
         let result;
         try {
           result = await uploadDocument(state.sessionId, state.sessionToken, state.file);
@@ -260,8 +271,9 @@ export function useSanitiserWorkflow() {
         fileId = result.documentId;
         updateState({ fileId });
       }
-      if (!state.sessionToken)
+      if (!state.sessionToken) {
         throw new Error('This session has expired. Start again to continue.');
+      }
       announce('Checking the PDF for supported personal details.');
       const job = await startAnalysis(state.sessionId, state.sessionToken);
       pollAbortRef.current?.abort();
@@ -275,22 +287,26 @@ export function useSanitiserWorkflow() {
         controller.signal,
       );
       if (!mountedRef.current) return;
-      mergeFindings(result.findings);
-      setState((current) => ({
-        ...current,
-        step: 2,
-        confirmed: false,
-        revision: result.revision,
-        previewVersion: current.previewVersion + 1,
-        pageCount: result.pageCount,
-        pageSizes: result.pageSizes,
-        warnings: result.warnings,
-      }));
+      setState((current) => {
+        const merged = mergeRescannedFindings(current.findings, result.findings, current.selected);
+        return {
+          ...current,
+          ...merged,
+          step: 2,
+          confirmed: false,
+          revision: result.revision,
+          previewVersion: current.previewVersion + 1,
+          pageCount: result.pageCount,
+          pageSizes: result.pageSizes,
+          warnings: result.warnings,
+        };
+      });
       announce(
         `${result.findings.length} text matches returned. Review each finding and the full PDF.`,
       );
-      if (rescan)
+      if (rescan) {
         showToast('Rescan complete. Saved edits were retained for matching text matches.');
+      }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       if (mountedRef.current) {
@@ -305,27 +321,43 @@ export function useSanitiserWorkflow() {
   }
 
   function saveFindingValue() {
-    const finding = state.findings.find((item) => item.id === state.selected);
-    if (!finding) return null;
-    if (state.mode === 'redaction') {
-      return { ...finding, replacement: '[REDACTED]', draft: '[REDACTED]' };
-    }
-    const replacement = finding.draft.trim();
-    if (!replacement) {
-      setFieldError('Enter a value before saving this finding.');
-      replacementRef.current?.focus();
+    const target = state.findings.find((item) => item.id === state.selected);
+    const resolved = resolveFindingSave(target, state.mode);
+    if (!resolved.finding) {
+      if (resolved.error) {
+        setFieldError(resolved.error);
+        replacementRef.current?.focus();
+      }
       return null;
     }
     setFieldError('');
-    return { ...finding, replacement, draft: replacement };
+    return resolved.finding;
   }
 
-  async function persistReview(findings: Finding[]) {
+  async function submitFindingsUpdate(findings: Finding[], onSaved: () => void) {
     if (!state.sessionId || !state.sessionToken) {
-      throw new Error('This session has expired. Start again to continue.');
+      updateState({ error: 'This session has expired. Start again to continue.' });
+      return;
     }
-    const result = await saveReview(state.sessionId, state.sessionToken, state.revision, findings);
-    if (mountedRef.current) updateState({ findings, revision: result.revision, confirmed: false });
+    updateState({ busy: true, error: '' });
+    try {
+      const result = await saveReview(
+        state.sessionId,
+        state.sessionToken,
+        state.revision,
+        findings,
+      );
+      if (!mountedRef.current) return;
+      updateState({ findings, revision: result.revision, confirmed: false, busy: false });
+      onSaved();
+    } catch (error) {
+      if (mountedRef.current) {
+        updateState({
+          busy: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   async function toggleSelection(event: FormEvent<HTMLFormElement>) {
@@ -338,26 +370,19 @@ export function useSanitiserWorkflow() {
     const findings = state.findings.map((item) =>
       item.id === savedFinding.id ? { ...savedFinding, status: nextStatus } : item,
     );
-    updateState({ busy: true, error: '' });
-    try {
-      await persistReview(findings);
-    } catch (error) {
-      updateState({ error: error instanceof Error ? error.message : String(error) });
-      return;
-    } finally {
-      if (mountedRef.current) updateState({ busy: false });
-    }
-    schedule(
-      () => document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus(),
-      0,
-    );
-    showToast(
-      nextStatus === 'selected'
-        ? state.mode === 'redaction'
-          ? 'Finding selected. A black bar will cover it in the export.'
-          : 'Finding selected. Its saved replacement will be applied to the export.'
-        : 'Finding unselected. The original value will remain in the export.',
-    );
+    await submitFindingsUpdate(findings, () => {
+      schedule(
+        () => document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus(),
+        0,
+      );
+      showToast(
+        nextStatus === 'selected'
+          ? state.mode === 'redaction'
+            ? 'Finding selected. A black bar will cover it in the export.'
+            : 'Finding selected. Its saved replacement will be applied to the export.'
+          : 'Finding unselected. The original value will remain in the export.',
+      );
+    });
   }
 
   async function excludeFinding() {
@@ -369,24 +394,17 @@ export function useSanitiserWorkflow() {
     const findings = state.findings.map((item) =>
       item.id === savedFinding.id ? { ...savedFinding, status: nextStatus } : item,
     );
-    updateState({ busy: true, error: '' });
-    try {
-      await persistReview(findings);
-    } catch (error) {
-      updateState({ error: error instanceof Error ? error.message : String(error) });
-      return;
-    } finally {
-      if (mountedRef.current) updateState({ busy: false });
-    }
-    schedule(
-      () => document.querySelector<HTMLButtonElement>('[data-action="exclude-finding"]')?.focus(),
-      0,
-    );
-    showToast(
-      nextStatus === 'excluded'
-        ? 'Finding excluded. Its original value will be kept.'
-        : 'Finding unselected. The original value will remain in the export.',
-    );
+    await submitFindingsUpdate(findings, () => {
+      schedule(
+        () => document.querySelector<HTMLButtonElement>('[data-action="exclude-finding"]')?.focus(),
+        0,
+      );
+      showToast(
+        nextStatus === 'excluded'
+          ? 'Finding excluded. Its original value will be kept.'
+          : 'Finding unselected. The original value will remain in the export.',
+      );
+    });
   }
 
   async function saveDraft() {
@@ -396,16 +414,9 @@ export function useSanitiserWorkflow() {
     const findings = state.findings.map((item) =>
       item.id === savedFinding.id ? savedFinding : item,
     );
-    updateState({ busy: true, error: '' });
-    try {
-      await persistReview(findings);
-    } catch (error) {
-      updateState({ error: error instanceof Error ? error.message : String(error) });
-      return;
-    } finally {
-      if (mountedRef.current) updateState({ busy: false });
-    }
-    showToast('Replacement saved.');
+    await submitFindingsUpdate(findings, () => {
+      showToast('Replacement saved.');
+    });
   }
 
   function selectFinding(id: string) {
@@ -433,16 +444,24 @@ export function useSanitiserWorkflow() {
   }
 
   async function removeFile() {
+    if (state.busy) return;
     if (state.sessionId && state.sessionToken) {
+      updateState({ busy: true, error: '' });
       try {
         await deleteServerDocument(state.sessionId, state.sessionToken);
       } catch (error) {
-        updateState({ error: error instanceof Error ? error.message : String(error) });
+        if (mountedRef.current) {
+          updateState({
+            busy: false,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
         return;
       }
+      if (!mountedRef.current) return;
     }
     clearFile();
-    updateState({ error: '' });
+    updateState({ busy: false, error: '' });
     schedule(() => document.querySelector<HTMLButtonElement>('.dropzone button')?.focus(), 0);
   }
 
@@ -461,10 +480,11 @@ export function useSanitiserWorkflow() {
   function backToMode() {
     pollAbortRef.current?.abort();
     pollAbortRef.current = null;
-    if (state.sessionId && state.sessionToken)
+    if (state.sessionId && state.sessionToken) {
       void deleteServerSession(state.sessionId, state.sessionToken).catch(() => undefined);
+    }
     clearFile();
-    updateState({ step: 0, sessionId: null, sessionToken: null, error: '' });
+    updateState({ busy: false, step: 0, sessionId: null, sessionToken: null, error: '' });
     focusMain();
   }
 
@@ -529,7 +549,7 @@ export function useSanitiserWorkflow() {
     if (!state.sessionId || !state.sessionToken || !state.exportJobId || !state.file) return;
     try {
       const pdf = await downloadExport(state.sessionId, state.sessionToken, state.exportJobId);
-      downloadBlob(pdf, `${state.file.name.replace(/\.pdf$/i, '')}.sanitised.pdf`);
+      downloadBlob(pdf, buildSanitisedFilename(state.file.name, '.sanitised.pdf'));
       showToast('Sanitised PDF downloaded. The original upload remains unchanged.');
     } catch (error) {
       updateState({ error: error instanceof Error ? error.message : String(error) });
@@ -542,30 +562,10 @@ export function useSanitiserWorkflow() {
 
   function downloadPlan() {
     if (!state.file) return;
-    const plan = {
-      prototype: false,
-      warning:
-        'Automatic text matching can miss personal information. Review every page, including pages without selectable text, before sharing the downloaded document.',
-      sessionId: state.sessionId,
-      receiptId: state.receiptId,
-      mode: state.mode,
-      document: state.file.name,
-      findingsSource: 'server-extracted selectable text',
-      exportScope: 'all-pages; selected findings are transformed',
-      findings: state.findings.map(({ id, type, value, replacement, status, page }) => ({
-        id,
-        type,
-        original: value,
-        replacement,
-        included: status === 'selected',
-        reviewed: status !== 'unselected',
-        status,
-        location: { page },
-      })),
-    };
+    const plan = buildReviewPlanPayload(state);
     downloadBlob(
       new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' }),
-      `${state.file.name.replace(/\.pdf$/i, '')}.review-plan.json`,
+      buildSanitisedFilename(state.file.name, '.review-plan.json'),
     );
     showToast('Review plan downloaded. It contains the original text matches.');
   }
@@ -580,10 +580,12 @@ export function useSanitiserWorkflow() {
         await deleteServerSession(state.sessionId, state.sessionToken);
       } catch (error) {
         if (!(error instanceof SanitiserApiError && error.status === 401)) {
-          updateState({
-            busy: false,
-            error: error instanceof Error ? error.message : String(error),
-          });
+          if (mountedRef.current) {
+            updateState({
+              busy: false,
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }
           return;
         }
       }

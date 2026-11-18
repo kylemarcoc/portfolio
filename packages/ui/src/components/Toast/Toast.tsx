@@ -142,7 +142,7 @@ function ToastViewport({ toasts, onDismiss, onPause, onResume }: ToastViewportPr
   };
 
   const viewport = (
-    <div className="pointer-events-none fixed right-5 top-5 z-50 flex flex-col gap-3">
+    <div className="pointer-events-none fixed right-5 top-5 z-50 flex max-w-[calc(100vw-2.5rem)] flex-col gap-3">
       {toasts.map((toast) => {
         const Icon = icons[toast.variant];
         const isError = toast.variant === 'error';

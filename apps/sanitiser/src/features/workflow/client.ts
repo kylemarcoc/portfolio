@@ -139,10 +139,11 @@ export function saveReview(
   );
 }
 
-async function fetchPrivateFile(path: string, token: string) {
+async function fetchPrivateFile(path: string, token: string, signal?: AbortSignal) {
   const signed = await fetch(path, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    ...(signal ? { signal } : {}),
   });
   if (!signed.ok)
     throw new SanitiserApiError('This file is unavailable. Please retry.', signed.status);
@@ -151,6 +152,7 @@ async function fetchPrivateFile(path: string, token: string) {
     cache: 'no-store',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok)
     throw new SanitiserApiError(
@@ -160,10 +162,16 @@ async function fetchPrivateFile(path: string, token: string) {
   return response.blob();
 }
 
-export function fetchPagePreview(sessionId: string, token: string, page: number) {
+export function fetchPagePreview(
+  sessionId: string,
+  token: string,
+  page: number,
+  signal?: AbortSignal,
+) {
   return fetchPrivateFile(
     `${apiRoot}/sessions/${encodeURIComponent(sessionId)}/pages/${page}`,
     token,
+    signal,
   );
 }
 

@@ -28,9 +28,9 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6 lg:px-8">
       <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 shadow-ui-card sm:p-10">
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">
+        <h1 className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">
           {t('about.label')}
-        </p>
+        </h1>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {highlightKeys.map((key) => (

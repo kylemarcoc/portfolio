@@ -16,6 +16,7 @@ export function useVirtualizedTable({
   getRowKey,
 }: UseVirtualizedTableOptions) {
   const scrollElementRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line react/incompatible-library -- React Compiler is not enabled in this repository
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollElementRef.current,

@@ -338,4 +338,38 @@ describe('PopupDialog', () => {
     expect(document.body.style.overflow).toBe('auto');
     document.body.style.overflow = previousOverflow;
   });
+
+  it('ignores Escape when defaultPrevented is already set by an inner control', () => {
+    const previousOverflow = document.body.style.overflow;
+    const onClose = vi.fn();
+    render(
+      <PopupDialog
+        labelledBy="dialog-title"
+        closeLabel="Dismiss dialog"
+        onClose={onClose}
+        overlayClassName=""
+        backdropClassName=""
+        panelClassName=""
+      >
+        <h2 id="dialog-title">Dialog title</h2>
+        <button
+          type="button"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+            }
+          }}
+        >
+          Inner control
+        </button>
+      </PopupDialog>,
+    );
+
+    const innerButton = screen.getByRole('button', { name: 'Inner control' });
+    innerButton.focus();
+    fireEvent.keyDown(innerButton, { key: 'Escape' });
+
+    expect(onClose).not.toHaveBeenCalled();
+    document.body.style.overflow = previousOverflow;
+  });
 });
