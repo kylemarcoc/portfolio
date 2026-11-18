@@ -6,11 +6,13 @@ description: Audit and update existing React architecture documentation to refle
 # Sync Architecture Documentation
 
 ## Goal
+
 Maintain accurate, consistent architecture documentation based on the actual repository implementation.
 
 ## Workflow
 
 ### 1. Inspect
+
 - Read AGENTS.md.
 - Inspect the relevant existing docs/ files.
 - Inspect affected source code and configurations.
@@ -18,6 +20,7 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Determine which documents are actually affected.
 
 ### 2. Identify Documentation Drift
+
 - Detect outdated architectural guidance.
 - Identify contradictory or duplicated rules.
 - Find broken documentation references.
@@ -25,6 +28,7 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Distinguish verified behavior from proposed architecture.
 
 ### 3. Select Documents
+
 - Update only affected documentation.
 - Follow existing kebab-case naming conventions.
 - Preserve established document responsibilities.
@@ -33,6 +37,7 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Reference related guides instead of duplicating content.
 
 ### 4. Update
+
 - Preserve accurate existing content.
 - Correct outdated examples and conventions.
 - Reflect verified changes to libraries and tooling.
@@ -41,6 +46,7 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Do not invent implementation details.
 
 ### 5. Validate
+
 - Verify Markdown links and file references.
 - Check consistency with AGENTS.md.
 - Check for contradictory architectural rules.
@@ -49,6 +55,7 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Report any checks that could not be performed.
 
 ## Constraints
+
 - Modify only relevant documentation files.
 - Do not modify application source code.
 - Do not install or update dependencies.
@@ -60,7 +67,9 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 - Do not document proposed behavior as implemented.
 
 ## Output
+
 Report:
+
 1. Documents reviewed.
 2. Files modified.
 3. Documentation drift resolved.

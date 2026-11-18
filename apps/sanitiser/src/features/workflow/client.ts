@@ -105,7 +105,12 @@ function requireStorageBaseUrl(value: string | null) {
   return new URL(value);
 }
 
-function validateStorageUrl(value: string, base: URL, sessionId: string, uploadDocumentId?: string) {
+function validateStorageUrl(
+  value: string,
+  base: URL,
+  sessionId: string,
+  uploadDocumentId?: string,
+) {
   if (!/^https:\/\//i.test(value) || /[\s\\#]/u.test(value)) throw invalidResponse();
   let url: URL;
   try {
@@ -144,7 +149,9 @@ async function fetchStorage(
   let response: Response;
   try {
     response = await fetch(url, {
-      ...(file ? { method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: file } : {}),
+      ...(file
+        ? { method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: file }
+        : {}),
       ...(signal ? { signal } : {}),
       cache: 'no-store',
       credentials: 'omit',

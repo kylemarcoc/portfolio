@@ -256,9 +256,11 @@ describe('private cloud file transport', () => {
     await expect(fetchPagePreview(sessionId, token, 0, storageBaseUrl)).rejects.toMatchObject({
       status: 400,
     });
-    await expect(downloadExport(sessionId, token, 'invalid', storageBaseUrl)).rejects.toMatchObject({
-      status: 400,
-    });
+    await expect(downloadExport(sessionId, token, 'invalid', storageBaseUrl)).rejects.toMatchObject(
+      {
+        status: 400,
+      },
+    );
     expect(fetcher).not.toHaveBeenCalled();
     expect(jobAction).not.toHaveBeenCalled();
   });

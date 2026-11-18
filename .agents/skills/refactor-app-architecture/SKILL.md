@@ -18,23 +18,24 @@ Implement **source-code changes**, not just an audit or documentation rewrite. T
 
 ## 2. Route standards to the code being changed
 
-| Concern | Canonical guidance | What to change when justified |
-| --- | --- | --- |
-| Layering and dependencies | `docs/architecture.md` | App/feature/shared ownership, import direction, shared package boundaries |
-| Naming and TypeScript | `docs/coding-standards.md` | Naming, imports, types, maintainable implementation patterns |
-| Feature modularity | `docs/feature-structure.md` | Feature folders, explicit public APIs, removal of deep cross-feature imports |
-| State ownership | `docs/state-management.md` | Local versus shared versus URL versus server state, pure reducer inputs |
-| Data access | `docs/api-design.md` | API clients, queries/mutations, response boundaries, cancellation and error handling |
-| Components | `docs/component-guidelines.md` | Composition, component ownership, hooks, accessibility, shared UI |
-| Performance | `docs/performance.md` | Only evidence-based rendering, loading, virtualization and bundle improvements |
-| Tests | `docs/testing-strategy.md` | Regression coverage and valid test placement |
-| Security | `docs/security.md` | Identify trust-boundary risks; require explicit security-remediation scope for sensitive behavior changes |
+| Concern                   | Canonical guidance             | What to change when justified                                                                             |
+| ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Layering and dependencies | `docs/architecture.md`         | App/feature/shared ownership, import direction, shared package boundaries                                 |
+| Naming and TypeScript     | `docs/coding-standards.md`     | Naming, imports, types, maintainable implementation patterns                                              |
+| Feature modularity        | `docs/feature-structure.md`    | Feature folders, explicit public APIs, removal of deep cross-feature imports                              |
+| State ownership           | `docs/state-management.md`     | Local versus shared versus URL versus server state, pure reducer inputs                                   |
+| Data access               | `docs/api-design.md`           | API clients, queries/mutations, response boundaries, cancellation and error handling                      |
+| Components                | `docs/component-guidelines.md` | Composition, component ownership, hooks, accessibility, shared UI                                         |
+| Performance               | `docs/performance.md`          | Only evidence-based rendering, loading, virtualization and bundle improvements                            |
+| Tests                     | `docs/testing-strategy.md`     | Regression coverage and valid test placement                                                              |
+| Security                  | `docs/security.md`             | Identify trust-boundary risks; require explicit security-remediation scope for sensitive behavior changes |
 
 Do not load or copy every document into the task context by default. Read the relevant sections, and do not rewrite the guides as part of normal code refactoring.
 
 ## 3. Design a reviewable migration slice
 
 Before editing, briefly state:
+
 - The concrete problem with current file-level evidence.
 - Why it conflicts with a specific repository standard.
 - Target files/modules and affected consumers.
@@ -69,6 +70,7 @@ Prefer a coherent feature or dependency-boundary slice over a broad directory re
 ## 6. Deliver a useful result
 
 Report in this order:
+
 1. Refactoring objective and concrete evidence.
 2. Source files modified with a concise reason for each.
 3. Standards satisfied and any documented exceptions preserved.

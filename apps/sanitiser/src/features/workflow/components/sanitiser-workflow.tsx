@@ -157,7 +157,11 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
   );
 }
 
-export default function SanitiserWorkflowPage({ storageBaseUrl }: { storageBaseUrl: string | null }) {
+export default function SanitiserWorkflowPage({
+  storageBaseUrl,
+}: {
+  storageBaseUrl: string | null;
+}) {
   return (
     <ToastProvider>
       <SanitiserWorkflow storageBaseUrl={storageBaseUrl} />
