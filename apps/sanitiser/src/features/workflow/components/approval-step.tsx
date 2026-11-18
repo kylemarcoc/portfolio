@@ -2,35 +2,47 @@ import { ArrowLeft, ArrowRight, Info, ShieldCheck } from 'lucide-react';
 import { Button, Card, Container } from '@portfolio/ui';
 import { ErrorMessage, Eyebrow, SessionBar, Spinner } from './workflow-chrome';
 import { formatFindingReplacementLabel, summarizeFindings } from '../workflow-helpers';
-import type { WorkflowState } from '../types';
+import type { Finding, SanitisationMode } from '../types';
 
 export function ApprovalStep({
-  state,
+  sessionId,
+  mode,
+  filename,
+  findings,
+  confirmed,
+  busy,
+  error,
   onBack,
   onConfirmationChange,
   onApprove,
 }: {
-  state: WorkflowState;
+  sessionId: string | null;
+  mode: SanitisationMode;
+  filename: string | null;
+  findings: readonly Finding[];
+  confirmed: boolean;
+  busy: boolean;
+  error: string;
   onBack: () => void;
   onConfirmationChange: (value: boolean) => void;
   onApprove: () => void;
 }) {
-  const { selected, excluded, unselected } = summarizeFindings(state.findings);
+  const { selected, excluded, unselected } = summarizeFindings(findings);
 
   return (
     <Container className="setup">
-      <SessionBar state={state} />
+      <SessionBar sessionId={sessionId} mode={mode} />
       <div className="setup-intro">
         <Eyebrow centered>ONE LAST LOOK</Eyebrow>
         <h1>Ready for your approval.</h1>
         <p>Check each proposed change before creating the updated PDF.</p>
       </div>
-      <ErrorMessage message={state.error} />
+      <ErrorMessage message={error} />
       <div className="approval-layout">
         <Card className="panel approval-card" style={{ margin: 0 }}>
           <h2>Changes to this PDF</h2>
           <p>
-            {state.file?.name} | {state.mode}
+            {filename} | {mode}
           </p>
           <div className="summary-grid">
             <div>
@@ -46,8 +58,8 @@ export function ApprovalStep({
               <span>Unselected</span>
             </div>
           </div>
-          {state.findings.length ? (
-            state.findings.map((finding) => (
+          {findings.length ? (
+            findings.map((finding) => (
               <div className="approval-item" key={finding.id}>
                 <span className="category-dot" aria-hidden="true" />
                 <div>
@@ -56,9 +68,7 @@ export function ApprovalStep({
                     {finding.type} | Page {finding.page} | {finding.status}
                   </small>
                 </div>
-                <span className="replacement">
-                  {formatFindingReplacementLabel(finding, state.mode)}
-                </span>
+                <span className="replacement">{formatFindingReplacementLabel(finding, mode)}</span>
               </div>
             ))
           ) : (
@@ -71,7 +81,7 @@ export function ApprovalStep({
             variant="secondary"
             className="btn btn-text back-review"
             onClick={onBack}
-            disabled={state.busy}
+            disabled={busy}
           >
             <ArrowLeft aria-hidden="true" />
             Back to findings
@@ -97,21 +107,17 @@ export function ApprovalStep({
           <label className="check-label">
             <input
               type="checkbox"
-              checked={state.confirmed}
+              checked={confirmed}
               onChange={(event) => onConfirmationChange(event.target.checked)}
-              disabled={state.busy}
+              disabled={busy}
             />
             <span>
               I have checked the full PDF and approve the selected changes.
               {unselected ? ' I acknowledge the unselected findings.' : ''}
             </span>
           </label>
-          <Button
-            className="btn full-width"
-            onClick={onApprove}
-            disabled={!state.confirmed || state.busy}
-          >
-            {state.busy ? (
+          <Button className="btn full-width" onClick={onApprove} disabled={!confirmed || busy}>
+            {busy ? (
               <>
                 <Spinner /> Creating sanitised PDF...
               </>

@@ -1,6 +1,5 @@
 'use client';
 
-import { createSamplePdf } from '../../../lib/utils';
 import { Stepper, ToastProvider } from '@portfolio/ui';
 import { ApprovalStep } from './approval-step';
 import { ModeStep } from './mode-step';
@@ -14,17 +13,30 @@ import { steps } from '../types';
 function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }) {
   const {
     state,
+    sessionAvailable,
     dragging,
     setDragging,
     announcement,
     fieldError,
+    hasUnsaved,
+    loadPagePreview,
     mainRef,
     inputRef,
+    browseButtonRef,
+    analyseButtonRef,
     replacementRef,
-    hasUnsaved,
-    updateState,
-    schedule,
-    setFile,
+    selectButtonRef,
+    excludeButtonRef,
+    documentScrollRef,
+    findingsListRef,
+    allFilterRef,
+    unselectedFilterRef,
+    downloadPdfButtonRef,
+    setMode,
+    setSearchQuery,
+    setFilter,
+    setConfirmed,
+    loadSample,
     acceptFile,
     createSession,
     analyse,
@@ -49,7 +61,10 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
     if (state.approved) {
       return (
         <SuccessStep
-          state={state}
+          error={state.error}
+          exportJobId={state.exportJobId}
+          receiptId={state.receiptId}
+          downloadPdfButtonRef={downloadPdfButtonRef}
           onDownloadPdf={downloadUpdatedPdf}
           onDownloadPlan={downloadPlan}
           onRestart={restart}
@@ -61,15 +76,23 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
       case 0:
         return (
           <ModeStep
-            state={state}
-            onModeChange={(mode) => updateState({ mode })}
+            mode={state.mode}
+            busy={state.busy}
+            error={state.error}
+            onModeChange={setMode}
             onCreate={(withSample) => void createSession(withSample)}
           />
         );
       case 1:
         return (
           <UploadStep
-            state={state}
+            sessionId={state.sessionId}
+            mode={state.mode}
+            file={state.file}
+            fileId={state.fileId}
+            sample={state.sample}
+            busy={state.busy}
+            error={state.error}
             dragging={dragging}
             onFile={(file) => {
               if (file) void acceptFile(file);
@@ -82,35 +105,43 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
             onDragLeave={() => setDragging(false)}
             onRemove={removeFile}
             onBrowse={() => inputRef.current?.click()}
-            onLoadSample={() => {
-              setFile(createSamplePdf(), true);
-              schedule(
-                () => document.querySelector<HTMLButtonElement>('[data-action="analyse"]')?.focus(),
-                0,
-              );
-            }}
+            onLoadSample={loadSample}
             onBack={backToMode}
             onAnalyse={() => void analyse()}
             inputRef={inputRef}
+            browseButtonRef={browseButtonRef}
+            analyseButtonRef={analyseButtonRef}
           />
         );
       case 2:
         return (
           <ReviewStep
-            state={state}
-            storageBaseUrl={storageBaseUrl}
+            sessionId={state.sessionId}
+            mode={state.mode}
+            filename={state.file?.name ?? null}
+            fileUrl={state.fileUrl}
+            findings={state.findings}
+            selectedId={state.selected}
+            filter={state.filter}
+            query={state.query}
+            pageCount={state.pageCount}
+            pageSizes={state.pageSizes}
+            warnings={state.warnings}
+            previewVersion={state.previewVersion}
+            busy={state.busy}
+            error={state.error}
             hasUnsaved={hasUnsaved}
             fieldError={fieldError}
+            loadPagePreview={loadPagePreview}
             replacementRef={replacementRef}
-            onSearchChange={(query) => updateState({ query })}
-            onFilterChange={(filter) => {
-              updateState({ filter });
-              schedule(
-                () =>
-                  document.querySelector<HTMLButtonElement>(`[data-filter="${filter}"]`)?.focus(),
-                0,
-              );
-            }}
+            selectButtonRef={selectButtonRef}
+            excludeButtonRef={excludeButtonRef}
+            documentScrollRef={documentScrollRef}
+            findingsListRef={findingsListRef}
+            allFilterRef={allFilterRef}
+            unselectedFilterRef={unselectedFilterRef}
+            onSearchChange={setSearchQuery}
+            onFilterChange={setFilter}
             onSelectFinding={selectFinding}
             onDraftChange={updateDraft}
             onSaveDraft={() => void saveDraft()}
@@ -124,9 +155,15 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
       default:
         return (
           <ApprovalStep
-            state={state}
+            sessionId={state.sessionId}
+            mode={state.mode}
+            filename={state.file?.name ?? null}
+            findings={state.findings}
+            confirmed={state.confirmed}
+            busy={state.busy}
+            error={state.error}
             onBack={backToReview}
-            onConfirmationChange={(confirmed) => updateState({ confirmed })}
+            onConfirmationChange={setConfirmed}
             onApprove={() => void approve()}
           />
         );
@@ -146,7 +183,7 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
         {renderWorkflowStep()}
       </main>
       <WorkflowFooter
-        sessionAvailable={Boolean(state.sessionId && state.sessionToken)}
+        sessionAvailable={sessionAvailable}
         busy={state.busy}
         onDeleteSession={restart}
       />
@@ -157,14 +194,12 @@ function SanitiserWorkflow({ storageBaseUrl }: { storageBaseUrl: string | null }
   );
 }
 
-export default function SanitiserWorkflowPage({
-  storageBaseUrl,
-}: {
-  storageBaseUrl: string | null;
-}) {
+export function SanitiserWorkflowPage({ storageBaseUrl }: { storageBaseUrl: string | null }) {
   return (
     <ToastProvider>
       <SanitiserWorkflow storageBaseUrl={storageBaseUrl} />
     </ToastProvider>
   );
 }
+
+export default SanitiserWorkflowPage;

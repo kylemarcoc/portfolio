@@ -1,7 +1,14 @@
 'use client';
 
 import { z } from 'zod';
-import type { SanitisationMode, JobStatus, JobResult, CreatedSession, Finding } from './types';
+import type {
+  ActionResult,
+  CreatedSession,
+  Finding,
+  JobResult,
+  JobStatus,
+  SanitisationMode,
+} from './types';
 import { jobSchema, modeSchema, reviewSchema, sessionSchema } from './schemas';
 import {
   createSessionAction,
@@ -336,7 +343,7 @@ export async function deleteServerSession(sessionId: string, token: string) {
   await unwrapAction(deleteSessionAction({ sessionId, token }));
 }
 
-async function unwrapAction<T>(pending: Promise<import('./types').ActionResult<T>>) {
+async function unwrapAction<T>(pending: Promise<ActionResult<T>>) {
   const result = await pending;
   if (!result.ok) throw new SanitiserApiError(result.error, result.status);
   return result.data;

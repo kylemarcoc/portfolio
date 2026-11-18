@@ -1,7 +1,7 @@
 import { PenLine, Repeat2 } from 'lucide-react';
 import { Button, Container, Footer, Header, Link } from '@portfolio/ui';
 import type { ReactNode } from 'react';
-import type { WorkflowState } from '../types';
+import type { SanitisationMode } from '../types';
 
 export function Spinner() {
   return <span className="spinner" aria-hidden="true" />;
@@ -25,19 +25,21 @@ export function Eyebrow({
   return <div className={'eyebrow' + (centered ? ' centered' : '')}>{children}</div>;
 }
 
-export function SessionBar({ state }: { state: WorkflowState }) {
+export function SessionBar({
+  sessionId,
+  mode,
+}: {
+  sessionId: string | null;
+  mode: SanitisationMode;
+}) {
   return (
     <div className="session-bar">
       <span>
-        PRIVATE SESSION <code>{state.sessionId}</code>
+        PRIVATE SESSION <code>{sessionId}</code>
       </span>
       <span className="pill green">
-        {state.mode === 'redaction' ? (
-          <PenLine aria-hidden="true" />
-        ) : (
-          <Repeat2 aria-hidden="true" />
-        )}
-        {state.mode === 'redaction' ? 'Redaction' : 'Anonymisation'}
+        {mode === 'redaction' ? <PenLine aria-hidden="true" /> : <Repeat2 aria-hidden="true" />}
+        {mode === 'redaction' ? 'Redaction' : 'Anonymisation'}
       </span>
     </div>
   );

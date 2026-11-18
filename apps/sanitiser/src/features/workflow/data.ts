@@ -2,7 +2,7 @@ import 'server-only';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { getCloudClient, getStorage, rpc } from '../../server/db';
 import { hashToken, verifyToken } from '../../server/auth';
-import { jsonError } from '../../lib/utils';
+import { jsonError } from '../../lib/http-responses';
 import type { Mode, SessionRow, DocumentRow, JobRow } from './types';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;

@@ -284,7 +284,9 @@ describe.each(['anonymisation', 'redaction'] as const)('%s workflow', (mode) => 
     expect(result.pageCount).toBe(1);
     const email = result.findings.find((finding) =>
       finding.value.includes('amelia.bennett@example.com'),
-    )!;
+    );
+    expect(email).toBeDefined();
+    if (!email) throw new Error('Expected email finding to be detected.');
     expect(email.rect.y).toBeLessThan(336);
     expect(email.rect.y + email.rect.height).toBeGreaterThan(336);
     const firstRevision = result.revision;
@@ -317,8 +319,13 @@ describe.each(['anonymisation', 'redaction'] as const)('%s workflow', (mode) => 
     ).toMatchObject({ ok: false, status: 409 });
     await processPdfJob(s.id, exported.jobId);
     const row = await getJob(s.id, exported.jobId);
-    const outputPath = JSON.parse(row!.result_json!).outputPath;
-    const pdf = await PDFDocument.load(await state.files.get(outputPath)!.arrayBuffer());
+    expect(row?.result_json).toBeTruthy();
+    if (!row?.result_json) throw new Error('Expected completed export job result.');
+    const outputPath = JSON.parse(row.result_json).outputPath;
+    const outputBlob = state.files.get(outputPath);
+    expect(outputBlob).toBeDefined();
+    if (!outputBlob) throw new Error('Expected exported PDF blob in storage.');
+    const pdf = await PDFDocument.load(await outputBlob.arrayBuffer());
     expect(pdf.getPageCount()).toBe(1);
     const downloadUrl = `http://localhost/export?jobId=${exported.jobId}`;
     expect(

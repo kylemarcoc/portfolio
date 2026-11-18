@@ -1,15 +1,21 @@
 import { ArrowRight, Check, Download, Info } from 'lucide-react';
 import { Button } from '@portfolio/ui';
+import type { RefObject } from 'react';
 import { ErrorMessage, Eyebrow } from './workflow-chrome';
-import type { WorkflowState } from '../types';
 
 export function SuccessStep({
-  state,
+  error,
+  exportJobId,
+  receiptId,
+  downloadPdfButtonRef,
   onDownloadPdf,
   onDownloadPlan,
   onRestart,
 }: {
-  state: WorkflowState;
+  error: string;
+  exportJobId: string | null;
+  receiptId: string | null;
+  downloadPdfButtonRef: RefObject<HTMLButtonElement | null>;
   onDownloadPdf: () => void;
   onDownloadPlan: () => void;
   onRestart: () => void;
@@ -26,7 +32,7 @@ export function SuccessStep({
         <br />
         The uploaded original stays unchanged.
       </p>
-      <ErrorMessage message={state.error} />
+      <ErrorMessage message={error} />
       <div className="callout">
         <Info aria-hidden="true" />
         <span>
@@ -35,7 +41,12 @@ export function SuccessStep({
         </span>
       </div>
       <div className="success-actions">
-        <Button className="btn" onClick={onDownloadPdf} disabled={!state.exportJobId}>
+        <Button
+          ref={downloadPdfButtonRef}
+          className="btn"
+          onClick={onDownloadPdf}
+          disabled={!exportJobId}
+        >
           <Download aria-hidden="true" />
           Download sanitised PDF
         </Button>
@@ -50,7 +61,7 @@ export function SuccessStep({
       <p className="field-hint">
         Your original is retained until you clear this session or it expires.
       </p>
-      <p className="field-hint demo-reference">Receipt: {state.receiptId}</p>
+      <p className="field-hint demo-reference">Receipt: {receiptId}</p>
     </section>
   );
 }

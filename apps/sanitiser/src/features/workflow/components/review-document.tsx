@@ -1,22 +1,32 @@
 import { Info, MapPin, ScanLine } from 'lucide-react';
 import { Button, Text, TextArea } from '@portfolio/ui';
 import type { FormEvent, RefObject } from 'react';
-import type { Finding, WorkflowState } from '../types';
+import type { Finding, SanitisationMode } from '../types';
 
 export function FindingEditor({
-  state,
+  mode,
+  totalCount,
+  findingPosition,
+  busy,
   finding,
   fieldError,
+  replacementRef,
+  selectButtonRef,
+  excludeButtonRef,
   onDraftChange,
   onSaveDraft,
-  replacementRef,
   onToggleSelection,
   onExclude,
 }: {
-  state: WorkflowState;
+  mode: SanitisationMode;
+  totalCount: number;
+  findingPosition: number;
+  busy: boolean;
   finding: Finding | undefined;
   fieldError: string;
   replacementRef: RefObject<HTMLTextAreaElement | null>;
+  selectButtonRef: RefObject<HTMLButtonElement | null>;
+  excludeButtonRef: RefObject<HTMLButtonElement | null>;
   onDraftChange: (value: string) => void;
   onSaveDraft: () => void;
   onToggleSelection: (event: FormEvent<HTMLFormElement>) => void;
@@ -37,14 +47,13 @@ export function FindingEditor({
       </>
     );
   }
-  const position = state.findings.indexOf(finding) + 1;
 
   return (
     <>
       <div className="panel-heading">
         <h2>Finding details</h2>
         <span className="count">
-          {position} of {state.findings.length}
+          {findingPosition} of {totalCount}
         </span>
       </div>
       <form className="editor-body" onSubmit={onToggleSelection}>
@@ -56,16 +65,18 @@ export function FindingEditor({
           <span className="field-label">Selection</span>
           <div className="editor-status-actions">
             <Button
+              ref={selectButtonRef}
               type="submit"
               variant={finding.status === 'selected' ? 'primary' : 'secondary'}
               className="btn"
               aria-describedby="selection-hint"
               aria-pressed={finding.status === 'selected'}
-              disabled={state.busy}
+              disabled={busy}
             >
               {finding.status === 'selected' ? 'Selected' : 'Select'}
             </Button>
             <Button
+              ref={excludeButtonRef}
               type="button"
               variant={finding.status === 'excluded' ? 'primary' : 'secondary'}
               className="btn"
@@ -73,13 +84,13 @@ export function FindingEditor({
               onClick={onExclude}
               aria-describedby="selection-hint"
               aria-pressed={finding.status === 'excluded'}
-              disabled={state.busy}
+              disabled={busy}
             >
               {finding.status === 'excluded' ? 'Excluded' : 'Exclude'}
             </Button>
           </div>
           <p className="field-hint" id="selection-hint">
-            {state.mode === 'redaction'
+            {mode === 'redaction'
               ? 'Choose Selected to cover the match with a black bar. Unselected and Excluded keep the original text.'
               : 'Save your replacement and choose Selected to apply it. Unselected and Excluded keep the original text.'}{' '}
             Review the full page before continuing.
@@ -89,7 +100,7 @@ export function FindingEditor({
           <span className="field-label">Original value</span>
           <div className="original-value">{finding.value}</div>
         </div>
-        {state.mode === 'anonymisation' ? (
+        {mode === 'anonymisation' ? (
           <div className="field">
             <Text as="label" htmlFor="replacement">
               Anonymisation value
@@ -103,7 +114,7 @@ export function FindingEditor({
                 fieldError ? 'replacement-hint replacement-error' : 'replacement-hint'
               }
               aria-invalid={Boolean(fieldError)}
-              disabled={state.busy}
+              disabled={busy}
               onChange={(event) => onDraftChange(event.target.value)}
             />
             {fieldError && (
@@ -119,7 +130,7 @@ export function FindingEditor({
               variant="secondary"
               className="btn save-draft-btn"
               onClick={onSaveDraft}
-              disabled={state.busy || finding.draft === finding.replacement}
+              disabled={busy || finding.draft === finding.replacement}
             >
               Save replacement
             </Button>

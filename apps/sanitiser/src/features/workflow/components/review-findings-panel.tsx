@@ -1,23 +1,37 @@
 import { ArrowRight, Check, RefreshCw, Search } from 'lucide-react';
 import { Button, Card, TextInput } from '@portfolio/ui';
+import type { RefObject } from 'react';
 import { Spinner } from './workflow-chrome';
-import type { WorkflowState } from '../types';
 import type { FindingsSummary } from '../workflow-helpers';
 
 /** Left-hand findings search, status filter, selectable list, and action footer. */
 export function ReviewFindingsPanel({
-  state,
+  totalCount,
+  selectedId,
+  filter,
+  query,
+  busy,
   hasUnsaved,
   summary,
+  findingsListRef,
+  allFilterRef,
+  unselectedFilterRef,
   onSearchChange,
   onFilterChange,
   onSelectFinding,
   onRescan,
   onProceed,
 }: {
-  state: WorkflowState;
+  totalCount: number;
+  selectedId: string | null;
+  filter: 'all' | 'unselected';
+  query: string;
+  busy: boolean;
   hasUnsaved: boolean;
   summary: FindingsSummary;
+  findingsListRef: RefObject<HTMLDivElement | null>;
+  allFilterRef: RefObject<HTMLButtonElement | null>;
+  unselectedFilterRef: RefObject<HTMLButtonElement | null>;
   onSearchChange: (value: string) => void;
   onFilterChange: (filter: 'all' | 'unselected') => void;
   onSelectFinding: (id: string) => void;
@@ -30,7 +44,7 @@ export function ReviewFindingsPanel({
     <Card className="panel" style={{ margin: 0, padding: 0 }}>
       <div className="panel-heading">
         <h2>Findings</h2>
-        <span className="count">{state.findings.length} detected</span>
+        <span className="count">{totalCount} detected</span>
       </div>
       <div className="findings-tools">
         <div className="search">
@@ -39,39 +53,47 @@ export function ReviewFindingsPanel({
             type="search"
             placeholder="Search findings…"
             aria-label="Search findings"
-            value={state.query}
+            value={query}
             onChange={(event) => onSearchChange(event.target.value)}
           />
         </div>
         <div className="filter-tabs" role="group" aria-label="Filter findings">
           <Button
+            ref={allFilterRef}
             variant="secondary"
             className="filter-button"
             data-filter="all"
-            aria-pressed={state.filter === 'all'}
+            aria-pressed={filter === 'all'}
             onClick={() => onFilterChange('all')}
           >
             All findings
           </Button>
           <Button
+            ref={unselectedFilterRef}
             variant="secondary"
             className="filter-button"
             data-filter="unselected"
-            aria-pressed={state.filter === 'unselected'}
+            aria-pressed={filter === 'unselected'}
             onClick={() => onFilterChange('unselected')}
           >
             Unselected · {unselected}
           </Button>
         </div>
       </div>
-      <div className="findings-list" id="findings-list" role="group" aria-label="Document findings">
+      <div
+        ref={findingsListRef}
+        className="findings-list"
+        id="findings-list"
+        role="group"
+        aria-label="Document findings"
+      >
         {filteredFindings.length ? (
           filteredFindings.map((finding) => (
             <button
               type="button"
               className="finding"
               key={finding.id}
-              aria-pressed={finding.id === state.selected}
+              aria-pressed={finding.id === selectedId}
               onClick={() => onSelectFinding(finding.id)}
             >
               <span className="finding-top">
@@ -95,9 +117,9 @@ export function ReviewFindingsPanel({
           <div className="empty-state">
             <Check aria-hidden="true" />
             <strong>
-              {state.findings.length ? 'No findings match this view.' : 'No text matches returned.'}
+              {totalCount ? 'No findings match this view.' : 'No text matches returned.'}
             </strong>
-            {state.findings.length
+            {totalCount
               ? 'Try another search or switch to all findings.'
               : 'Review every page or rescan before approval.'}
           </div>
@@ -108,9 +130,9 @@ export function ReviewFindingsPanel({
           variant="secondary"
           className="btn"
           onClick={onRescan}
-          disabled={state.busy || hasUnsaved}
+          disabled={busy || hasUnsaved}
         >
-          {state.busy ? (
+          {busy ? (
             <>
               <Spinner /> Rescanning…
             </>
@@ -120,7 +142,7 @@ export function ReviewFindingsPanel({
             </>
           )}
         </Button>
-        <Button className="btn" onClick={onProceed} disabled={state.busy || hasUnsaved}>
+        <Button className="btn" onClick={onProceed} disabled={busy || hasUnsaved}>
           Proceed to approval <ArrowRight aria-hidden="true" />
         </Button>
         <p id="review-progress">

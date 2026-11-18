@@ -4,18 +4,19 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type DragEvent,
   type FormEvent,
 } from 'react';
 import { useToast } from '@portfolio/ui';
-import { createSamplePdf } from '../../../lib/utils';
+import { createSamplePdf } from '../../../lib/sample-pdf';
 import {
   initialState,
   type AnalysisResult,
-  type Finding,
   type FindingStatus,
+  type SanitisationMode,
   type WorkflowState,
 } from '../types';
 import {
@@ -24,6 +25,7 @@ import {
   deleteServerDocument,
   deleteServerSession,
   downloadExport,
+  fetchPagePreview,
   saveReview,
   startAnalysis,
   startApproval,
@@ -34,28 +36,46 @@ import {
   buildReviewPlanPayload,
   buildSanitisedFilename,
   getFindingStatusToastMessage,
-  mergeRescannedFindings,
   resolveFindingSave,
   validatePdfSelection,
 } from '../workflow-helpers';
+import { workflowReducer } from '../workflow-reducer';
 
+function getErrorMessage(error: unknown, fallback?: string): string {
+  if (error instanceof Error) return error.message;
+  return fallback ?? String(error);
+}
+
+/** Coordinates multi-step sanitiser workflow state, actions, focus management, and polling. */
 export function useSanitiserWorkflow(storageBaseUrl: string | null) {
-  const [state, setState] = useState(initialState);
+  const [state, dispatch] = useReducer(workflowReducer, initialState);
   const [dragging, setDragging] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [fieldError, setFieldError] = useState('');
+
+  const stateRef = useRef(state);
   const mainRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const browseButtonRef = useRef<HTMLButtonElement>(null);
+  const analyseButtonRef = useRef<HTMLButtonElement>(null);
   const replacementRef = useRef<HTMLTextAreaElement>(null);
+  const selectButtonRef = useRef<HTMLButtonElement>(null);
+  const excludeButtonRef = useRef<HTMLButtonElement>(null);
+  const documentScrollRef = useRef<HTMLDivElement>(null);
+  const findingsListRef = useRef<HTMLDivElement>(null);
+  const allFilterRef = useRef<HTMLButtonElement>(null);
+  const unselectedFilterRef = useRef<HTMLButtonElement>(null);
+  const downloadPdfButtonRef = useRef<HTMLButtonElement>(null);
+
   const mountedRef = useRef(false);
   const validationIdRef = useRef(0);
   const pollAbortRef = useRef<AbortController | null>(null);
   const timersRef = useRef(new Map<number, () => void>());
   const { info: showToast } = useToast();
 
-  const updateState = useCallback((updates: Partial<WorkflowState>) => {
-    setState((current) => ({ ...current, ...updates }));
-  }, []);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -99,6 +119,13 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     [state.findings],
   );
 
+  const { sessionId, sessionToken } = state;
+  const loadPagePreview = useMemo(() => {
+    if (!sessionId || !sessionToken) return null;
+    return (page: number, signal: AbortSignal) =>
+      fetchPagePreview(sessionId, sessionToken, page, storageBaseUrl, signal);
+  }, [sessionId, sessionToken, storageBaseUrl]);
+
   function announce(message: string) {
     setAnnouncement(message);
   }
@@ -108,59 +135,50 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  function setFile(file: File, sample = false) {
+  function applySelectedFile(file: File, sample = false) {
     const fileUrl = URL.createObjectURL(file);
     validationIdRef.current += 1;
     setFieldError('');
-    updateState({
-      file,
-      fileUrl,
-      fileId: null,
-      sample,
-      findings: [],
-      revision: 0,
-      previewVersion: 0,
-      pageCount: 0,
-      pageSizes: [],
-      warnings: [],
-      selected: null,
-      confirmed: false,
-      filter: 'all',
-      query: '',
-      error: '',
-    });
+    dispatch({ type: 'file_selected', file, fileUrl, sample });
   }
 
-  function clearFile() {
+  function resetValidationState() {
     validationIdRef.current += 1;
     setFieldError('');
-    updateState({
-      file: null,
-      fileUrl: null,
-      fileId: null,
-      sample: false,
-      findings: [],
-      revision: 0,
-      previewVersion: 0,
-      pageCount: 0,
-      pageSizes: [],
-      warnings: [],
-      selected: null,
-      confirmed: false,
-      approved: false,
-      receiptId: null,
-      exportJobId: null,
-    });
+  }
+
+  function setMode(mode: SanitisationMode) {
+    dispatch({ type: 'mode_changed', mode });
+  }
+
+  function setSearchQuery(query: string) {
+    dispatch({ type: 'search_changed', query });
+  }
+
+  function setFilter(filter: 'all' | 'unselected') {
+    dispatch({ type: 'filter_changed', filter });
+    const targetRef = filter === 'all' ? allFilterRef : unselectedFilterRef;
+    schedule(() => targetRef.current?.focus(), 0);
+  }
+
+  function setConfirmed(confirmed: boolean) {
+    dispatch({ type: 'confirmation_changed', confirmed });
+  }
+
+  function loadSample() {
+    applySelectedFile(createSamplePdf(), true);
+    schedule(() => analyseButtonRef.current?.focus(), 0);
   }
 
   async function acceptFile(file: File | undefined) {
-    if (!file || state.busy) return;
+    const current = stateRef.current;
+    if (!file || current.busy) return;
     const requestId = ++validationIdRef.current;
-    updateState({ error: '' });
+    dispatch({ type: 'error_set', error: '' });
 
     const validationError = validatePdfSelection(file);
     if (validationError) {
-      updateState({ error: validationError });
+      dispatch({ type: 'error_set', error: validationError });
       announce(validationError);
       return;
     }
@@ -171,17 +189,18 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     } catch {
       if (mountedRef.current) {
         const readError = 'This file could not be read. Please choose the PDF again.';
-        updateState({ error: readError });
+        dispatch({ type: 'error_set', error: readError });
         announce(readError);
       }
       return;
     }
 
+    const afterRead = stateRef.current;
     if (
       !mountedRef.current ||
       requestId !== validationIdRef.current ||
-      state.busy ||
-      state.step !== 1
+      afterRead.busy ||
+      afterRead.step !== 1
     ) {
       return;
     }
@@ -189,129 +208,113 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     if (header !== '%PDF-') {
       const formatError =
         'This file does not appear to be a PDF. Please choose a valid PDF document.';
-      updateState({ error: formatError });
+      dispatch({ type: 'error_set', error: formatError });
       announce(formatError);
       return;
     }
 
     try {
-      if (state.file && state.sessionId && state.sessionToken) {
-        await deleteServerDocument(state.sessionId, state.sessionToken);
+      if (afterRead.file && afterRead.sessionId && afterRead.sessionToken) {
+        await deleteServerDocument(afterRead.sessionId, afterRead.sessionToken);
       }
       if (!mountedRef.current || requestId !== validationIdRef.current) return;
-      setFile(file);
+      applySelectedFile(file);
       announce(`${file.name} is ready to analyse.`);
     } catch (error) {
       if (mountedRef.current) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'The previous document could not be replaced. Please try again.';
-        updateState({ error: message });
+        const message = getErrorMessage(
+          error,
+          'The previous document could not be replaced. Please try again.',
+        );
+        dispatch({ type: 'error_set', error: message });
         announce(message);
       }
     }
   }
 
   async function createSession(withSample: boolean) {
-    if (state.busy) return;
-    updateState({ busy: true, error: '' });
+    const current = stateRef.current;
+    if (current.busy) return;
+    dispatch({ type: 'busy_started' });
     announce('Creating a private session.');
     try {
-      const result = await createServerSession(state.mode);
+      const result = await createServerSession(current.mode);
       if (!mountedRef.current) return;
       const sample = withSample ? createSamplePdf() : null;
       const fileUrl = sample ? URL.createObjectURL(sample) : null;
-      updateState({
+      dispatch({
+        type: 'session_created',
         sessionId: result.id,
         sessionToken: result.token,
-        step: 1,
-        file: sample,
+        sample,
         fileUrl,
-        sample: Boolean(sample),
-        fileId: null,
-        revision: 0,
-        previewVersion: 0,
-        pageCount: 0,
-        pageSizes: [],
-        warnings: [],
-        error: '',
       });
       announce('Private session created. Add a PDF to continue.');
     } catch (error) {
       if (mountedRef.current) {
-        updateState({ error: error instanceof Error ? error.message : String(error) });
+        dispatch({ type: 'error_set', error: getErrorMessage(error) });
       }
     } finally {
       if (mountedRef.current) {
-        updateState({ busy: false });
+        dispatch({ type: 'busy_finished' });
         focusMain();
       }
     }
   }
 
   async function analyse(rescan = false) {
-    if (state.busy || !state.sessionId || !state.file || hasUnsaved) return;
-    updateState({ busy: true, error: '' });
+    const current = stateRef.current;
+    const currentHasUnsaved = current.findings.some(
+      (finding) => finding.draft !== finding.replacement,
+    );
+    if (current.busy || !current.sessionId || !current.file || currentHasUnsaved) return;
+    dispatch({ type: 'busy_started' });
     announce(rescan ? 'Rescanning this PDF.' : 'Uploading and analysing this PDF.');
     try {
-      let fileId = state.fileId;
+      let fileId = current.fileId;
       if (!fileId) {
-        if (!state.sessionToken) {
+        if (!current.sessionToken) {
           throw new Error('This session has expired. Start again to continue.');
         }
         let result;
         try {
           result = await uploadDocument(
-            state.sessionId,
-            state.sessionToken,
-            state.file,
+            current.sessionId,
+            current.sessionToken,
+            current.file,
             storageBaseUrl,
           );
         } catch (error) {
           if (!(error instanceof SanitiserApiError && error.status === 409)) throw error;
-          await deleteServerDocument(state.sessionId, state.sessionToken);
+          await deleteServerDocument(current.sessionId, current.sessionToken);
           result = await uploadDocument(
-            state.sessionId,
-            state.sessionToken,
-            state.file,
+            current.sessionId,
+            current.sessionToken,
+            current.file,
             storageBaseUrl,
           );
         }
         if (!mountedRef.current) return;
         fileId = result.documentId;
-        updateState({ fileId });
+        dispatch({ type: 'file_uploaded', fileId });
       }
-      if (!state.sessionToken) {
+      if (!current.sessionToken) {
         throw new Error('This session has expired. Start again to continue.');
       }
       announce('Checking the PDF for supported personal details.');
-      const job = await startAnalysis(state.sessionId, state.sessionToken);
+      const job = await startAnalysis(current.sessionId, current.sessionToken);
       pollAbortRef.current?.abort();
       const controller = new AbortController();
       pollAbortRef.current = controller;
       const result = await waitForJob<AnalysisResult>(
-        state.sessionId,
-        state.sessionToken,
+        current.sessionId,
+        current.sessionToken,
         job.jobId,
         undefined,
         controller.signal,
       );
       if (!mountedRef.current) return;
-      setState((current) => {
-        const merged = mergeRescannedFindings(current.findings, result.findings, current.selected);
-        return {
-          ...current,
-          ...merged,
-          step: 2,
-          confirmed: false,
-          revision: result.revision,
-          previewVersion: current.previewVersion + 1,
-          pageCount: result.pageCount,
-          pageSizes: result.pageSizes,
-          warnings: result.warnings,
-        };
-      });
+      dispatch({ type: 'analysis_completed', result });
       announce(
         `${result.findings.length} text matches returned. Review each finding and the full PDF.`,
       );
@@ -321,19 +324,19 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       if (mountedRef.current) {
-        updateState({ error: error instanceof Error ? error.message : String(error) });
+        dispatch({ type: 'error_set', error: getErrorMessage(error) });
       }
     } finally {
       if (mountedRef.current) {
-        updateState({ busy: false });
+        dispatch({ type: 'busy_finished' });
         focusMain();
       }
     }
   }
 
-  function saveFindingValue() {
-    const target = state.findings.find((item) => item.id === state.selected);
-    const resolved = resolveFindingSave(target, state.mode);
+  function saveFindingValue(current: WorkflowState) {
+    const target = current.findings.find((item) => item.id === current.selected);
+    const resolved = resolveFindingSave(target, current.mode);
     if (!resolved.finding) {
       if (resolved.error) {
         setFieldError(resolved.error);
@@ -345,57 +348,52 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
     return resolved.finding;
   }
 
-  async function submitFindingsUpdate(findings: Finding[], onSaved: () => void) {
-    if (!state.sessionId || !state.sessionToken) {
-      updateState({ error: 'This session has expired. Start again to continue.' });
-      return;
-    }
-    updateState({ busy: true, error: '' });
-    try {
-      const result = await saveReview(
-        state.sessionId,
-        state.sessionToken,
-        state.revision,
-        findings,
-      );
-      if (!mountedRef.current) return;
-      updateState({ findings, revision: result.revision, confirmed: false, busy: false });
-      onSaved();
-    } catch (error) {
-      if (mountedRef.current) {
-        updateState({
-          busy: false,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-  }
-
   async function commitFindingChange(
     getNextStatus?: (status: FindingStatus) => FindingStatus,
-    onSaved?: (nextStatus: FindingStatus) => void,
+    onSaved?: (nextStatus: FindingStatus, mode: SanitisationMode) => void,
   ) {
-    if (state.busy) return;
-    const savedFinding = saveFindingValue();
+    const current = stateRef.current;
+    if (current.busy) return;
+    const savedFinding = saveFindingValue(current);
     if (!savedFinding) return;
     const nextStatus = getNextStatus ? getNextStatus(savedFinding.status) : savedFinding.status;
     const updatedFinding = getNextStatus ? { ...savedFinding, status: nextStatus } : savedFinding;
-    const findings = state.findings.map((item) =>
+    const findings = current.findings.map((item) =>
       item.id === updatedFinding.id ? updatedFinding : item,
     );
-    await submitFindingsUpdate(findings, () => onSaved?.(nextStatus));
+
+    if (!current.sessionId || !current.sessionToken) {
+      dispatch({
+        type: 'error_set',
+        error: 'This session has expired. Start again to continue.',
+      });
+      return;
+    }
+    dispatch({ type: 'busy_started' });
+    try {
+      const result = await saveReview(
+        current.sessionId,
+        current.sessionToken,
+        current.revision,
+        findings,
+      );
+      if (!mountedRef.current) return;
+      dispatch({ type: 'review_saved', findings, revision: result.revision });
+      onSaved?.(nextStatus, current.mode);
+    } catch (error) {
+      if (mountedRef.current) {
+        dispatch({ type: 'busy_failed', error: getErrorMessage(error) });
+      }
+    }
   }
 
   async function toggleSelection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await commitFindingChange(
       (status) => (status === 'selected' ? 'unselected' : 'selected'),
-      (nextStatus) => {
-        schedule(
-          () => document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus(),
-          0,
-        );
-        showToast(getFindingStatusToastMessage(nextStatus, state.mode));
+      (nextStatus, mode) => {
+        schedule(() => selectButtonRef.current?.focus(), 0);
+        showToast(getFindingStatusToastMessage(nextStatus, mode));
       },
     );
   }
@@ -403,13 +401,9 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
   async function excludeFinding() {
     await commitFindingChange(
       (status) => (status === 'excluded' ? 'unselected' : 'excluded'),
-      (nextStatus) => {
-        schedule(
-          () =>
-            document.querySelector<HTMLButtonElement>('[data-action="exclude-finding"]')?.focus(),
-          0,
-        );
-        showToast(getFindingStatusToastMessage(nextStatus, state.mode));
+      (nextStatus, mode) => {
+        schedule(() => excludeButtonRef.current?.focus(), 0);
+        showToast(getFindingStatusToastMessage(nextStatus, mode));
       },
     );
   }
@@ -421,96 +415,88 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
   }
 
   function selectFinding(id: string) {
-    if (state.busy) return;
-    const documentScroll = document.querySelector<HTMLElement>('#document-scroll');
-    const findingsList = document.querySelector<HTMLElement>('#findings-list');
-    const documentTop = documentScroll?.scrollTop ?? 0;
-    const findingsTop = findingsList?.scrollTop ?? 0;
-    updateState({ selected: id });
+    if (stateRef.current.busy) return;
+    const documentTop = documentScrollRef.current?.scrollTop ?? 0;
+    const findingsTop = findingsListRef.current?.scrollTop ?? 0;
+    dispatch({ type: 'finding_selected', id });
     requestAnimationFrame(() => {
-      const scroll = document.querySelector<HTMLElement>('#document-scroll');
-      const list = document.querySelector<HTMLElement>('#findings-list');
-      if (scroll) scroll.scrollTop = documentTop;
-      if (list) list.scrollTop = findingsTop;
+      if (documentScrollRef.current) documentScrollRef.current.scrollTop = documentTop;
+      if (findingsListRef.current) findingsListRef.current.scrollTop = findingsTop;
     });
   }
 
   function updateDraft(value: string) {
     setFieldError('');
-    updateState({
-      findings: state.findings.map((finding) =>
-        finding.id === state.selected ? { ...finding, draft: value } : finding,
-      ),
-    });
+    dispatch({ type: 'draft_updated', value });
   }
 
   async function removeFile() {
-    if (state.busy) return;
-    if (state.sessionId && state.sessionToken) {
-      updateState({ busy: true, error: '' });
+    const current = stateRef.current;
+    if (current.busy) return;
+    if (current.sessionId && current.sessionToken) {
+      dispatch({ type: 'busy_started' });
       try {
-        await deleteServerDocument(state.sessionId, state.sessionToken);
+        await deleteServerDocument(current.sessionId, current.sessionToken);
       } catch (error) {
         if (mountedRef.current) {
-          updateState({
-            busy: false,
-            error: error instanceof Error ? error.message : String(error),
-          });
+          dispatch({ type: 'busy_failed', error: getErrorMessage(error) });
         }
         return;
       }
       if (!mountedRef.current) return;
     }
-    clearFile();
-    updateState({ busy: false, error: '' });
-    schedule(() => document.querySelector<HTMLButtonElement>('.dropzone button')?.focus(), 0);
+    resetValidationState();
+    dispatch({ type: 'file_removed' });
+    schedule(() => browseButtonRef.current?.focus(), 0);
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    if (state.busy) return;
+    if (stateRef.current.busy) return;
     const files = Array.from(event.dataTransfer.files);
     if (files.length > 1) {
-      updateState({ error: 'Please choose one PDF at a time.' });
+      dispatch({ type: 'error_set', error: 'Please choose one PDF at a time.' });
     } else {
       void acceptFile(files[0]);
     }
   }
 
   function backToMode() {
+    const current = stateRef.current;
     pollAbortRef.current?.abort();
     pollAbortRef.current = null;
-    if (state.sessionId && state.sessionToken) {
-      void deleteServerSession(state.sessionId, state.sessionToken).catch(() => undefined);
+    if (current.sessionId && current.sessionToken) {
+      void deleteServerSession(current.sessionId, current.sessionToken).catch(() => undefined);
     }
-    clearFile();
-    updateState({ busy: false, step: 0, sessionId: null, sessionToken: null, error: '' });
+    resetValidationState();
+    dispatch({ type: 'returned_to_mode' });
     focusMain();
   }
 
   function backToUpload() {
     if (hasUnsaved) return;
-    updateState({ step: 1, error: '' });
+    dispatch({ type: 'returned_to_upload' });
     focusMain();
   }
 
   function backToReview() {
-    updateState({ step: 2, confirmed: false, error: '' });
+    dispatch({ type: 'returned_to_review' });
     focusMain();
   }
 
   function proceedToApproval() {
     if (hasUnsaved) return;
-    updateState({ step: 3, confirmed: false, error: '' });
+    dispatch({ type: 'proceeded_to_approval' });
     focusMain();
   }
 
   async function approve() {
-    if (state.busy || !state.confirmed || !state.sessionId || !state.sessionToken) return;
-    updateState({ busy: true, error: '' });
+    const current = stateRef.current;
+    if (current.busy || !current.confirmed || !current.sessionId || !current.sessionToken) return;
+    dispatch({ type: 'busy_started' });
     try {
-      const job = await startApproval(state.sessionId, state.sessionToken, state.revision);
+      const job = await startApproval(current.sessionId, current.sessionToken, current.revision);
       pollAbortRef.current?.abort();
       const controller = new AbortController();
       pollAbortRef.current = controller;
@@ -518,18 +504,18 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
         jobId: string;
         status: 'completed';
         receiptId: string;
-      }>(state.sessionId, state.sessionToken, job.jobId, undefined, controller.signal);
+      }>(current.sessionId, current.sessionToken, job.jobId, undefined, controller.signal);
       if (!mountedRef.current) return;
-      updateState({ receiptId: result.receiptId, exportJobId: job.jobId, approved: true });
+      dispatch({ type: 'export_approved', receiptId: result.receiptId, exportJobId: job.jobId });
       announce('The sanitised PDF is ready to download.');
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       if (mountedRef.current) {
-        updateState({ error: error instanceof Error ? error.message : String(error) });
+        dispatch({ type: 'error_set', error: getErrorMessage(error) });
       }
     } finally {
       if (mountedRef.current) {
-        updateState({ busy: false });
+        dispatch({ type: 'busy_finished' });
         focusMain();
       }
     }
@@ -547,75 +533,85 @@ export function useSanitiserWorkflow(storageBaseUrl: string | null) {
   }
 
   async function downloadUpdatedPdf() {
-    if (!state.sessionId || !state.sessionToken || !state.exportJobId || !state.file) return;
+    const current = stateRef.current;
+    if (!current.sessionId || !current.sessionToken || !current.exportJobId || !current.file)
+      return;
     try {
       const pdf = await downloadExport(
-        state.sessionId,
-        state.sessionToken,
-        state.exportJobId,
+        current.sessionId,
+        current.sessionToken,
+        current.exportJobId,
         storageBaseUrl,
       );
-      downloadBlob(pdf, buildSanitisedFilename(state.file.name, '.sanitised.pdf'));
+      downloadBlob(pdf, buildSanitisedFilename(current.file.name, '.sanitised.pdf'));
       showToast('Sanitised PDF downloaded. The original upload remains unchanged.');
     } catch (error) {
-      updateState({ error: error instanceof Error ? error.message : String(error) });
-      schedule(
-        () => document.querySelector<HTMLButtonElement>('.success-actions button')?.focus(),
-        0,
-      );
+      dispatch({ type: 'error_set', error: getErrorMessage(error) });
+      schedule(() => downloadPdfButtonRef.current?.focus(), 0);
     }
   }
 
   function downloadPlan() {
-    if (!state.file) return;
-    const plan = buildReviewPlanPayload(state);
+    const current = stateRef.current;
+    if (!current.file) return;
+    const plan = buildReviewPlanPayload(current);
     downloadBlob(
       new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' }),
-      buildSanitisedFilename(state.file.name, '.review-plan.json'),
+      buildSanitisedFilename(current.file.name, '.review-plan.json'),
     );
     showToast('Review plan downloaded. It contains the original text matches.');
   }
 
   async function restart() {
-    if (state.busy) return;
+    const current = stateRef.current;
+    if (current.busy) return;
     pollAbortRef.current?.abort();
     pollAbortRef.current = null;
-    updateState({ busy: true, error: '' });
-    if (state.sessionId && state.sessionToken) {
+    dispatch({ type: 'busy_started' });
+    if (current.sessionId && current.sessionToken) {
       try {
-        await deleteServerSession(state.sessionId, state.sessionToken);
+        await deleteServerSession(current.sessionId, current.sessionToken);
       } catch (error) {
         if (!(error instanceof SanitiserApiError && error.status === 401)) {
           if (mountedRef.current) {
-            updateState({
-              busy: false,
-              error: error instanceof Error ? error.message : String(error),
-            });
+            dispatch({ type: 'busy_failed', error: getErrorMessage(error) });
           }
           return;
         }
       }
     }
     if (!mountedRef.current) return;
-    clearFile();
-    setState({ ...initialState, mode: state.mode });
-    setFieldError('');
+    resetValidationState();
+    dispatch({ type: 'workflow_restarted' });
     focusMain();
   }
 
   return {
     state,
+    sessionAvailable: Boolean(state.sessionId && state.sessionToken),
     dragging,
     setDragging,
     announcement,
     fieldError,
+    hasUnsaved,
+    loadPagePreview,
     mainRef,
     inputRef,
+    browseButtonRef,
+    analyseButtonRef,
     replacementRef,
-    hasUnsaved,
-    updateState,
-    schedule,
-    setFile,
+    selectButtonRef,
+    excludeButtonRef,
+    documentScrollRef,
+    findingsListRef,
+    allFilterRef,
+    unselectedFilterRef,
+    downloadPdfButtonRef,
+    setMode,
+    setSearchQuery,
+    setFilter,
+    setConfirmed,
+    loadSample,
     acceptFile,
     createSession,
     analyse,

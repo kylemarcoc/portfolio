@@ -1,27 +1,39 @@
-import { useEffect, useMemo, useState, type FormEvent, type RefObject } from 'react';
+import { useMemo, type FormEvent, type RefObject } from 'react';
 import { ArrowLeft, Info, PenLine, Repeat2 } from 'lucide-react';
 import { Button, Card, Container } from '@portfolio/ui';
 import { ErrorMessage, Eyebrow } from './workflow-chrome';
 import { FindingEditor } from './review-document';
 import { ReviewFindingsPanel } from './review-findings-panel';
 import { ReviewDocumentViewer } from './review-viewer';
-import type { WorkflowState } from '../types';
-import { fetchPagePreview } from '../client';
+import { usePagePreview } from '../hooks/use-page-preview';
+import type { Finding, SanitisationMode } from '../types';
 import { summarizeFindings } from '../workflow-helpers';
 
-function getPreviewError(hasSession: boolean, previewMatchesPage: boolean, error: string): string {
-  if (!hasSession) {
-    return 'This session has expired. Start a new session to continue.';
-  }
-  return previewMatchesPage ? error : '';
-}
-
 export function ReviewStep({
-  state,
-  storageBaseUrl,
+  sessionId,
+  mode,
+  filename,
+  fileUrl,
+  findings,
+  selectedId,
+  filter,
+  query,
+  pageCount,
+  pageSizes,
+  warnings,
+  previewVersion,
+  busy,
+  error,
   hasUnsaved,
   fieldError,
+  loadPagePreview,
   replacementRef,
+  selectButtonRef,
+  excludeButtonRef,
+  documentScrollRef,
+  findingsListRef,
+  allFilterRef,
+  unselectedFilterRef,
   onSearchChange,
   onFilterChange,
   onSelectFinding,
@@ -33,11 +45,30 @@ export function ReviewStep({
   onRescan,
   onProceed,
 }: {
-  state: WorkflowState;
-  storageBaseUrl: string | null;
+  sessionId: string | null;
+  mode: SanitisationMode;
+  filename: string | null;
+  fileUrl: string | null;
+  findings: readonly Finding[];
+  selectedId: string | null;
+  filter: 'all' | 'unselected';
+  query: string;
+  pageCount: number;
+  pageSizes: ReadonlyArray<{ width: number; height: number }>;
+  warnings: readonly string[];
+  previewVersion: number;
+  busy: boolean;
+  error: string;
   hasUnsaved: boolean;
   fieldError: string;
+  loadPagePreview: ((page: number, signal: AbortSignal) => Promise<Blob>) | null;
   replacementRef: RefObject<HTMLTextAreaElement | null>;
+  selectButtonRef: RefObject<HTMLButtonElement | null>;
+  excludeButtonRef: RefObject<HTMLButtonElement | null>;
+  documentScrollRef: RefObject<HTMLDivElement | null>;
+  findingsListRef: RefObject<HTMLDivElement | null>;
+  allFilterRef: RefObject<HTMLButtonElement | null>;
+  unselectedFilterRef: RefObject<HTMLButtonElement | null>;
   onSearchChange: (value: string) => void;
   onFilterChange: (filter: 'all' | 'unselected') => void;
   onSelectFinding: (id: string) => void;
@@ -50,80 +81,31 @@ export function ReviewStep({
   onProceed: () => void;
 }) {
   const summary = useMemo(
-    () => summarizeFindings(state.findings, state.filter, state.query),
-    [state.findings, state.filter, state.query],
+    () => summarizeFindings(findings, filter, query),
+    [findings, filter, query],
   );
 
-  const selectedFinding = useMemo(
-    () => state.findings.find((finding) => finding.id === state.selected),
-    [state.findings, state.selected],
+  const selectedIndex = useMemo(
+    () => findings.findIndex((finding) => finding.id === selectedId),
+    [findings, selectedId],
   );
-  const [previewPage, setPreviewPage] = useState(selectedFinding?.page ?? 1);
-  const effectivePage = Math.min(Math.max(1, previewPage), Math.max(1, state.pageCount));
-  const [preview, setPreview] = useState<{
-    page: number;
-    version: number;
-    url: string | null;
-    error: string;
-    loading: boolean;
-  }>({ page: 0, version: -1, url: null, error: '', loading: true });
-  const hasSession = Boolean(state.sessionId && state.sessionToken);
+  const selectedFinding = selectedIndex >= 0 ? findings[selectedIndex] : undefined;
 
-  useEffect(() => {
-    if (!state.sessionId || !state.sessionToken) return;
+  const { effectivePage, setPreviewPage, previewUrl, previewError, previewLoading } =
+    usePagePreview({
+      initialPage: selectedFinding?.page ?? 1,
+      pageCount,
+      previewVersion,
+      loadPagePreview,
+    });
 
-    const controller = new AbortController();
-    let objectUrl: string | null = null;
-
-    void fetchPagePreview(
-      state.sessionId,
-      state.sessionToken,
-      effectivePage,
-      storageBaseUrl,
-      controller.signal,
-    )
-      .then((blob) => {
-        if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(blob);
-        setPreview({
-          page: effectivePage,
-          version: state.previewVersion,
-          url: objectUrl,
-          error: '',
-          loading: false,
-        });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
-          return;
-        }
-        setPreview({
-          page: effectivePage,
-          version: state.previewVersion,
-          url: null,
-          error: error instanceof Error ? error.message : 'This page preview could not be loaded.',
-          loading: false,
-        });
-      });
-
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [state.sessionId, state.sessionToken, effectivePage, state.previewVersion, storageBaseUrl]);
-
-  const previewMatchesPage =
-    preview.page === effectivePage && preview.version === state.previewVersion;
-  const previewUrl = previewMatchesPage ? preview.url : null;
-  const previewError = getPreviewError(hasSession, previewMatchesPage, preview.error);
-  const previewLoading = hasSession && (!previewMatchesPage || preview.loading);
-  const previewSize = state.pageSizes[effectivePage - 1] ?? { width: 612, height: 792 };
+  const previewSize = pageSizes[effectivePage - 1] ?? { width: 612, height: 792 };
   const pageFindings = useMemo(
-    () => state.findings.filter((finding) => finding.page === effectivePage),
-    [state.findings, effectivePage],
+    () => findings.filter((finding) => finding.page === effectivePage),
+    [findings, effectivePage],
   );
   const selectFinding = (id: string) => {
-    const finding = state.findings.find((item) => item.id === id);
+    const finding = findings.find((item) => item.id === id);
     if (finding) setPreviewPage(finding.page);
     onSelectFinding(id);
   };
@@ -135,19 +117,15 @@ export function ReviewStep({
           <Eyebrow>A SECOND LOOK, BEFORE YOU SHARE</Eyebrow>
           <h1>Review findings</h1>
           <p>
-            {state.findings.length} text matches across {state.pageCount} pages. Review every page
-            before continuing.
+            {findings.length} text matches across {pageCount} pages. Review every page before
+            continuing.
           </p>
         </div>
         <div className="workspace-meta">
-          <code>{state.sessionId}</code>
+          <code>{sessionId}</code>
           <span className="pill green">
-            {state.mode === 'redaction' ? (
-              <PenLine aria-hidden="true" />
-            ) : (
-              <Repeat2 aria-hidden="true" />
-            )}
-            {state.mode === 'redaction' ? 'Redaction' : 'Anonymisation'}
+            {mode === 'redaction' ? <PenLine aria-hidden="true" /> : <Repeat2 aria-hidden="true" />}
+            {mode === 'redaction' ? 'Redaction' : 'Anonymisation'}
           </span>
         </div>
       </div>
@@ -158,18 +136,25 @@ export function ReviewStep({
           document, including every page flagged below. Scanned pages need OCR and are not analysed.
         </span>
       </div>
-      {state.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <div className="callout" role="status">
           <Info aria-hidden="true" />
-          <span>{state.warnings.join(' ')}</span>
+          <span>{warnings.join(' ')}</span>
         </div>
       )}
-      <ErrorMessage message={state.error} />
-      <div className="review-grid" aria-busy={state.busy}>
+      <ErrorMessage message={error} />
+      <div className="review-grid" aria-busy={busy}>
         <ReviewFindingsPanel
-          state={state}
+          totalCount={findings.length}
+          selectedId={selectedId}
+          filter={filter}
+          query={query}
+          busy={busy}
           hasUnsaved={hasUnsaved}
           summary={summary}
+          findingsListRef={findingsListRef}
+          allFilterRef={allFilterRef}
+          unselectedFilterRef={unselectedFilterRef}
           onSearchChange={onSearchChange}
           onFilterChange={onFilterChange}
           onSelectFinding={selectFinding}
@@ -177,13 +162,18 @@ export function ReviewStep({
           onProceed={onProceed}
         />
         <ReviewDocumentViewer
-          state={state}
+          filename={filename}
+          fileUrl={fileUrl}
+          pageCount={pageCount}
+          selectedId={selectedId}
+          busy={busy}
           effectivePage={effectivePage}
           previewUrl={previewUrl}
           previewError={previewError}
           previewLoading={previewLoading}
           previewSize={previewSize}
           pageFindings={pageFindings}
+          documentScrollRef={documentScrollRef}
           onSelectFinding={selectFinding}
           onPageChange={setPreviewPage}
         />
@@ -194,12 +184,17 @@ export function ReviewStep({
           style={{ margin: 0, padding: 0 }}
         >
           <FindingEditor
-            state={state}
+            mode={mode}
+            totalCount={findings.length}
+            findingPosition={selectedIndex + 1}
+            busy={busy}
             finding={selectedFinding}
             fieldError={fieldError}
             onDraftChange={onDraftChange}
             onSaveDraft={onSaveDraft}
             replacementRef={replacementRef}
+            selectButtonRef={selectButtonRef}
+            excludeButtonRef={excludeButtonRef}
             onToggleSelection={onToggleSelection}
             onExclude={onExclude}
           />
@@ -209,7 +204,7 @@ export function ReviewStep({
         variant="secondary"
         className="btn btn-text back-upload"
         onClick={onBack}
-        disabled={state.busy || hasUnsaved}
+        disabled={busy || hasUnsaved}
       >
         <ArrowLeft aria-hidden="true" />
         Back to upload

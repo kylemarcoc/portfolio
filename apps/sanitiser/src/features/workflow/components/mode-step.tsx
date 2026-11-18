@@ -10,14 +10,18 @@ import {
 } from 'lucide-react';
 import { Button, Card, Container } from '@portfolio/ui';
 import { ErrorMessage, Eyebrow, Spinner } from './workflow-chrome';
-import type { SanitisationMode, WorkflowState } from '../types';
+import type { SanitisationMode } from '../types';
 
 export function ModeStep({
-  state,
+  mode,
+  busy,
+  error,
   onModeChange,
   onCreate,
 }: {
-  state: WorkflowState;
+  mode: SanitisationMode;
+  busy: boolean;
+  error: string;
   onModeChange: (mode: SanitisationMode) => void;
   onCreate: (withSample: boolean) => void;
 }) {
@@ -35,8 +39,8 @@ export function ModeStep({
           Choose how you’d like to sanitise your document.
         </p>
       </div>
-      <ErrorMessage message={state.error} />
-      <fieldset className="mode-grid" disabled={state.busy}>
+      <ErrorMessage message={error} />
+      <fieldset className="mode-grid" disabled={busy}>
         <legend className="sr-only">Select a sanitisation mode</legend>
         <Card className="mode-card" style={{ marginBlock: 0 }}>
           <label className="mode-choice">
@@ -44,7 +48,7 @@ export function ModeStep({
               type="radio"
               name="mode"
               value="anonymisation"
-              checked={state.mode === 'anonymisation'}
+              checked={mode === 'anonymisation'}
               onChange={() => onModeChange('anonymisation')}
             />
             <span className="mode-icon">
@@ -73,7 +77,7 @@ export function ModeStep({
               type="radio"
               name="mode"
               value="redaction"
-              checked={state.mode === 'redaction'}
+              checked={mode === 'redaction'}
               onChange={() => onModeChange('redaction')}
             />
             <span className="mode-icon">
@@ -102,19 +106,19 @@ export function ModeStep({
           variant="secondary"
           className="btn btn-text"
           onClick={() => onCreate(true)}
-          disabled={state.busy}
+          disabled={busy}
         >
           <FileText aria-hidden="true" />
           Try with a sample PDF
         </Button>
-        <Button className="btn" onClick={() => onCreate(false)} disabled={state.busy}>
-          {state.busy ? (
+        <Button className="btn" onClick={() => onCreate(false)} disabled={busy}>
+          {busy ? (
             <>
               <Spinner /> Creating private session…
             </>
           ) : (
             <>
-              Continue with {state.mode} <ArrowRight aria-hidden="true" />
+              Continue with {mode} <ArrowRight aria-hidden="true" />
             </>
           )}
         </Button>

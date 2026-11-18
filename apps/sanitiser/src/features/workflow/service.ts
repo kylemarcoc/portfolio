@@ -10,7 +10,8 @@ import {
 } from './data';
 import { getStorage, rpc } from '../../server/db';
 import { inngest } from '../../server/jobs';
-import { jsonError, jsonSuccess, isResponse } from '../../lib/utils';
+import { jsonError, jsonSuccess, isResponse } from '../../lib/http-responses';
+import type { DocumentRow } from './types';
 
 type Context = { params: Promise<{ sessionId: string }> };
 type MutationResult = {
@@ -52,6 +53,23 @@ export async function deleteWorkflowSession(request: Request, { params }: Contex
   }
 }
 
+async function verifyStoredPdf(
+  document: DocumentRow,
+  messages: { missing: string; sizeMismatchStatus: 409 | 415; invalid: string },
+): Promise<number | Response> {
+  const { data, error } = await getStorage().download(document.source_path);
+  if (error || !data) return jsonError(messages.missing, 409);
+  if (data.size !== document.size || data.size > MAX_PDF_BYTES) {
+    return jsonError(
+      messages.sizeMismatchStatus === 409 ? messages.missing : messages.invalid,
+      messages.sizeMismatchStatus,
+    );
+  }
+  const header = new TextDecoder().decode(await data.slice(0, 5).arrayBuffer());
+  if (header !== '%PDF-') return jsonError(messages.invalid, 415);
+  return data.size;
+}
+
 async function startJob(request: Request, { params }: Context, kind: 'analysis' | 'export') {
   try {
     const { sessionId } = await params;
@@ -60,11 +78,12 @@ async function startJob(request: Request, { params }: Context, kind: 'analysis' 
     const document = await getSessionDocument(session);
     if (isResponse(document)) return document;
     // A reserved upload is not usable until Storage actually contains a valid PDF.
-    const source = await getStorage().download(document.source_path);
-    if (source.error || !source.data || source.data.size !== document.size)
-      return jsonError('Upload the PDF completely before continuing.', 409);
-    const header = new TextDecoder().decode(await source.data.slice(0, 5).arrayBuffer());
-    if (header !== '%PDF-') return jsonError('Please choose a valid PDF document.', 415);
+    const verifiedSize = await verifyStoredPdf(document, {
+      missing: 'Upload the PDF completely before continuing.',
+      sizeMismatchStatus: 409,
+      invalid: 'Please choose a valid PDF document.',
+    });
+    if (isResponse(verifiedSize)) return verifiedSize;
     const input = kind === 'export' ? await request.json().catch(() => null) : {};
     if (!input) return jsonError('Confirm the review before continuing.', 400);
     const result = await rpc<MutationResult>(
@@ -120,17 +139,14 @@ export async function uploadPdf(request: Request, { params }: Context) {
       if (isResponse(document)) return document;
       if (input.documentId !== document.id)
         return jsonError('The upload changed. Please retry.', 409);
-      const { data, error } = await getStorage().download(document.source_path);
-      if (error || !data)
-        return jsonError('The PDF has not finished uploading. Please retry.', 409);
-      if (
-        data.size !== document.size ||
-        data.size > MAX_PDF_BYTES ||
-        new TextDecoder().decode(await data.slice(0, 5).arrayBuffer()) !== '%PDF-'
-      )
-        return jsonError('This file does not appear to be a valid PDF of the expected size.', 415);
+      const verifiedSize = await verifyStoredPdf(document, {
+        missing: 'The PDF has not finished uploading. Please retry.',
+        sizeMismatchStatus: 415,
+        invalid: 'This file does not appear to be a valid PDF of the expected size.',
+      });
+      if (isResponse(verifiedSize)) return verifiedSize;
       return jsonSuccess(
-        { documentId: document.id, filename: document.filename, size: data.size },
+        { documentId: document.id, filename: document.filename, size: verifiedSize },
         201,
       );
     }

@@ -3,10 +3,16 @@ import { Button, Card, Container, FileUpload } from '@portfolio/ui';
 import type { ChangeEvent, DragEvent, RefObject } from 'react';
 import { ErrorMessage, Eyebrow, SessionBar, Spinner } from './workflow-chrome';
 import { formatPdfByteSize } from '../workflow-helpers';
-import type { WorkflowState } from '../types';
+import type { SanitisationMode } from '../types';
 
 export function UploadStep({
-  state,
+  sessionId,
+  mode,
+  file,
+  fileId,
+  sample,
+  busy,
+  error,
   dragging,
   onFile,
   onDrop,
@@ -18,8 +24,16 @@ export function UploadStep({
   onBack,
   onAnalyse,
   inputRef,
+  browseButtonRef,
+  analyseButtonRef,
 }: {
-  state: WorkflowState;
+  sessionId: string | null;
+  mode: SanitisationMode;
+  file: File | null;
+  fileId: string | null;
+  sample: boolean;
+  busy: boolean;
+  error: string;
   dragging: boolean;
   onFile: (file: File | undefined) => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
@@ -31,8 +45,10 @@ export function UploadStep({
   onBack: () => void;
   onAnalyse: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  browseButtonRef: RefObject<HTMLButtonElement | null>;
+  analyseButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
-  if (state.busy && state.fileId) {
+  if (busy && fileId) {
     return (
       <section className="loading-view" aria-busy="true">
         <Spinner />
@@ -46,20 +62,20 @@ export function UploadStep({
         <div className="loading-track">
           <span />
         </div>
-        <span className="field-hint">{state.file?.name} · server analysis</span>
+        <span className="field-hint">{file?.name} · server analysis</span>
       </section>
     );
   }
 
   return (
     <Container className="setup upload-shell">
-      <SessionBar state={state} />
+      <SessionBar sessionId={sessionId} mode={mode} />
       <div className="setup-intro">
         <Eyebrow centered>A FRESH START FOR YOUR DOCUMENT</Eyebrow>
         <h1>Let’s bring your PDF in.</h1>
         <p>Upload a document, then take a closer look at the details that need your attention.</p>
       </div>
-      <ErrorMessage message={state.error} />
+      <ErrorMessage message={error} />
       <div
         className={`dropzone${dragging ? ' dragging' : ''}`}
         onDrop={onDrop}
@@ -71,7 +87,13 @@ export function UploadStep({
         </span>
         <h2>Drop your PDF right here</h2>
         <p>or choose a file from your device</p>
-        <Button variant="secondary" className="btn" onClick={onBrowse} disabled={state.busy}>
+        <Button
+          ref={browseButtonRef}
+          variant="secondary"
+          className="btn"
+          onClick={onBrowse}
+          disabled={busy}
+        >
           <Plus aria-hidden="true" />
           Browse files
         </Button>
@@ -82,25 +104,25 @@ export function UploadStep({
           aria-hidden="true"
           accept=".pdf,application/pdf"
           aria-label="Choose a PDF document"
-          disabled={state.busy}
+          disabled={busy}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0];
+            const selectedFile = event.target.files?.[0];
             event.target.value = '';
-            onFile(file);
+            onFile(selectedFile);
           }}
         />
         <div className="file-note">PDF documents only · up to 20 MB</div>
       </div>
-      {state.file && (
+      {file && (
         <Card className="file-card" style={{ marginBlockEnd: 0 }}>
           <span className="file-icon">
             <FileText aria-hidden="true" />
           </span>
           <div className="file-name">
-            <strong>{state.file.name}</strong>
+            <strong>{file.name}</strong>
             <span>
-              {formatPdfByteSize(state.file.size)} ·{' '}
-              {state.sample ? 'Sample document' : 'PDF preview'} · Ready to analyse
+              {formatPdfByteSize(file.size)} · {sample ? 'Sample document' : 'PDF preview'} · Ready
+              to analyse
             </span>
           </div>
           <Button
@@ -110,7 +132,7 @@ export function UploadStep({
             style={{ marginBlock: 0, padding: 0 }}
             onClick={onRemove}
             aria-label="Remove selected PDF"
-            disabled={state.busy}
+            disabled={busy}
           >
             <X aria-hidden="true" />
           </Button>
@@ -124,17 +146,18 @@ export function UploadStep({
         </span>
       </div>
       <div className="setup-actions">
-        <Button variant="secondary" className="btn btn-text" onClick={onBack} disabled={state.busy}>
+        <Button variant="secondary" className="btn btn-text" onClick={onBack} disabled={busy}>
           <ArrowLeft aria-hidden="true" />
           Change mode
         </Button>
         <Button
+          ref={analyseButtonRef}
           className="btn"
           data-action="analyse"
           onClick={onAnalyse}
-          disabled={!state.file || state.busy}
+          disabled={!file || busy}
         >
-          {state.busy ? (
+          {busy ? (
             <>
               <Spinner /> Uploading PDF…
             </>
@@ -145,7 +168,7 @@ export function UploadStep({
           )}
         </Button>
       </div>
-      {!state.file && (
+      {!file && (
         <div className="sample-file-action">
           <Button variant="secondary" className="btn btn-text" onClick={onLoadSample}>
             Use the sample PDF instead
