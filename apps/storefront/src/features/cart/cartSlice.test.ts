@@ -8,6 +8,12 @@ import {
   type CatalogItem,
 } from './cartSlice';
 import cartReducer from './cartSlice';
+import {
+  buildCartSummary,
+  filterCatalogProducts,
+  formatDiscountPercent,
+  paginateProducts,
+} from './utils/cartUtils';
 
 const catalogItem: CatalogItem = {
   id: 'item-1',
@@ -163,5 +169,78 @@ describe('cart reducer', () => {
 
     expect(removedState.items).toEqual([]);
     expect(clearedState.items).toEqual([]);
+  });
+});
+
+describe('cart utils', () => {
+  const unavailableItem: CatalogItem = {
+    ...catalogItem,
+    id: 'item-2',
+    productId: 2,
+    name: 'Sold out item',
+    available: false,
+    price: 20,
+    discountedPrice: 15,
+    quantity: 0,
+  };
+
+  it('filters catalog products by availability', () => {
+    const items = [catalogItem, unavailableItem];
+    expect(filterCatalogProducts(items, 'all')).toEqual(items);
+    expect(filterCatalogProducts(items, 'available')).toEqual([catalogItem]);
+    expect(filterCatalogProducts(items, 'unavailable')).toEqual([unavailableItem]);
+  });
+
+  it('paginates and clamps out-of-range page numbers', () => {
+    const items = [1, 2, 3, 4, 5];
+    expect(paginateProducts(items, 2, 2)).toEqual({
+      page: 2,
+      totalPages: 3,
+      paginatedItems: [3, 4],
+    });
+    expect(paginateProducts(items, 99, 2)).toEqual({
+      page: 3,
+      totalPages: 3,
+      paginatedItems: [5],
+    });
+    expect(paginateProducts([], 3, 2)).toEqual({
+      page: 1,
+      totalPages: 1,
+      paginatedItems: [],
+    });
+  });
+
+  it('summarizes cart lines, quantities, and discounted totals in a single pass', () => {
+    const discountedItem: CatalogItem = {
+      ...catalogItem,
+      id: 'item-3',
+      productId: 3,
+      price: 50,
+      discountedPrice: 35,
+    };
+    const summary = buildCartSummary(
+      [
+        { itemId: 'item-1', quantity: 2 },
+        { itemId: 'item-3', quantity: 3 },
+        { itemId: 'missing', quantity: 1 },
+      ],
+      [catalogItem, discountedItem],
+    );
+
+    expect(summary.totalItems).toBe(5);
+    expect(summary.totalPrice).toBe(170);
+    expect(summary.discountedTotal).toBe(125);
+    expect(summary.cartQuantityById.get('item-1')).toBe(2);
+    expect(summary.cartQuantityById.get('missing')).toBe(1);
+    expect(summary.cartProducts).toEqual([
+      { ...catalogItem, cartQuantity: 2 },
+      { ...discountedItem, cartQuantity: 3 },
+    ]);
+  });
+
+  it('formats discount percentages without trailing zeroes', () => {
+    expect(formatDiscountPercent(25)).toBe('25');
+    expect(formatDiscountPercent(12.5)).toBe('12.5');
+    expect(formatDiscountPercent(12.345)).toBe('12.35');
   });
 });

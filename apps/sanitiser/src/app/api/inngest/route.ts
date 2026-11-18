@@ -1,6 +1,6 @@
 import { serve } from 'inngest/next';
-import { inngest } from '../../../server/jobs';
-import { pdfJob, sessionCleanup } from '../../../features/workflow/jobs';
+import { inngest } from '@/server/jobs';
+import { pdfJob, sessionCleanup } from '@/features/workflow';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;

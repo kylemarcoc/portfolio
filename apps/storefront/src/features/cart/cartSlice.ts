@@ -38,19 +38,10 @@ const cartSlice = createSlice({
   reducers: {
     addToCart: (state, action: PayloadAction<{ itemId: string; quantity: number }>) => {
       const { itemId, quantity } = action.payload;
-
-      if (!Number.isFinite(quantity) || quantity <= 0) {
-        return;
-      }
-
-      const requestedQuantity = Math.floor(quantity);
-
-      if (requestedQuantity <= 0) {
-        return;
-      }
-
+      const requestedQuantity = Number.isFinite(quantity) ? Math.floor(quantity) : 0;
       const maxQuantity = getMaxQuantity(itemId);
-      if (maxQuantity <= 0) {
+
+      if (requestedQuantity <= 0 || maxQuantity <= 0) {
         return;
       }
 

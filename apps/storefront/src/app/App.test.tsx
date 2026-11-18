@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { AppProviders } from './providers/AppProviders';
-import { cartApi } from '../features/cart/api/cartApi';
+import { cartApi } from '@/features/cart';
 
 vi.mock('../features/cart/api/cartApi', () => ({
   cartApi: {

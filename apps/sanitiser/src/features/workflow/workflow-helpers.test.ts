@@ -4,8 +4,12 @@ import {
   MAXIMUM_PDF_SIZE,
   buildReviewPlanPayload,
   buildSanitisedFilename,
+  formatFindingReplacementLabel,
+  formatPdfByteSize,
+  getFindingStatusToastMessage,
   mergeRescannedFindings,
   resolveFindingSave,
+  summarizeFindings,
   validatePdfSelection,
 } from './workflow-helpers';
 
@@ -121,5 +125,76 @@ describe('workflow helpers', () => {
         location: { page: 3 },
       },
     ]);
+  });
+
+  it('summarizes counts, unsaved findings, and filtered results in one pass', () => {
+    const findings: Finding[] = [
+      { ...baseFinding, id: 'f-1', status: 'selected', draft: '[CUSTOM]' },
+      {
+        ...baseFinding,
+        id: 'f-2',
+        type: 'Phone number',
+        value: '+44 7700 900 123',
+        status: 'excluded',
+      },
+      {
+        ...baseFinding,
+        id: 'f-3',
+        type: 'Full name',
+        value: 'Amelia Bennett',
+        status: 'unselected',
+      },
+    ];
+
+    expect(summarizeFindings(findings)).toEqual({
+      selected: 1,
+      excluded: 1,
+      unselected: 1,
+      unsavedFindings: [findings[0]],
+      filteredFindings: findings,
+    });
+    expect(summarizeFindings(findings, 'unselected', 'amelia').filteredFindings).toEqual([
+      findings[2],
+    ]);
+  });
+
+  it('formats finding approval labels, PDF sizes, and status toast messages', () => {
+    expect(
+      formatFindingReplacementLabel(
+        { status: 'selected', replacement: '[EMAIL]' },
+        'anonymisation',
+      ),
+    ).toBe('[EMAIL]');
+    expect(
+      formatFindingReplacementLabel({ status: 'selected', replacement: '[EMAIL]' }, 'redaction'),
+    ).toBe('Black bar');
+    expect(
+      formatFindingReplacementLabel(
+        { status: 'excluded', replacement: '[EMAIL]' },
+        'anonymisation',
+      ),
+    ).toBe('Keep original');
+    expect(
+      formatFindingReplacementLabel(
+        { status: 'unselected', replacement: '[EMAIL]' },
+        'anonymisation',
+      ),
+    ).toBe('Unselected');
+
+    expect(formatPdfByteSize(512)).toBe('1 KB');
+    expect(formatPdfByteSize(2 * 1024 * 1024)).toBe('2.0 MB');
+
+    expect(getFindingStatusToastMessage('selected', 'redaction')).toBe(
+      'Finding selected. A black bar will cover it in the export.',
+    );
+    expect(getFindingStatusToastMessage('selected', 'anonymisation')).toBe(
+      'Finding selected. Its saved replacement will be applied to the export.',
+    );
+    expect(getFindingStatusToastMessage('excluded', 'anonymisation')).toBe(
+      'Finding excluded. Its original value will be kept.',
+    );
+    expect(getFindingStatusToastMessage('unselected', 'anonymisation')).toBe(
+      'Finding unselected. The original value will remain in the export.',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Info, ShieldCheck } from 'lucide-react';
 import { Button, Card, Container } from '@portfolio/ui';
 import { ErrorMessage, Eyebrow, SessionBar, Spinner } from './workflow-chrome';
+import { formatFindingReplacementLabel, summarizeFindings } from '../workflow-helpers';
 import type { WorkflowState } from '../types';
 
 export function ApprovalStep({
@@ -14,9 +15,7 @@ export function ApprovalStep({
   onConfirmationChange: (value: boolean) => void;
   onApprove: () => void;
 }) {
-  const selected = state.findings.filter((finding) => finding.status === 'selected');
-  const excluded = state.findings.filter((finding) => finding.status === 'excluded').length;
-  const unselected = state.findings.filter((finding) => finding.status === 'unselected').length;
+  const { selected, excluded, unselected } = summarizeFindings(state.findings);
 
   return (
     <Container className="setup">
@@ -35,7 +34,7 @@ export function ApprovalStep({
           </p>
           <div className="summary-grid">
             <div>
-              <strong>{selected.length}</strong>
+              <strong>{selected}</strong>
               <span>Selected</span>
             </div>
             <div>
@@ -58,13 +57,7 @@ export function ApprovalStep({
                   </small>
                 </div>
                 <span className="replacement">
-                  {finding.status === 'selected'
-                    ? state.mode === 'redaction'
-                      ? 'Black bar'
-                      : finding.replacement
-                    : finding.status === 'excluded'
-                      ? 'Keep original'
-                      : 'Unselected'}
+                  {formatFindingReplacementLabel(finding, state.mode)}
                 </span>
               </div>
             ))

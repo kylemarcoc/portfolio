@@ -5,8 +5,16 @@ import { ErrorMessage, Eyebrow } from './workflow-chrome';
 import { FindingEditor } from './review-document';
 import { ReviewFindingsPanel } from './review-findings-panel';
 import { ReviewDocumentViewer } from './review-viewer';
-import type { Finding, WorkflowState } from '../types';
+import type { WorkflowState } from '../types';
 import { fetchPagePreview } from '../client';
+import { summarizeFindings } from '../workflow-helpers';
+
+function getPreviewError(hasSession: boolean, previewMatchesPage: boolean, error: string): string {
+  if (!hasSession) {
+    return 'This session has expired. Start a new session to continue.';
+  }
+  return previewMatchesPage ? error : '';
+}
 
 export function ReviewStep({
   state,
@@ -39,33 +47,10 @@ export function ReviewStep({
   onRescan: () => void;
   onProceed: () => void;
 }) {
-  const summary = useMemo(() => {
-    let selected = 0;
-    let excluded = 0;
-    let unselected = 0;
-    const unsavedFindings: Finding[] = [];
-    const filteredFindings: Finding[] = [];
-    const normalizedQuery = state.query.toLowerCase();
-
-    for (const finding of state.findings) {
-      if (finding.status === 'selected') selected += 1;
-      else if (finding.status === 'excluded') excluded += 1;
-      else unselected += 1;
-
-      if (finding.draft !== finding.replacement) {
-        unsavedFindings.push(finding);
-      }
-
-      if (
-        (state.filter !== 'unselected' || finding.status === 'unselected') &&
-        `${finding.value} ${finding.type}`.toLowerCase().includes(normalizedQuery)
-      ) {
-        filteredFindings.push(finding);
-      }
-    }
-
-    return { selected, excluded, unselected, unsavedFindings, filteredFindings };
-  }, [state.findings, state.filter, state.query]);
+  const summary = useMemo(
+    () => summarizeFindings(state.findings, state.filter, state.query),
+    [state.findings, state.filter, state.query],
+  );
 
   const selectedFinding = useMemo(
     () => state.findings.find((finding) => finding.id === state.selected),
@@ -122,11 +107,7 @@ export function ReviewStep({
   const previewMatchesPage =
     preview.page === effectivePage && preview.version === state.previewVersion;
   const previewUrl = previewMatchesPage ? preview.url : null;
-  const previewError = hasSession
-    ? previewMatchesPage
-      ? preview.error
-      : ''
-    : 'This session has expired. Start a new session to continue.';
+  const previewError = getPreviewError(hasSession, previewMatchesPage, preview.error);
   const previewLoading = hasSession && (!previewMatchesPage || preview.loading);
   const previewSize = state.pageSizes[effectivePage - 1] ?? { width: 612, height: 792 };
   const pageFindings = useMemo(

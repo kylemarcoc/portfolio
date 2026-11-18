@@ -5,6 +5,12 @@ export type ContactFormValues = {
   message: string;
 };
 
+const SUBJECT_KEYS: Record<string, string> = {
+  collaboration: 'home.subjectCollaboration',
+  opportunity: 'home.subjectOpportunity',
+  other: 'home.subjectOther',
+};
+
 export function buildContactMailtoUrl(
   formData: FormData | ContactFormValues,
   translate: (key: string) => string,
@@ -15,12 +21,7 @@ export function buildContactMailtoUrl(
   const name = getValue('name');
   const email = getValue('email');
   const subjectKey = getValue('subject') || 'collaboration';
-  const subject =
-    subjectKey === 'opportunity'
-      ? translate('home.subjectOpportunity')
-      : subjectKey === 'other'
-        ? translate('home.subjectOther')
-        : translate('home.subjectCollaboration');
+  const subject = translate(SUBJECT_KEYS[subjectKey] ?? SUBJECT_KEYS.collaboration);
   const message = getValue('message');
   const body = `${translate('home.name')}: ${name}\n${translate('home.email')}: ${email}\n\n${message}`;
 

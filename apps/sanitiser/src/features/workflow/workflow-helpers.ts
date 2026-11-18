@@ -1,4 +1,12 @@
-import type { Finding, SanitisationMode, WorkflowState } from './types';
+import type { Finding, FindingStatus, SanitisationMode, WorkflowState } from './types';
+
+export type FindingsSummary = {
+  selected: number;
+  excluded: number;
+  unselected: number;
+  unsavedFindings: Finding[];
+  filteredFindings: Finding[];
+};
 
 export const MAXIMUM_PDF_SIZE = 20 * 1024 * 1024;
 
@@ -84,4 +92,74 @@ export function buildReviewPlanPayload(state: WorkflowState) {
       location: { page },
     })),
   };
+}
+
+/** Aggregates finding status counts, unsaved items, and search/filter matches in one pass. */
+export function summarizeFindings(
+  findings: readonly Finding[],
+  filter: 'all' | 'unselected' = 'all',
+  query = '',
+): FindingsSummary {
+  let selected = 0;
+  let excluded = 0;
+  let unselected = 0;
+  const unsavedFindings: Finding[] = [];
+  const filteredFindings: Finding[] = [];
+  const normalizedQuery = query.toLowerCase();
+
+  for (const finding of findings) {
+    if (finding.status === 'selected') selected += 1;
+    else if (finding.status === 'excluded') excluded += 1;
+    else unselected += 1;
+
+    if (finding.draft !== finding.replacement) {
+      unsavedFindings.push(finding);
+    }
+
+    if (
+      (filter !== 'unselected' || finding.status === 'unselected') &&
+      `${finding.value} ${finding.type}`.toLowerCase().includes(normalizedQuery)
+    ) {
+      filteredFindings.push(finding);
+    }
+  }
+
+  return { selected, excluded, unselected, unsavedFindings, filteredFindings };
+}
+
+/** Formats the approval-step replacement label for a finding based on status and mode. */
+export function formatFindingReplacementLabel(
+  finding: Pick<Finding, 'status' | 'replacement'>,
+  mode: SanitisationMode,
+): string {
+  if (finding.status === 'selected') {
+    return mode === 'redaction' ? 'Black bar' : finding.replacement;
+  }
+  if (finding.status === 'excluded') {
+    return 'Keep original';
+  }
+  return 'Unselected';
+}
+
+/** Formats a PDF byte count in human-readable KB or MB units. */
+export function formatPdfByteSize(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Returns the live toast confirmation message for a finding status transition. */
+export function getFindingStatusToastMessage(
+  status: FindingStatus,
+  mode: SanitisationMode,
+): string {
+  if (status === 'selected') {
+    return mode === 'redaction'
+      ? 'Finding selected. A black bar will cover it in the export.'
+      : 'Finding selected. Its saved replacement will be applied to the export.';
+  }
+  if (status === 'excluded') {
+    return 'Finding excluded. Its original value will be kept.';
+  }
+  return 'Finding unselected. The original value will remain in the export.';
 }

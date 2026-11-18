@@ -1,15 +1,8 @@
 import { ArrowRight, Check, RefreshCw, Search } from 'lucide-react';
 import { Button, Card, TextInput } from '@portfolio/ui';
 import { Spinner } from './workflow-chrome';
-import type { Finding, WorkflowState } from '../types';
-
-export type ReviewFindingsSummary = {
-  selected: number;
-  excluded: number;
-  unselected: number;
-  unsavedFindings: Finding[];
-  filteredFindings: Finding[];
-};
+import type { WorkflowState } from '../types';
+import type { FindingsSummary } from '../workflow-helpers';
 
 /** Left-hand findings search, status filter, selectable list, and action footer. */
 export function ReviewFindingsPanel({
@@ -24,7 +17,7 @@ export function ReviewFindingsPanel({
 }: {
   state: WorkflowState;
   hasUnsaved: boolean;
-  summary: ReviewFindingsSummary;
+  summary: FindingsSummary;
   onSearchChange: (value: string) => void;
   onFilterChange: (filter: 'all' | 'unselected') => void;
   onSelectFinding: (id: string) => void;

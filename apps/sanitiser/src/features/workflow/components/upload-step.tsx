@@ -2,13 +2,8 @@ import { ArrowLeft, ArrowRight, FileText, Info, Plus, Upload, X } from 'lucide-r
 import { Button, Card, Container, FileUpload } from '@portfolio/ui';
 import type { ChangeEvent, DragEvent, RefObject } from 'react';
 import { ErrorMessage, Eyebrow, SessionBar, Spinner } from './workflow-chrome';
+import { formatPdfByteSize } from '../workflow-helpers';
 import type { WorkflowState } from '../types';
-
-function formatSize(bytes: number) {
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function UploadStep({
   state,
@@ -104,8 +99,8 @@ export function UploadStep({
           <div className="file-name">
             <strong>{state.file.name}</strong>
             <span>
-              {formatSize(state.file.size)} · {state.sample ? 'Sample document' : 'PDF preview'} ·
-              Ready to analyse
+              {formatPdfByteSize(state.file.size)} ·{' '}
+              {state.sample ? 'Sample document' : 'PDF preview'} · Ready to analyse
             </span>
           </div>
           <Button

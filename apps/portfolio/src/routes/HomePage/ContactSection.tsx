@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { CodeXml, Mail, MessageSquareText, Phone, Send } from 'lucide-react';
@@ -15,6 +16,43 @@ import { buildContactMailtoUrl, type ContactFormValues } from './contactMailto';
 import { contactCards, profile } from '../portfolioData';
 
 const trimValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+const CONTACT_ICONS: Record<string, typeof Mail> = {
+  email: Mail,
+  phone: Phone,
+};
+
+function ContactField({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className={`block text-sm font-medium ${error ? 'text-ui-error' : 'text-ui-text'}`}
+      >
+        {label}{' '}
+        <span aria-hidden="true" className="text-ui-accent">
+          *
+        </span>
+      </label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-1 text-sm font-normal text-ui-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** Direct contact channels and validated mailto contact form section. */
 export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
@@ -55,8 +93,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
 
           <div className="mt-8 space-y-3">
             {contactCards.map((card) => {
-              const ContactIcon =
-                card.id === 'email' ? Mail : card.id === 'phone' ? Phone : CodeXml;
+              const ContactIcon = CONTACT_ICONS[card.id] ?? CodeXml;
               const isExternal = card.href.startsWith('https://');
 
               return (
@@ -106,16 +143,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
 
           <form className="space-y-4" noValidate onSubmit={handleSubmit(handleContactSubmit)}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="contact-name"
-                  className={`block text-sm font-medium ${errors.name ? 'text-ui-error' : 'text-ui-text'}`}
-                >
-                  {t('home.name')}{' '}
-                  <span aria-hidden="true" className="text-ui-accent">
-                    *
-                  </span>
-                </label>
+              <ContactField id="contact-name" label={t('home.name')} error={errors.name?.message}>
                 <TextInput
                   id="contact-name"
                   autoComplete="name"
@@ -129,26 +157,12 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                     required: t('home.validation.nameRequired'),
                   })}
                 />
-                {errors.name && (
-                  <p
-                    id="contact-name-error"
-                    role="alert"
-                    className="mt-1 text-sm font-normal text-ui-error"
-                  >
-                    {errors.name.message}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label
-                  htmlFor="contact-email"
-                  className={`block text-sm font-medium ${errors.email ? 'text-ui-error' : 'text-ui-text'}`}
-                >
-                  {t('home.email')}{' '}
-                  <span aria-hidden="true" className="text-ui-accent">
-                    *
-                  </span>
-                </label>
+              </ContactField>
+              <ContactField
+                id="contact-email"
+                label={t('home.email')}
+                error={errors.email?.message}
+              >
                 <TextInput
                   id="contact-email"
                   autoComplete="email"
@@ -167,27 +181,13 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                     },
                   })}
                 />
-                {errors.email && (
-                  <p
-                    id="contact-email-error"
-                    role="alert"
-                    className="mt-1 text-sm font-normal text-ui-error"
-                  >
-                    {errors.email.message}
-                  </p>
-                )}
-              </div>
+              </ContactField>
             </div>
-            <div>
-              <label
-                htmlFor="contact-subject"
-                className={`block text-sm font-medium ${errors.subject ? 'text-ui-error' : 'text-ui-text'}`}
-              >
-                {t('home.subject')}{' '}
-                <span aria-hidden="true" className="text-ui-accent">
-                  *
-                </span>
-              </label>
+            <ContactField
+              id="contact-subject"
+              label={t('home.subject')}
+              error={errors.subject?.message}
+            >
               <Dropdown
                 id="contact-subject"
                 aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
@@ -204,26 +204,12 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                 <DropdownOption value="opportunity">{t('home.subjectOpportunity')}</DropdownOption>
                 <DropdownOption value="other">{t('home.subjectOther')}</DropdownOption>
               </Dropdown>
-              {errors.subject && (
-                <p
-                  id="contact-subject-error"
-                  role="alert"
-                  className="mt-1 text-sm font-normal text-ui-error"
-                >
-                  {errors.subject.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <label
-                htmlFor="contact-message"
-                className={`block text-sm font-medium ${errors.message ? 'text-ui-error' : 'text-ui-text'}`}
-              >
-                {t('home.message')}{' '}
-                <span aria-hidden="true" className="text-ui-accent">
-                  *
-                </span>
-              </label>
+            </ContactField>
+            <ContactField
+              id="contact-message"
+              label={t('home.message')}
+              error={errors.message?.message}
+            >
               <TextArea
                 id="contact-message"
                 aria-describedby={errors.message ? 'contact-message-error' : undefined}
@@ -237,16 +223,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   required: t('home.validation.messageRequired'),
                 })}
               />
-              {errors.message && (
-                <p
-                  id="contact-message-error"
-                  role="alert"
-                  className="mt-1 text-sm font-normal text-ui-error"
-                >
-                  {errors.message.message}
-                </p>
-              )}
-            </div>
+            </ContactField>
             <div className="flex justify-end pt-1">
               <Button type="submit" className="min-h-11 px-5 text-sm font-medium">
                 {t('home.openEmailApp')}

@@ -75,17 +75,17 @@ export function ExperienceSection({
                     aria-labelledby={`experience-technologies-${index}`}
                     className="mt-3 flex flex-wrap gap-2"
                   >
-                    {experience.technologies
-                      .split(',')
-                      .map((technology) => technology.trim())
-                      .map((technology) => (
+                    {experience.technologies.split(',').map((rawTechnology) => {
+                      const technology = rawTechnology.trim();
+                      return (
                         <li
                           key={technology}
                           className="rounded-ui-sm border border-ui-border bg-ui-surface-muted px-2.5 py-1 text-xs font-medium leading-5 text-ui-text"
                         >
                           {technology}
                         </li>
-                      ))}
+                      );
+                    })}
                   </ul>
                 </div>
               </div>

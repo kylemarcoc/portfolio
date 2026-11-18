@@ -3,9 +3,75 @@
   "plugins": ["react", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "@/features/*/*",
+              "../features/*/*",
+              "../../features/*/*",
+              "../../../features/*/*",
+              "../../../../features/*/*",
+              "../../../../../features/*/*",
+              "../../../../../../features/*/*",
+              "../../../../../../../features/*/*"
+            ],
+            "message": "Import features only through their public index.ts barrel."
+          },
+          {
+            "group": ["@/app/*", "@/routes/*"],
+            "message": "Lower layers must not import from app/ or routes/."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
+    {
+      "files": [
+        "apps/*/src/features/**/*.{ts,tsx}",
+        "apps/*/src/lib/**/*.{ts,tsx}",
+        "apps/*/src/server/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features/*/*",
+                  "../features/*/*",
+                  "../../features/*/*",
+                  "../../../features/*/*",
+                  "../../../../features/*/*",
+                  "../../../../../features/*/*",
+                  "../../../../../../features/*/*",
+                  "../../../../../../../features/*/*"
+                ],
+                "message": "Import features only through their public index.ts barrel."
+              },
+              {
+                "group": [
+                  "@/app/*",
+                  "@/routes/*",
+                  "../app/*",
+                  "../../app/*",
+                  "../../../app/*",
+                  "../routes/*",
+                  "../../routes/*",
+                  "../../../routes/*"
+                ],
+                "message": "Lower layers must not import from app/ or routes/."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["apps/sanitiser/src/app/**/*.{ts,tsx}"],
       "rules": {

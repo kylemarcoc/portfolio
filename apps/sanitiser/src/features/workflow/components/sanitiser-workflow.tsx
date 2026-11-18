@@ -44,76 +44,93 @@ function SanitiserWorkflow() {
     downloadPlan,
     restart,
   } = useSanitiserWorkflow();
-  const content = state.approved ? (
-    <SuccessStep
-      state={state}
-      onDownloadPdf={downloadUpdatedPdf}
-      onDownloadPlan={downloadPlan}
-      onRestart={restart}
-    />
-  ) : state.step === 0 ? (
-    <ModeStep
-      state={state}
-      onModeChange={(mode) => updateState({ mode })}
-      onCreate={(withSample) => void createSession(withSample)}
-    />
-  ) : state.step === 1 ? (
-    <UploadStep
-      state={state}
-      dragging={dragging}
-      onFile={(file) => {
-        if (file) void acceptFile(file);
-      }}
-      onDrop={onDrop}
-      onDragOver={(event) => {
-        event.preventDefault();
-        if (!state.busy) setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onRemove={removeFile}
-      onBrowse={() => inputRef.current?.click()}
-      onLoadSample={() => {
-        setFile(createSamplePdf(), true);
-        schedule(
-          () => document.querySelector<HTMLButtonElement>('[data-action="analyse"]')?.focus(),
-          0,
+
+  function renderWorkflowStep() {
+    if (state.approved) {
+      return (
+        <SuccessStep
+          state={state}
+          onDownloadPdf={downloadUpdatedPdf}
+          onDownloadPlan={downloadPlan}
+          onRestart={restart}
+        />
+      );
+    }
+
+    switch (state.step) {
+      case 0:
+        return (
+          <ModeStep
+            state={state}
+            onModeChange={(mode) => updateState({ mode })}
+            onCreate={(withSample) => void createSession(withSample)}
+          />
         );
-      }}
-      onBack={backToMode}
-      onAnalyse={() => void analyse()}
-      inputRef={inputRef}
-    />
-  ) : state.step === 2 ? (
-    <ReviewStep
-      state={state}
-      hasUnsaved={hasUnsaved}
-      fieldError={fieldError}
-      replacementRef={replacementRef}
-      onSearchChange={(query) => updateState({ query })}
-      onFilterChange={(filter) => {
-        updateState({ filter });
-        schedule(
-          () => document.querySelector<HTMLButtonElement>(`[data-filter="${filter}"]`)?.focus(),
-          0,
+      case 1:
+        return (
+          <UploadStep
+            state={state}
+            dragging={dragging}
+            onFile={(file) => {
+              if (file) void acceptFile(file);
+            }}
+            onDrop={onDrop}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (!state.busy) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onRemove={removeFile}
+            onBrowse={() => inputRef.current?.click()}
+            onLoadSample={() => {
+              setFile(createSamplePdf(), true);
+              schedule(
+                () => document.querySelector<HTMLButtonElement>('[data-action="analyse"]')?.focus(),
+                0,
+              );
+            }}
+            onBack={backToMode}
+            onAnalyse={() => void analyse()}
+            inputRef={inputRef}
+          />
         );
-      }}
-      onSelectFinding={selectFinding}
-      onDraftChange={updateDraft}
-      onSaveDraft={() => void saveDraft()}
-      onToggleSelection={toggleSelection}
-      onExclude={excludeFinding}
-      onBack={backToUpload}
-      onRescan={() => void analyse(true)}
-      onProceed={proceedToApproval}
-    />
-  ) : (
-    <ApprovalStep
-      state={state}
-      onBack={backToReview}
-      onConfirmationChange={(confirmed) => updateState({ confirmed })}
-      onApprove={() => void approve()}
-    />
-  );
+      case 2:
+        return (
+          <ReviewStep
+            state={state}
+            hasUnsaved={hasUnsaved}
+            fieldError={fieldError}
+            replacementRef={replacementRef}
+            onSearchChange={(query) => updateState({ query })}
+            onFilterChange={(filter) => {
+              updateState({ filter });
+              schedule(
+                () =>
+                  document.querySelector<HTMLButtonElement>(`[data-filter="${filter}"]`)?.focus(),
+                0,
+              );
+            }}
+            onSelectFinding={selectFinding}
+            onDraftChange={updateDraft}
+            onSaveDraft={() => void saveDraft()}
+            onToggleSelection={toggleSelection}
+            onExclude={excludeFinding}
+            onBack={backToUpload}
+            onRescan={() => void analyse(true)}
+            onProceed={proceedToApproval}
+          />
+        );
+      default:
+        return (
+          <ApprovalStep
+            state={state}
+            onBack={backToReview}
+            onConfirmationChange={(confirmed) => updateState({ confirmed })}
+            onApprove={() => void approve()}
+          />
+        );
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -125,7 +142,7 @@ function SanitiserWorkflow() {
         className="workflow"
       />
       <main id="main" ref={mainRef} tabIndex={-1}>
-        {content}
+        {renderWorkflowStep()}
       </main>
       <WorkflowFooter
         sessionAvailable={Boolean(state.sessionId && state.sessionToken)}

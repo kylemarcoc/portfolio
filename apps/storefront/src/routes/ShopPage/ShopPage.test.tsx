@@ -6,8 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { ToastProvider } from '@portfolio/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../app/i18n';
-import cartReducer, { setCatalogItems, type CatalogItem } from '../../features/cart/cartSlice';
-import { cartApi } from '../../features/cart/api/cartApi';
+import { cartApi, cartReducer, setCatalogItems, type CatalogItem } from '@/features/cart';
 import ShopPage from './ShopPage';
 
 vi.mock('../../features/cart/api/cartApi', () => ({

@@ -33,6 +33,7 @@ import {
 import {
   buildReviewPlanPayload,
   buildSanitisedFilename,
+  getFindingStatusToastMessage,
   mergeRescannedFindings,
   resolveFindingSave,
   validatePdfSelection,
@@ -360,61 +361,51 @@ export function useSanitiserWorkflow() {
     }
   }
 
-  async function toggleSelection(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function commitFindingChange(
+    getNextStatus?: (status: FindingStatus) => FindingStatus,
+    onSaved?: (nextStatus: FindingStatus) => void,
+  ) {
     if (state.busy) return;
     const savedFinding = saveFindingValue();
     if (!savedFinding) return;
-    const nextStatus: FindingStatus =
-      savedFinding.status === 'selected' ? 'unselected' : 'selected';
+    const nextStatus = getNextStatus ? getNextStatus(savedFinding.status) : savedFinding.status;
+    const updatedFinding = getNextStatus ? { ...savedFinding, status: nextStatus } : savedFinding;
     const findings = state.findings.map((item) =>
-      item.id === savedFinding.id ? { ...savedFinding, status: nextStatus } : item,
+      item.id === updatedFinding.id ? updatedFinding : item,
     );
-    await submitFindingsUpdate(findings, () => {
-      schedule(
-        () => document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus(),
-        0,
-      );
-      showToast(
-        nextStatus === 'selected'
-          ? state.mode === 'redaction'
-            ? 'Finding selected. A black bar will cover it in the export.'
-            : 'Finding selected. Its saved replacement will be applied to the export.'
-          : 'Finding unselected. The original value will remain in the export.',
-      );
-    });
+    await submitFindingsUpdate(findings, () => onSaved?.(nextStatus));
+  }
+
+  async function toggleSelection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await commitFindingChange(
+      (status) => (status === 'selected' ? 'unselected' : 'selected'),
+      (nextStatus) => {
+        schedule(
+          () => document.querySelector<HTMLButtonElement>('.editor-status-actions button')?.focus(),
+          0,
+        );
+        showToast(getFindingStatusToastMessage(nextStatus, state.mode));
+      },
+    );
   }
 
   async function excludeFinding() {
-    if (state.busy) return;
-    const savedFinding = saveFindingValue();
-    if (!savedFinding) return;
-    const nextStatus: FindingStatus =
-      savedFinding.status === 'excluded' ? 'unselected' : 'excluded';
-    const findings = state.findings.map((item) =>
-      item.id === savedFinding.id ? { ...savedFinding, status: nextStatus } : item,
+    await commitFindingChange(
+      (status) => (status === 'excluded' ? 'unselected' : 'excluded'),
+      (nextStatus) => {
+        schedule(
+          () =>
+            document.querySelector<HTMLButtonElement>('[data-action="exclude-finding"]')?.focus(),
+          0,
+        );
+        showToast(getFindingStatusToastMessage(nextStatus, state.mode));
+      },
     );
-    await submitFindingsUpdate(findings, () => {
-      schedule(
-        () => document.querySelector<HTMLButtonElement>('[data-action="exclude-finding"]')?.focus(),
-        0,
-      );
-      showToast(
-        nextStatus === 'excluded'
-          ? 'Finding excluded. Its original value will be kept.'
-          : 'Finding unselected. The original value will remain in the export.',
-      );
-    });
   }
 
   async function saveDraft() {
-    if (state.busy) return;
-    const savedFinding = saveFindingValue();
-    if (!savedFinding) return;
-    const findings = state.findings.map((item) =>
-      item.id === savedFinding.id ? savedFinding : item,
-    );
-    await submitFindingsUpdate(findings, () => {
+    await commitFindingChange(undefined, () => {
       showToast('Replacement saved.');
     });
   }

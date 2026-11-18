@@ -1,4 +1,4 @@
-import { exportPdf } from '../../../../../../features/workflow/queries';
+import { exportPdf } from '@/features/workflow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

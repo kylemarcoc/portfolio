@@ -1,4 +1,4 @@
-import { uploadPdf } from '../../../../../../features/workflow/service';
+import { uploadPdf } from '@/features/workflow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
