@@ -1,29 +1,19 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "oxc"],
+  "plugins": ["react", "oxc", "import", "typescript"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "import/no-cycle": ["error", { "ignoreExternal": true, "ignoreTypes": false }],
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-non-null-assertion": "warn",
     "no-restricted-imports": [
       "error",
       {
         "patterns": [
           {
-            "group": [
-              "@/features/*/*",
-              "../features/*/*",
-              "../../features/*/*",
-              "../../../features/*/*",
-              "../../../../features/*/*",
-              "../../../../../features/*/*",
-              "../../../../../../features/*/*",
-              "../../../../../../../features/*/*"
-            ],
-            "message": "Import features only through their public index.ts barrel."
-          },
-          {
-            "group": ["@/app/*", "@/routes/*"],
-            "message": "Lower layers must not import from app/ or routes/."
+            "regex": "^(?:@/|(?:\\.\\.?/)+(?:src/)?)features/[^/]+/[^/]",
+            "message": "Import from the feature folder to use its public index.ts. Use relative sibling imports inside a feature."
           }
         ]
       }
@@ -31,45 +21,46 @@
   },
   "overrides": [
     {
-      "files": [
-        "apps/*/src/features/**/*.{ts,tsx}",
-        "apps/*/src/lib/**/*.{ts,tsx}",
-        "apps/*/src/server/**/*.{ts,tsx}"
-      ],
+      "files": ["apps/*/src/{features,lib,server}/**/*"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": [
-                  "@/features/*/*",
-                  "../features/*/*",
-                  "../../features/*/*",
-                  "../../../features/*/*",
-                  "../../../../features/*/*",
-                  "../../../../../features/*/*",
-                  "../../../../../../features/*/*",
-                  "../../../../../../../features/*/*"
-                ],
-                "message": "Import features only through their public index.ts barrel."
+                "regex": "^(?:@/|(?:\\.\\.?/)+(?:src/)?)features/[^/]+/[^/]",
+                "message": "Import from the feature folder to use its public index.ts. Use relative sibling imports inside a feature."
               },
               {
-                "group": [
-                  "@/app/*",
-                  "@/routes/*",
-                  "../app/*",
-                  "../../app/*",
-                  "../../../app/*",
-                  "../routes/*",
-                  "../../routes/*",
-                  "../../../routes/*"
-                ],
-                "message": "Lower layers must not import from app/ or routes/."
+                "regex": "^(?:@/|(?:\\.\\.?/)+(?:src/)?)(?:app|routes)(?:/|$)",
+                "message": "Keep app and route wiring in the composition layer. Pass dependencies into the feature through its public API."
               }
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["apps/*/src/shared/**/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+(?:src/)?)(?:app|features|routes)(?:/|$)",
+                "message": "Shared modules must be independent of app wiring, routes, and business features."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["{apps,packages}/**/*.{jsx,tsx}"],
+      "plugins": ["react", "oxc", "import", "typescript", "jsx-a11y"],
+      "rules": {
+        "jsx-a11y/alt-text": "warn"
       }
     },
     {

@@ -64,7 +64,7 @@ or late uploads are also collected when the session expires.
    Use a dedicated production environment. Use separate Supabase projects and
    Inngest environments for previews to keep their data and events isolated.
 3. For the combined project, follow the repository's
-   [Vercel services setup](../../docs/deployment.md#vercel-services), then continue
+   [Vercel services setup](../../docs/architecture.md#vercel-services), then continue
    with step 4 below. For a standalone sanitiser deployment, import this Git
    repository into Vercel as a **new project** with:
    - Framework: **Next.js**.

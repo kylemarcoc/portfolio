@@ -1,188 +1,171 @@
 # Kyle Marco Cabiling — frontend monorepo
 
-An npm-workspaces monorepo orchestrated by Turborepo, containing a portfolio, a standalone storefront demo, a document-sanitisation workflow, and a Storybook catalog for the shared UI package. The portfolio and storefront use React, TypeScript, Vite, Tailwind CSS, React Router, and English/Filipino translations. The sanitiser uses Next.js App Router with a Node.js API and cloud-backed PDF jobs. Each app has its own entry point, state, styles, dependencies, and build.
+An npm-workspaces monorepo with three independently built apps and a Storybook
+catalog.
 
-## Documentation
+- **Portfolio** presents Kyle Marco Cabiling's experience, skills, education,
+  résumé, and contact options, with light and dark themes.
+- **Storefront** is a catalog demo with filters, pagination, and a cart that
+  resets on reload. It reads product data from DummyJSON.
+- **Sanitiser** lets users review findings in PDFs and export redacted or
+  anonymised copies. Documents and sessions are temporary. Automatic detection
+  can miss sensitive details, so review the full document before export.
+- **Storybook** previews shared components and their states in isolation.
 
-| Document                                | Use it for                                                                         |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Architecture](./docs/architecture.md)  | Workspace boundaries, shared UI integration, dependencies, and build configuration |
-| [Behavior](./docs/behavior.md)          | Application contracts, fallbacks, translations, themes, and accessibility          |
-| [Deployment](./docs/deployment.md)      | Base paths, GitHub Pages assembly, release checks, and rollback                    |
-| [Validation](./docs/validation.md)      | Required checks by change type and CI coverage                                     |
-| [Shared UI](./packages/ui/README.md)    | Public entry points, component contracts, styling, and accessibility               |
-| [Sanitiser](./apps/sanitiser/README.md) | Backend, runtime requirements, commands, and limitations                           |
+## Technology stack
 
-Coding agents should start with [AGENTS.md](./AGENTS.md), which identifies the
-guides required for each kind of change.
-
-## Workspace layout
-
-```text
-apps/
-  portfolio/                  # @portfolio/site
-    public/                   # Résumé, profile photo, and portfolio images
-    src/
-      app/                    # Router, theme provider, translations, app styles
-      routes/                 # Home, about, and not-found components
-      main.tsx
-    index.html
-    package.json
-    tsconfig.json
-    vite.config.js
-  storefront/                 # @portfolio/storefront
-    src/
-      app/                    # Router, Redux store, Query/i18n/toast providers
-      features/cart/          # Cart reducer, API adapter, query/mutation hooks
-      routes/ShopPage/        # Catalog, filters, pagination, and cart dialog
-      main.tsx
-    index.html
-    package.json
-    tsconfig.json
-    vite.config.js
-  sanitiser/                  # @portfolio/sanitiser (Next.js App Router)
-    src/app/                  # UI, metadata, and API routes
-    src/features/workflow/    # Workflow UI, browser transport, and PDF jobs
-    src/server/               # Supabase, token verification, and PDF engine
-    scripts/                  # GitHub Pages handoff generator
-    next.config.ts            # App base path
-  storybook/                  # @portfolio/storybook
-    .storybook/               # Storybook configuration
-    package.json
-packages/
-  ui/                         # @portfolio/ui: component source, tests, styles, and stories
-  tsconfig/                   # @portfolio/tsconfig: shared compiler settings
-docs/                         # Architecture, behavior, deployment, and validation guidance
-.github/workflows/            # Validation and GitHub Pages deployment
-AGENTS.md                     # Repository guidance for coding agents
-package.json                  # Workspace scripts and repository tooling
-package-lock.json             # One lockfile for every workspace
-turbo.json                    # Task dependencies, cache outputs, and persistent tasks
-```
-
-Keep app-specific features, APIs, state, tests, and translations inside their owning app. Apps must not import another app's source. Shared buttons, dialogs, toast notifications, and virtualized views come from the private `@portfolio/ui` workspace at `packages/ui`. The Storybook app at `apps/storybook` catalogs stories stored alongside those components.
-
-## Current app state
-
-- Portfolio: a personal landing page at `/portfolio/` on the deployed GitHub Pages project site. Its root route renders the home screen and a catch-all 404 view. The light/dark theme toggle and English/Filipino language selector are handled by the portfolio app shell. The `AboutPage` component remains in the codebase for future routing, but the app shell does not register it.
-- Storefront: a standalone product catalog at `/portfolio/demo/` with product filters, pagination, and a cart drawer. It uses Redux for cart state, React Query for catalog fetches, and local fallback behavior when demo mutations fail. It registers its catalog at its own base URL and provides its own not-found screen.
-- Sanitiser: a Next.js PDF workflow at `/portfolio/sanitiser/`, backed by authenticated API routes, private Supabase storage, PostgreSQL, and Inngest jobs. GitHub Pages serves a handoff page because it cannot run the backend. See its [workspace README](./apps/sanitiser/README.md) for runtime requirements and limitations.
-- Storybook: a component catalog for the shared UI package, used to review buttons, text, form fields, dialogs, toasts, and virtualized lists, grids, and tables in context.
+- **Frontend** — React 19.3.1, TypeScript, and Tailwind CSS 4. Portfolio and
+  storefront use Vite, React Router, and i18next for English and Filipino.
+  Storybook uses its React/Vite framework.
+- **App state and data** — React state and context, React Hook Form for the
+  portfolio contact form, and Redux Toolkit, TanStack Query, and Axios in the
+  storefront.
+- **Sanitiser** — Next.js App Router and a Node.js API, with Supabase
+  PostgreSQL and private Storage, Inngest background jobs, and Zod validation.
+- **Tooling** — npm workspaces and Turborepo, Vitest and React Testing Library
+  for frontend tests, Oxlint, and Prettier. Versions are recorded in the
+  [root lockfile](./package-lock.json).
 
 ## Install
 
-Use Node.js 22.22.2+ on the Node 22 release line, or 24.15.0+ on Node 24, to satisfy the locked tooling's engine requirements. CI uses the latest available Node 22 release through `actions/setup-node`.
+Use Node.js **22.22.2+ (22.x)** to match CI's release line, or **24.15.0+ (24.x)**.
+These minimums come from the locked tooling. Use **npm 12.2.1**, as
+declared in [package.json](./package.json).
 
-The root `package.json` declares the npm version in `packageManager`. Use that version and the committed root lockfile for reproducible installs. In Windows PowerShell, use `npm.cmd` and `npx.cmd` if the execution policy blocks the corresponding `.ps1` launchers.
-
-Run installation commands from the repository root:
+Install all workspaces from the repository root. npm links the local packages
+from the committed root lockfile.
 
 ```sh
 npm ci
 ```
 
-npm links local workspace packages automatically; the current workspaces need no `.npmrc` or GitHub Packages token for installation. Maintain only the root lockfile and use `npm install <dependency> --workspace=<workspace-name>` to add a dependency to its owning workspace.
+If PowerShell blocks the npm or npx launchers, use `npm.cmd` or `npx.cmd`.
 
 ## Development
 
-Run all app and Storybook development servers together:
+Run `npm run dev` from the root to start all four workspaces. To start just one,
+use its command below.
 
-```sh
-npm run dev
+| Workspace               | Command                  | Local URL                                    |
+| ----------------------- | ------------------------ | -------------------------------------------- |
+| `@portfolio/site`       | `npm run dev:portfolio`  | <http://localhost:5173/portfolio/>           |
+| `@portfolio/storefront` | `npm run dev:storefront` | <http://localhost:5174/portfolio/demo/>      |
+| `@portfolio/sanitiser`  | `npm run dev:sanitiser`  | <http://localhost:3000/portfolio/sanitiser/> |
+| `@portfolio/storybook`  | `npm run dev:storybook`  | <http://localhost:6006/>                     |
+
+Vite requires ports 5173 and 5174 to be available. Use the URL printed by
+Next.js or Storybook if either selects a different port.
+
+### Environment configuration
+
+Portfolio, storefront, and Storybook run locally without an environment file.
+The storefront needs network access to DummyJSON to populate its catalog.
+Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base. The Vite apps
+expose the nonsecret `VERCEL` flag to select development links.
+
+For a working sanitiser session, use the
+[environment template](./apps/sanitiser/.env.example) and follow the
+[local setup guide](./apps/sanitiser/README.md#local-development-and-checks) to
+configure `apps/sanitiser/.env.local`, initialise a development Supabase project,
+and start the Inngest dev server. Keep Supabase and Inngest credentials
+server-side. Treat `VITE_*` and `NEXT_PUBLIC_*` values as public. The sanitiser
+build and tests can run without live credentials.
+
+## Project structure
+
+```text
+apps/
+  portfolio/src/        app/ for setup and providers, routes/ for pages and content
+  storefront/src/       app/ and routes/, with features/cart/ for cart behavior
+  sanitiser/src/        app/ for Next.js pages and API routes, features/workflow/,
+                        server/ for Node.js integrations, lib/ for app helpers
+  storybook/.storybook/ catalog configuration
+packages/
+  ui/src/               shared components, styles, tests, and stories
+  tsconfig/             shared TypeScript configuration
+docs/                   repository guides
 ```
 
-To run only one app, start its server:
+Apps consume shared UI through [`@portfolio/ui`](./packages/ui/README.md) and
+keep app code in the owning workspace. The recommended `src/shared/` layer
+is a future option for reuse within an app. See the current layouts in
+[Architecture](./docs/architecture.md#current-architecture) and
+[Feature structure](./docs/feature-structure.md#current-repository-patterns).
 
-```sh
-npm run dev:portfolio
-npm run dev:storefront
-npm run dev:sanitiser
-npm run dev:storybook
-```
-
-| App        | Workspace               | Development URL                              |
-| ---------- | ----------------------- | -------------------------------------------- |
-| Portfolio  | `@portfolio/site`       | `http://localhost:5173/portfolio/`           |
-| Storefront | `@portfolio/storefront` | `http://localhost:5174/portfolio/demo/`      |
-| Sanitiser  | `@portfolio/sanitiser`  | `http://localhost:3000/portfolio/sanitiser/` |
-| Storybook  | `@portfolio/storybook`  | `http://localhost:6006/`                     |
-
-The root `dev` command starts all four workspaces through Turbo. Vite requires the configured ports to be available; Next.js uses port 3000 and Storybook requests port 6006. Use the URL printed by the server if Next.js or Storybook selects another port. Turbo keeps development and preview tasks running without caching them. Cross-app navigation uses normal links because these are separate applications; see [cross-app navigation](./docs/deployment.md#cross-app-navigation). For the combined Vercel project, use `vercel dev` as described in [Vercel services](./docs/deployment.md#vercel-services).
+For portfolio content changes, start with
+[portfolioData.ts](./apps/portfolio/src/routes/portfolioData.ts) and the
+[locale files](./apps/portfolio/src/app/locales/).
 
 ## Checks and builds
 
-| Command                      | Purpose                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `npm run lint`               | Run Oxlint across the repository                                        |
-| `npm run typecheck`          | Type-check all apps, stories, and shared UI through Turbo               |
-| `npm run test`               | Run portfolio, storefront, sanitiser, and shared UI tests through Turbo |
-| `npm run build`              | Build all apps and Storybook through Turbo                              |
-| `npm run build:portfolio`    | Build the portfolio and its workspace dependencies                      |
-| `npm run build:storefront`   | Build the storefront and its workspace dependencies                     |
-| `npm run build:sanitiser`    | Build the Next.js sanitiser Node app                                    |
-| `npm run build:storybook`    | Build Storybook and its workspace dependencies                          |
-| `npm run preview`            | Preview the portfolio build at `http://localhost:4173/portfolio/`       |
-| `npm run preview:storefront` | Preview the storefront build at `http://localhost:4174/portfolio/demo/` |
-| `npm run format`             | Format repository files                                                 |
-| `npm run format:check`       | Check formatting without modifying files                                |
+| Command                      | Purpose                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `npm run lint`               | Lint the repository with Oxlint                                            |
+| `npm run format:check`       | Check formatting with Prettier                                             |
+| `npm run test`               | Run the portfolio, storefront, sanitiser, and shared UI suites with Vitest |
+| `npm run typecheck`          | Type-check the apps, Storybook, and shared UI                              |
+| `npm run build`              | Build the apps and Storybook with Turbo                                    |
+| `npm run preview`            | Serve the built portfolio at `http://localhost:4173/portfolio/`            |
+| `npm run preview:storefront` | Serve the built storefront at `http://localhost:4174/portfolio/demo/`      |
+| `npm run format`             | Format the repository with Prettier                                        |
 
-For a focused change, format only the changed files with `npx prettier --write <changed-files>` instead of `npm run format`.
+Build before previewing. To build one workspace, use `npm run build:portfolio`,
+`npm run build:storefront`, `npm run build:sanitiser`, or `npm run build:storybook`.
 
-Turbo caches Vite and Storybook `dist/` output plus the sanitiser's `.next/` output locally. Build before previewing. Each app runs independently. Production links use paths on the same origin and do not switch between preview ports. Use the development servers to check development navigation and the combined Pages site to check production navigation; see the [release checks](./docs/deployment.md#release-checks).
+For a focused test run, pass the package name from the workspace manifest, as in
+`npm run test --workspace=@portfolio/storefront`. Format changed files with
+`npx --no-install prettier --write <changed-files>`. See the
+[testing strategy](./docs/testing-strategy.md#choosing-checks) for checks by
+change type.
 
-To run a command for one app:
-
-```sh
-npm run test --workspace=@portfolio/storefront
-npm run build --workspace=@portfolio/site
-```
-
-Workspace names are defined in each workspace's `package.json`; use those names,
-not folder paths, with npm's `--workspace` option. Storybook has no test script; only the portfolio and storefront define preview
-scripts. See [Validation](./docs/validation.md) before choosing checks for a change.
-
-The portfolio, storefront, sanitiser, and Storybook compile imports from the source-first `@portfolio/ui` package directly. Each imports Tailwind once, imports `@portfolio/ui/styles.css` and `@portfolio/ui/base.css`, and explicitly registers shared component sources for Tailwind. Shared palette tokens, document defaults, and opt-in motion utilities live in the UI package; apps use its semantic color utilities and keep page layout and feature styling in their own source. The portfolio's `globals.css` only loads shared styles and registers component sources. Shared UI edits update through Vite without a package prebuild. Components, tests, and stories live in `packages/ui/src/components/`. TypeScript settings are inherited through the configuration workspace. See [packages/ui/README.md](./packages/ui/README.md) for entry points, stylesheet imports, and theme integration.
-
-Follow [AGENTS.md](./AGENTS.md) for essential repository rules and required reading in the [architecture](./docs/architecture.md), [behavior](./docs/behavior.md), [deployment](./docs/deployment.md), and [validation](./docs/validation.md) guides.
-
-## App behavior
-
-The portfolio includes professional experience, skills, education, contact links, a résumé, and light/dark themes. Content lives in [`portfolioData.ts`](./apps/portfolio/src/routes/portfolioData.ts); translations live in its [locales folder](./apps/portfolio/src/app/locales/). A manual theme preference is saved in local storage; otherwise, the theme follows the system preference.
-
-The storefront fetches catalog data from DummyJSON carts using Axios and TanStack Query. Redux owns the visible cart, which resets on reload. Add and clear operations still apply locally when demo mutation requests fail. Catalog request failures currently return an empty catalog. This is a demonstration without persistent carts, checkout, or real purchases. Its translations and providers belong to the storefront, and the portfolio does not depend on Redux, Axios, or TanStack Query.
-
-The sanitiser uploads PDFs directly to private Supabase Storage after server authorization, with PostgreSQL session state and Inngest analysis/export jobs. Sessions and files are temporary, and automatic matching does not guarantee that all sensitive details are found. See [apps/sanitiser/README.md](./apps/sanitiser/README.md) for Vercel setup, environment variables, cleanup semantics, free-tier limits, and workflow checks.
+[CI](./.github/workflows/ci.yml) runs on pull requests targeting `main` and on
+pushes to `main`. It installs with `npm ci` on Node 22, then runs lint,
+formatting checks, tests, type-checking, and the production build.
 
 ## Deployment
 
-The root [vercel.json](./vercel.json) configures all four apps as services in one
-Vercel project. See [Vercel services](./docs/deployment.md#vercel-services) for the
-public routes, independent builds, environment configuration, and local checks.
-The GitHub Pages deployment described below remains available.
+`npm run build` writes `dist/` in the portfolio, storefront, and Storybook
+workspaces, and `.next/` in the sanitiser workspace. Apps compile the shared UI
+package from source.
 
-`npm run build` creates outputs under `apps/portfolio/dist/`, `apps/storefront/dist/`, `apps/storybook/dist/`, and the sanitiser's `apps/sanitiser/.next/` runtime build. The private UI package has no separate build output. After a successful CI run for a push to `main`, the deployment workflow stages the static apps and a sanitiser handoff page into this GitHub Pages artifact layout and deploys it:
+After CI succeeds for a push to `main`, the
+[Pages workflow](./.github/workflows/deploy.yml) rebuilds the validated commit
+and publishes it to [GitHub Pages](https://kylemarcoc.github.io/portfolio/).
+The artifact contains the portfolio at its root, the portfolio's `404.html`
+fallback, the storefront under `demo/`, Storybook under `storybook/`, and the
+Node.js app handoff under `sanitiser/`. The optional repository Actions variable
+`SANITISER_PUBLIC_URL` points the handoff to the hosted sanitiser.
 
-```text
-dist/
-  index.html                  # Portfolio at /portfolio/ on GitHub Pages
-  404.html                    # GitHub Pages fallback
-  assets/
-  images/
-  Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf
-  demo/
-    index.html                # Storefront at /portfolio/demo/
-    assets/
-  storybook/
-    index.html                # Storybook at /portfolio/storybook/
-    assets/
-  sanitiser/
-    index.html                # Handoff to the separately hosted Node app
-```
+The root [`vercel.json`](./vercel.json) configures all four workspaces as
+services in a single Vercel project. See the
+[routing and deployment guide](./docs/architecture.md#routing-and-deployment)
+for public paths, release steps, and standalone sanitiser hosting.
 
-The [CI workflow](./.github/workflows/ci.yml) installs dependencies, lints, checks formatting, tests, type-checks, and builds on pull requests and pushes to `main`. After CI succeeds for a push to `main`, the [deployment workflow](./.github/workflows/deploy.yml) checks out the exact commit validated by CI, builds the apps and Storybook (with `STORYBOOK_BASE_PATH=/portfolio/storybook/`), stages the Pages artifact, and deploys it. Turbo declares that variable as a build input so the default Storybook build and the Pages build have different cache keys. Shared packages are local workspaces and do not require a registry token. Configure the repository's Pages source as GitHub Actions and satisfy any `github-pages` environment protection rules before releasing. See the [deployment guide](./docs/deployment.md) for release checks and rollback.
+## Documentation
 
-This repository is deployed as the GitHub Pages project site `https://kylemarcoc.github.io/portfolio/`. The portfolio uses `/portfolio/`, the storefront uses `/portfolio/demo/`, the Storybook build uses `/portfolio/storybook/`, and the sanitiser handoff uses `/portfolio/sanitiser/`. Set the repository Actions variable `SANITISER_PUBLIC_URL` to the separately hosted app URL to enable its redirect. GitHub Pages provides one site-level custom 404 document, so unmatched direct URLs, including unbuilt paths under the static app prefixes, fall back to the portfolio. The sanitiser runtime serves its own UI and API under the same base path.
+| Guide                                                  | Use it for                                           |
+| ------------------------------------------------------ | ---------------------------------------------------- |
+| [Architecture](./docs/architecture.md)                 | Workspace boundaries, routing, and deployment        |
+| [Coding standards](./docs/coding-standards.md)         | TypeScript, naming, imports, and formatting          |
+| [Feature structure](./docs/feature-structure.md)       | Feature ownership, public APIs, and translations     |
+| [State management](./docs/state-management.md)         | Local, client, server, form, and URL state           |
+| [API design](./docs/api-design.md)                     | API clients, queries, mutations, errors, and jobs    |
+| [Component guidelines](./docs/component-guidelines.md) | Reusable UI, hooks, accessibility, and Storybook     |
+| [Performance](./docs/performance.md)                   | Profiling, rendering, loading, and processing limits |
+| [Testing strategy](./docs/testing-strategy.md)         | Test coverage, local checks, CI, and release checks  |
+| [Security](./docs/security.md)                         | Authorization, credentials, and data handling        |
 
-This is a monorepo with three independently buildable user-facing apps, a
-separately buildable Storybook catalog, and one combined Pages deployment. It
-does not use runtime microfrontend composition.
+## Contributing
+
+Follow the [coding standards](./docs/coding-standards.md) and
+[workspace boundaries](./docs/architecture.md#application-layers-and-dependency-rules).
+Keep the root lockfile and add dependencies to the owning workspace. Update
+English and Filipino copy together in the portfolio and storefront.
+
+Use short lowercase commit subjects. In the
+[pull request template](./.github/PULL_REQUEST_TEMPLATE.md), describe the
+change and user impact, record checks run, link any related issue, and include
+screenshots for visible UI changes.
+
+For AI-assisted development, start with [AGENTS.md](./AGENTS.md) and open the
+guides relevant to the task.

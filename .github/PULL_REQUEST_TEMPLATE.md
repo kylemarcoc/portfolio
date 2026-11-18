@@ -4,7 +4,7 @@
 
 ## Validation
 
-<!-- Follow docs/validation.md. Record actual results and explain skipped checks.
+<!-- Follow docs/testing-strategy.md. Record actual results and explain skipped checks.
      Documentation-only changes need formatting and relative-link checks. -->
 
 - [ ] Formatting of changed files and relative documentation links

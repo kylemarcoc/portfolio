@@ -1,32 +1,76 @@
-# Repository Guidelines
+# Repository Agent Instructions
 
-## Project Structure
+## Project Context
 
-This npm-workspaces monorepo uses Turborepo. User-facing apps live in `apps/portfolio`, `apps/storefront`, and `apps/sanitiser`; `apps/storybook` catalogs the shared components in `packages/ui`. Shared TypeScript settings are in `packages/tsconfig`. App code, tests, and translations belong to their owning workspace. Apps must not import another app's source; use the public `@portfolio/ui` entry points for shared UI.
+This npm-workspaces monorepo uses Turborepo. The portfolio and storefront demo
+use React, TypeScript, Vite, React Router, and Tailwind CSS. The PDF sanitiser uses
+Next.js App Router with a Node.js API and background jobs. Storybook catalogs
+the source-first `@portfolio/ui` package. Shared TypeScript settings live in
+`packages/tsconfig`.
 
-## Development and Checks
+## Development Principles
 
-Run commands from the repository root. Install from the committed lockfile with `npm ci`. Use `npm run dev` to start all apps and Storybook, or `npm run dev:portfolio`, `npm run dev:storefront`, `npm run dev:sanitiser`, and `npm run dev:storybook` for one workspace. Common checks are:
+- Inspect the working tree and relevant code and tests. Preserve unrelated edits,
+  working behavior, and public APIs unless the task calls for a change.
+- Keep app code, tests, and translations in the owning workspace. Apps must never
+  import another app's source. Use feature public APIs where established and
+  consume shared UI through the public `@portfolio/ui` entry points.
+- Make incremental changes. Follow nearby patterns, reuse existing utilities, and
+  justify any new dependency or abstraction. Keep the single root
+  `package-lock.json` and add dependencies to the owning workspace. Upgrade React
+  only when requested.
+- Keep English and Filipino translations in sync in the portfolio and storefront.
+  The sanitiser is English-only. Preserve each app's deployment base,
+  accessibility, responsive behavior, and loading, empty, and error states.
+- Colocate tests and update shared UI stories when component variants or behavior
+  change. Update affected guides when changing public behavior, exports, commands,
+  or release steps. Verify documentation against source and configuration.
 
-- `npm run lint` — lint the repository with Oxlint.
-- `npm run format:check` — check formatting across the repository with Prettier.
-- `npm run test` — run workspace tests with Turbo.
-- `npm run typecheck` — type-check workspaces.
-- `npm run build` — build apps and Storybook.
-- `npx --no-install prettier --check <files>` — check formatting on changed files.
+## Documentation
 
-## Required Reading
+Read only the guides relevant to the task and the checks it needs. The guides
+describe conventions and identify which rules tooling enforces.
 
-Read [Validation](docs/validation.md) for every change. Read [Architecture](docs/architecture.md) for application code, shared packages, workspace dependencies, or tooling; [Behavior](docs/behavior.md) when changing app or shared UI behavior; and [Deployment](docs/deployment.md) for routes, navigation, base paths, builds, or hosting. Read [Shared UI](packages/ui/README.md) when changing its integration. For documentation-only changes, read Validation and any guide whose claims change. Check documentation against source; do not change runtime behavior to match inaccurate docs.
+| Task                                                           | Reference                                            |
+| -------------------------------------------------------------- | ---------------------------------------------------- |
+| Architecture, dependency boundaries, routing, or deployment    | [Architecture](docs/architecture.md)                 |
+| TypeScript, naming, imports, or code quality                   | [Coding standards](docs/coding-standards.md)         |
+| Feature layout, module ownership, or translations              | [Feature structure](docs/feature-structure.md)       |
+| Local, client, server, form, or URL state                      | [State management](docs/state-management.md)         |
+| API clients, queries, mutations, errors, or jobs               | [API design](docs/api-design.md)                     |
+| Components, hooks, styling, accessibility, or Storybook        | [Component guidelines](docs/component-guidelines.md) |
+| Profiling, rendering, bundles, or processing costs             | [Performance](docs/performance.md)                   |
+| Test design, validation, CI, or release checks                 | [Testing strategy](docs/testing-strategy.md)         |
+| Authentication, credentials, private data, or trust boundaries | [Security](docs/security.md)                         |
 
-## Style and Tests
+For shared UI integration, see the [UI package README](packages/ui/README.md).
+For the sanitiser runtime and setup, see its [workspace README](apps/sanitiser/README.md).
 
-Use TypeScript and follow nearby code patterns (note that `apps/sanitiser` keeps its PDF engine in JavaScript `.mjs` modules). Prettier uses two-space indentation, single quotes in JavaScript/TypeScript, semicolons, and trailing commas. React component folders and component files use PascalCase in Vite apps and `@portfolio/ui`, while `apps/sanitiser` follows Next.js kebab-case feature naming (see [Architecture](docs/architecture.md)). Tests use `*.test.ts` or `*.test.tsx` and are colocated with their code. Tests use Vitest and, for UI, React Testing Library. Add or update stories beside shared UI components when their variants or behavior change.
+## Skills
+
+Use an available skill when its workflow fits the task. Ordinary development can
+follow the repository guides and nearby code directly.
+
+## Validation
+
+Run authorized checks from the repository root. Use `npm ci` for locked installs.
+See the [development commands](README.md#development) for launching all or
+individual workspaces and the [validation matrix](docs/testing-strategy.md#choosing-checks)
+for required checks by scope.
+
+- Root scripts in [package.json](package.json) include `npm run lint`,
+  `npm run format:check`, `npm run test`, `npm run typecheck`, and `npm run build`.
+  Use the [workspace check examples](docs/testing-strategy.md#project-checks) for
+  narrower validation where applicable.
+- For documentation-only edits, check changed files with
+  `npx --no-install prettier --check <changed-files>` and verify relative links
+  and heading fragments. Use `npm.cmd` and `npx.cmd` if PowerShell blocks the
+  corresponding `.ps1` launchers.
+- Summarize the changes and report checks actually run, failures, skipped checks,
+  unverified assumptions, and any remaining issues.
 
 ## Commits and Pull Requests
 
-Recent commits use short lowercase subjects; some use scoped Conventional Commit forms such as `fix(sanitiser): ...`, while others use plain phrases. Keep subjects concise and use a scope when helpful. Pull requests should describe the change and user impact, note relevant checks run, link an issue when applicable, and include screenshots for visible UI changes.
-
-## Contributor Notes
-
-Keep the single root `package-lock.json` and add dependencies to the owning workspace. Preserve English and Filipino translations in `apps/portfolio` and `apps/storefront` (`apps/sanitiser` is English-only), accessibility, and each app's deployment base. Update the relevant documentation when public behavior, exports, commands, or release steps change.
+Use short lowercase commit subjects and add a scope when helpful. Pull requests
+should explain the change and user impact, list validation results, link the
+relevant issue, and include screenshots for visible UI changes.
