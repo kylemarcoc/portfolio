@@ -2,8 +2,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OnlineRoomHandlers, OnlineRoomTransport } from '../api/supabase-realtime';
-import type { OnlineParticipant, PlayerMark } from '../types/tic-tac-toe.types';
+import type {
+  OnlineLobbyHandlers,
+  OnlineRoomHandlers,
+  OnlineRoomTransport,
+} from '../api/supabase-realtime';
+import type { OnlineLobbyRoom, OnlineParticipant, PlayerMark } from '../types/tic-tac-toe.types';
 import { TicTacToeGame } from './TicTacToeGame';
 
 function stubStartingMarkSequence(marks: readonly PlayerMark[]) {
@@ -74,15 +78,36 @@ function createTestI18n() {
               notConfiguredTitle: 'Supabase environment variables required for Online mode',
               notConfiguredDescription: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
               notConfiguredShort: 'Add Supabase public env vars to play online',
-              createPrompt: 'Customize your profile, then create an online room.',
+              createPrompt:
+                'Customize your profile, then create a room or join with a code or link.',
               createRoom: 'Create online room',
+              visibilityLabel: 'Room visibility',
+              visibilityPublic: 'Public',
+              visibilityPrivate: 'Private (invite-only)',
+              visibilityPublicHint: 'Listed in Available rooms below so anyone can join.',
+              visibilityPrivateHint:
+                'Hidden from Available rooms — joinable only with the room code or invite link.',
+              availableRoomsTitle: 'Available rooms',
+              availableRoomsCount: '{{count}} open',
+              availableRoomsLive: 'Live',
+              availableRoomsLoading: 'Connecting…',
+              availableRoomsLoadingDescription: 'Checking for open public rooms…',
+              availableRoomsEmpty:
+                'No public rooms open right now. Create a public room above or join a private room with a code or link.',
+              availableRoomsError:
+                'Unable to load available rooms right now. You can still join with a room code or invite link.',
+              joinListedRoom: 'Join',
+              joinListedRoomAria: 'Join {{player}} in room {{code}}',
               joinPrompt: 'Customize your profile, then join this room.',
-              roomCodeLabel: 'Join with room code',
-              roomCodePlaceholder: 'e.g. K7M9P2',
+              roomCodeLabel: 'Join with room code or invite link',
+              roomCodePlaceholder: 'e.g. K7M9P2 or paste invite link',
               joinRoom: 'Join room',
               roomBadge: 'Room {{code}}',
               copyLink: 'Copy invite link',
               copiedLink: 'Invite link copied!',
+              copyCode: 'Copy code',
+              copiedCode: 'Code copied!',
+              reconnect: 'Reconnect',
               leaveRoom: 'Leave room',
               statusIdle: 'Create an online room to start playing',
               statusConnecting: 'Connecting to room {{code}}…',
@@ -90,7 +115,7 @@ function createTestI18n() {
               statusConnected: 'Connected · 2 players in room',
               waitingRoomTitle: 'Waiting for your opponent to join',
               waitingRoomDescription:
-                'Share the invite link below. The game starts automatically as soon as your opponent joins.',
+                'Share the room code or invite link below. The game starts automatically as soon as your opponent joins.',
               waitingRoomReady: 'Ready',
               waitingRoomOpponentPending: 'Waiting to join…',
               waitingRoomErrorTitle: 'Unable to connect to room',
@@ -99,7 +124,8 @@ function createTestI18n() {
               opponentTurn: 'Waiting for opponent · {{player}} ({{mark}})…',
               errors: {
                 missing_config: 'Supabase Realtime is not configured.',
-                invalid_room_code: 'Enter a valid 4–12 character room code.',
+                invalid_room_code:
+                  'Enter a valid 4–12 character room code or paste a valid room invite link.',
                 room_not_found:
                   'This room does not exist or has no active host. Ask a player to create a room and share the invite link.',
                 room_full: 'This room already has two players connected.',
@@ -120,6 +146,7 @@ function createTestI18n() {
               emptyCellAria: 'Row {{row}}, Column {{column}} ({{code}}), empty',
               occupiedCellAria: 'Row {{row}}, Column {{column}} ({{code}}), {{mark}} by {{player}}',
               undo: 'Undo move',
+              editProfile: 'Edit profile',
               restartRound: 'Restart round',
               playAgain: 'Play again',
             },
@@ -140,6 +167,19 @@ function createTestI18n() {
                   'This clears the current board for both players and randomly chooses who moves first. Completed games on the scoreboard stay intact.',
                 confirm: 'Restart round',
                 cancel: 'Keep playing',
+              },
+              editProfile: {
+                title: 'Edit your profile',
+                description: 'Updates your name and mark color live for both players in this room.',
+                nameLabel: 'Player name',
+                closeLabel: 'Close profile editor',
+                done: 'Done',
+              },
+              joinRoom: {
+                title: 'Join a room',
+                description: 'Enter a room code or paste an invite link to join your opponent.',
+                closeLabel: 'Close join room dialog',
+                cancel: 'Cancel',
               },
             },
             scoreboard: {
@@ -225,7 +265,23 @@ function createMemoryOnlineTransport(): OnlineRoomTransport {
     handlers: OnlineRoomHandlers;
   }
 
+  interface LobbyEntry {
+    clientId: string;
+    handlers: OnlineLobbyHandlers;
+    room: OnlineLobbyRoom | null;
+  }
+
   const rooms = new Map<string, Map<string, PeerEntry>>();
+  const lobbySubscribers = new Map<string, LobbyEntry>();
+  const broadcastLobby = () => {
+    const listedRooms: OnlineLobbyRoom[] = [...lobbySubscribers.values()]
+      .filter((entry): entry is LobbyEntry & { room: OnlineLobbyRoom } => entry.room !== null)
+      .map((entry) => entry.room)
+      .sort((a, b) => b.createdAt - a.createdAt || a.roomCode.localeCompare(b.roomCode));
+    for (const subscriber of lobbySubscribers.values()) {
+      subscriber.handlers.onRoomsSync(listedRooms);
+    }
+  };
   const getTrackedParticipants = (roomCode: string): OnlineParticipant[] => {
     const room = rooms.get(roomCode);
     if (!room) return [];
@@ -300,6 +356,40 @@ function createMemoryOnlineTransport(): OnlineRoomTransport {
         },
       };
     },
+    connectLobby: ({ clientId, handlers }) => {
+      const entry: LobbyEntry = { clientId, handlers, room: null };
+      lobbySubscribers.set(clientId, entry);
+      handlers.onStatusChange?.('connecting');
+      queueMicrotask(() => {
+        if (lobbySubscribers.get(clientId) === entry) {
+          handlers.onStatusChange?.('connected');
+          broadcastLobby();
+        }
+      });
+
+      return {
+        advertiseRoom: async (room) => {
+          if (lobbySubscribers.get(clientId) !== entry) return;
+          entry.room = room;
+          broadcastLobby();
+        },
+        unadvertiseRoom: async () => {
+          if (lobbySubscribers.get(clientId) !== entry) return;
+          if (entry.room !== null) {
+            entry.room = null;
+            broadcastLobby();
+          }
+        },
+        disconnect: async () => {
+          if (lobbySubscribers.get(clientId) !== entry) return;
+          const hadRoom = entry.room !== null;
+          lobbySubscribers.delete(clientId);
+          if (hadRoom) {
+            broadcastLobby();
+          }
+        },
+      };
+    },
   };
 }
 
@@ -325,7 +415,12 @@ describe('TicTacToeGame', () => {
     expect(screen.queryByRole('button', { name: 'Single player' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Multiplayer' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'AI difficulty' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Join room' })).toBeNull();
+    expect(
+      screen.queryByRole('textbox', { name: 'Join with room code or invite link' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Join room' }).getAttribute('aria-haspopup')).toBe(
+      'dialog',
+    );
     expect(screen.queryByRole('grid', { name: 'Tic Tac Toe board' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Game scoreboard and history' })).toBeNull();
 
@@ -359,6 +454,7 @@ describe('TicTacToeGame', () => {
     expect(waitingHeading).toBeTruthy();
     expect(screen.getByText(/^Room [A-Z0-9]{6}$/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy invite link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy();
     const leaveRoomButton = screen.getByRole('button', { name: 'Leave room' });
     expect(leaveRoomButton).toBeTruthy();
     expect(leaveRoomButton.compareDocumentPosition(waitingHeading)).toBe(
@@ -878,5 +974,393 @@ describe('TicTacToeGame', () => {
       screen.getByRole('heading', { level: 2, name: 'Waiting for your opponent to join' }),
     ).toBeTruthy();
     expect(screen.getByText(`Room ${createdCode}`)).toBeTruthy();
+  });
+
+  it('lets players edit their name and color via popup in the waiting room and during an active game with live sync', async () => {
+    stubStartingMarkSequence(['X']);
+    const transport = createMemoryOnlineTransport();
+
+    const hostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const host = within(hostRender.container);
+
+    fireEvent.change(host.getByRole('textbox', { name: /Your online profile/ }), {
+      target: { value: 'Kyle' },
+    });
+
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+
+    const createdCode =
+      host.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+
+    // Host can change name and color via popup dialog while waiting in the room without expanding the card.
+    const waitingProfileButton = host.getByRole('button', { name: 'Edit profile' });
+    expect(waitingProfileButton.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(waitingProfileButton);
+    const waitingProfileDialog = screen.getByRole('dialog', { name: 'Edit your profile' });
+    expect(host.queryByRole('group', { name: 'Preset colors for Kyle' })).toBeNull();
+
+    await act(async () => {
+      fireEvent.change(within(waitingProfileDialog).getByRole('textbox', { name: 'Player name' }), {
+        target: { value: 'Kylo' },
+      });
+      fireEvent.click(
+        within(
+          within(waitingProfileDialog).getByRole('group', { name: 'Preset colors for Kylo' }),
+        ).getByRole('button', { name: 'Cobalt' }),
+      );
+      await Promise.resolve();
+    });
+    fireEvent.click(within(waitingProfileDialog).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    const guestRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame initialRoomCode={createdCode} onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const guest = within(guestRender.container);
+    fireEvent.change(guest.getByRole('textbox', { name: /Your online profile/ }), {
+      target: { value: 'Ana' },
+    });
+
+    await act(async () => {
+      fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+      await Promise.resolve();
+    });
+
+    const hostBoard = host.getByRole('grid', { name: 'Tic Tac Toe board' });
+    const guestBoard = guest.getByRole('grid', { name: 'Tic Tac Toe board' });
+
+    // Host makes a move; both boards render the updated name and Cobalt color chosen in the waiting room.
+    await act(async () => {
+      fireEvent.click(
+        within(hostBoard).getByRole('button', { name: 'Row 1, Column 1 (A1), empty' }),
+      );
+    });
+    expect(
+      within(guestBoard)
+        .getByRole('button', { name: 'Row 1, Column 1 (A1), X by Kylo' })
+        .style.getPropertyValue('--tile-color'),
+    ).toBe('#2563eb');
+
+    // Host changes name and color mid-game via popup; both host and guest views update immediately.
+    const hostProfileButton = host.getByRole('button', { name: 'Edit profile' });
+    expect(hostProfileButton.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(hostProfileButton);
+    const hostProfileDialog = screen.getByRole('dialog', { name: 'Edit your profile' });
+    expect(host.queryByRole('group', { name: 'Preset colors for Kylo' })).toBeNull();
+
+    await act(async () => {
+      fireEvent.change(within(hostProfileDialog).getByRole('textbox', { name: 'Player name' }), {
+        target: { value: 'Marco' },
+      });
+      fireEvent.click(
+        within(
+          within(hostProfileDialog).getByRole('group', { name: 'Preset colors for Marco' }),
+        ).getByRole('button', { name: 'Rose' }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(host.getByText('Marco', { selector: '[data-local-player="true"] span' })).toBeTruthy();
+    expect(
+      within(hostBoard)
+        .getByRole('button', { name: 'Row 1, Column 1 (A1), X by Marco' })
+        .style.getPropertyValue('--tile-color'),
+    ).toBe('#e11d48');
+    expect(
+      within(guestBoard)
+        .getByRole('button', { name: 'Row 1, Column 1 (A1), X by Marco' })
+        .style.getPropertyValue('--tile-color'),
+    ).toBe('#e11d48');
+
+    // Pressing Escape dismisses the profile editor popup cleanly.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Guest makes a move and updates name + custom color mid-game via popup; host sees the live update.
+    await act(async () => {
+      fireEvent.click(
+        within(guestBoard).getByRole('button', { name: 'Row 2, Column 1 (A2), empty' }),
+      );
+    });
+    fireEvent.click(guest.getByRole('button', { name: 'Edit profile' }));
+    const guestProfileDialog = screen.getByRole('dialog', { name: 'Edit your profile' });
+    await act(async () => {
+      fireEvent.change(within(guestProfileDialog).getByRole('textbox', { name: 'Player name' }), {
+        target: { value: 'Lia' },
+      });
+      fireEvent.change(within(guestProfileDialog).getByLabelText('Custom color for Lia'), {
+        target: { value: '#123456' },
+      });
+      await Promise.resolve();
+    });
+    fireEvent.click(within(guestProfileDialog).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    expect(guest.getByText('Lia', { selector: '[data-local-player="true"] span' })).toBeTruthy();
+    expect(
+      within(guestBoard)
+        .getByRole('button', { name: 'Row 2, Column 1 (A2), O by Lia' })
+        .style.getPropertyValue('--tile-color'),
+    ).toBe('#123456');
+    expect(
+      within(hostBoard)
+        .getByRole('button', { name: 'Row 2, Column 1 (A2), O by Lia' })
+        .style.getPropertyValue('--tile-color'),
+    ).toBe('#123456');
+  });
+
+  it('allows joining a room via popup dialog by entering a room code or pasting an invite link', async () => {
+    stubStartingMarkSequence(['X', 'X']);
+    const transport = createMemoryOnlineTransport();
+
+    const hostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const host = within(hostRender.container);
+
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+    const createdCode =
+      host.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+
+    // Guest opens the Join room popup dialog (no inline room-code input in the setup card).
+    const guestRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const guest = within(guestRender.container);
+
+    expect(guest.queryByRole('textbox', { name: 'Join with room code or invite link' })).toBeNull();
+    fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+    const joinDialog = screen.getByRole('dialog', { name: 'Join a room' });
+    const joinInput = within(joinDialog).getByRole('textbox', {
+      name: 'Join with room code or invite link',
+    });
+    expect(document.activeElement).toBe(joinInput);
+
+    // Invalid input shows validation alert inside the dialog without closing it.
+    fireEvent.change(joinInput, { target: { value: '!' } });
+    fireEvent.click(within(joinDialog).getByRole('button', { name: 'Join room' }));
+    expect(within(joinDialog).getByRole('alert').textContent).toContain(
+      'Enter a valid 4–12 character room code or paste a valid room invite link.',
+    );
+
+    // Cancelling closes the dialog and clears the validation alert.
+    fireEvent.click(within(joinDialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(guest.queryByRole('alert')).toBeNull();
+
+    // Reopening and entering the room code connects both players to the active board.
+    fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+    const codeDialog = screen.getByRole('dialog', { name: 'Join a room' });
+    fireEvent.change(
+      within(codeDialog).getByRole('textbox', { name: 'Join with room code or invite link' }),
+      { target: { value: createdCode.toLowerCase() } },
+    );
+    await act(async () => {
+      fireEvent.click(within(codeDialog).getByRole('button', { name: 'Join room' }));
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(guest.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+
+    // Guest leaves, then rejoins via the popup by pasting a full ?room= invite link.
+    fireEvent.click(guest.getByRole('button', { name: 'Leave room' }));
+    const leaveDialog = screen.getByRole('dialog', { name: 'Leave this room?' });
+    await act(async () => {
+      fireEvent.click(within(leaveDialog).getByRole('button', { name: 'Leave room' }));
+      await Promise.resolve();
+    });
+
+    fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+    const linkDialog = screen.getByRole('dialog', { name: 'Join a room' });
+    fireEvent.change(
+      within(linkDialog).getByRole('textbox', { name: 'Join with room code or invite link' }),
+      { target: { value: `https://example.com/tic-tac-toe?room=${createdCode}` } },
+    );
+    await act(async () => {
+      fireEvent.click(within(linkDialog).getByRole('button', { name: 'Join room' }));
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(guest.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+  });
+
+  it('shows a reconnect button on room connection errors and reconnects when clicked', async () => {
+    const baseTransport = createMemoryOnlineTransport();
+    let failNextGuestConnect = true;
+    const flakyTransport: OnlineRoomTransport = {
+      isConfigured: () => true,
+      connect: (params) => {
+        if (params.localParticipant.rolePreference === 'guest' && failNextGuestConnect) {
+          failNextGuestConnect = false;
+          queueMicrotask(() => params.handlers.onError('channel_error'));
+          return {
+            trackPresence: async () => undefined,
+            sendMove: async () => undefined,
+            sendNewRound: async () => undefined,
+            sendProfileUpdate: async () => undefined,
+            sendSnapshot: async () => undefined,
+            sendSnapshotRequest: async () => undefined,
+            disconnect: async () => undefined,
+          };
+        }
+        return baseTransport.connect(params);
+      },
+    };
+
+    const hostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={flakyTransport} />
+      </I18nextProvider>,
+    );
+    const host = within(hostRender.container);
+
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+    const createdCode =
+      host.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+
+    const guestRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame initialRoomCode={createdCode} onlineTransport={flakyTransport} />
+      </I18nextProvider>,
+    );
+    const guest = within(guestRender.container);
+
+    await act(async () => {
+      fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+      await Promise.resolve();
+    });
+
+    expect(
+      guest.getByRole('heading', { level: 2, name: 'Unable to connect to room' }),
+    ).toBeTruthy();
+    expect(guest.getByRole('alert').textContent).toContain('Unable to reach Supabase Realtime.');
+    const reconnectButton = guest.getByRole('button', { name: 'Reconnect' });
+    expect(reconnectButton).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(reconnectButton);
+      await Promise.resolve();
+    });
+
+    expect(
+      guest.queryByRole('heading', { level: 2, name: 'Unable to connect to room' }),
+    ).toBeNull();
+    expect(guest.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+    expect(host.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+  });
+
+  it('lists public waiting rooms below the online room card, hides private rooms, and removes full rooms when joined', async () => {
+    stubStartingMarkSequence(['X']);
+    const transport = createMemoryOnlineTransport();
+
+    const browserRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const browser = within(browserRender.container);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const createButton = browser.getByRole('button', { name: 'Create online room' });
+    const joinButton = browser.getByRole('button', { name: 'Join room' });
+    const availableHeading = browser.getByRole('heading', { level: 2, name: 'Available rooms' });
+    expect(createButton.compareDocumentPosition(joinButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(joinButton.compareDocumentPosition(availableHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(browser.getByText(/No public rooms open right now/)).toBeTruthy();
+
+    // Private host creates an invite-only room: it must stay hidden from Available rooms.
+    const privateHostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const privateHost = within(privateHostRender.container);
+    fireEvent.change(privateHost.getByRole('textbox', { name: /Your online profile/ }), {
+      target: { value: 'SecretHost' },
+    });
+    fireEvent.click(privateHost.getByRole('button', { name: 'Private (invite-only)' }));
+    await act(async () => {
+      fireEvent.click(privateHost.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+    const privateCode =
+      privateHost.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+    expect(browser.queryByText(`Room ${privateCode}`)).toBeNull();
+    expect(browser.queryByText('SecretHost')).toBeNull();
+
+    // Public host creates a public room: it appears live in Available rooms.
+    const publicHostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const publicHost = within(publicHostRender.container);
+    fireEvent.change(publicHost.getByRole('textbox', { name: /Your online profile/ }), {
+      target: { value: 'Kyle' },
+    });
+    await act(async () => {
+      fireEvent.click(publicHost.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+    const publicCode =
+      publicHost.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+
+    expect(browser.getByText('Kyle')).toBeTruthy();
+    expect(browser.getByText(`Room ${publicCode}`)).toBeTruthy();
+    expect(browser.getByText('1 open')).toBeTruthy();
+
+    // Toggling the private host's room to Public while waiting lists it immediately too.
+    await act(async () => {
+      fireEvent.click(privateHost.getByRole('button', { name: 'Private (invite-only)' }));
+      await Promise.resolve();
+    });
+    expect(browser.getByText('SecretHost')).toBeTruthy();
+    expect(browser.getByText('2 open')).toBeTruthy();
+
+    // Another observer confirms the public room disappears once the browser player joins it.
+    const observerRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const observer = within(observerRender.container);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(observer.getByText(`Room ${publicCode}`)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(browser.getByRole('button', { name: `Join Kyle in room ${publicCode}` }));
+      await Promise.resolve();
+    });
+
+    expect(browser.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+    expect(publicHost.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+    expect(observer.queryByText(`Room ${publicCode}`)).toBeNull();
+    expect(observer.getByText(`Room ${privateCode}`)).toBeTruthy();
   });
 });

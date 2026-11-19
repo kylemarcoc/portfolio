@@ -27,6 +27,7 @@ export const ONLINE_ROOM_CODE_LENGTH = 6;
 export const ONLINE_ROOM_MIN_LENGTH = 4;
 export const ONLINE_ROOM_MAX_LENGTH = 12;
 export const ONLINE_CHANNEL_PREFIX = 'tic-tac-toe:room:';
+export const ONLINE_LOBBY_CHANNEL = 'tic-tac-toe:lobby';
 export const ONLINE_HOST_RECONNECT_GRACE_MS = 5000;
 
 export const TIC_TAC_TOE_STORAGE_KEY = 'portfolio-tic-tac-toe-state-v1';

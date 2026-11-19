@@ -163,16 +163,37 @@ export const fil: LocaleShape<typeof en> = {
           'Ilagay ang VITE_SUPABASE_URL at VITE_SUPABASE_PUBLISHABLE_KEY sa apps/portfolio/.env.local para makakonekta sa online rooms.',
         notConfiguredShort: 'Idagdag ang Supabase public env vars para maglaro online',
         createPrompt:
-          'I-customize ang iyong pangalan at kulay sa itaas, pagkatapos ay gumawa ng room para makakuha ng invite link.',
+          'I-customize ang iyong pangalan at kulay sa itaas, pagkatapos ay gumawa ng room o sumali gamit ang code o link.',
         createRoom: 'Gumawa ng online room',
+        visibilityLabel: 'Visibility ng room',
+        visibilityPublic: 'Pampubliko',
+        visibilityPrivate: 'Pribado (invite lang)',
+        visibilityPublicHint:
+          'Makikita sa Mga bukas na room sa ibaba para makasali ang kahit sino.',
+        visibilityPrivateHint:
+          'Nakatago sa listahan ng mga room — makakasali lang gamit ang room code o invite link.',
+        availableRoomsTitle: 'Mga bukas na room',
+        availableRoomsCount: '{{count}} bukas',
+        availableRoomsLive: 'Live',
+        availableRoomsLoading: 'Kumokonekta…',
+        availableRoomsLoadingDescription: 'Sinusuri ang mga bukas na pampublikong room…',
+        availableRoomsEmpty:
+          'Walang bukas na pampublikong room ngayon. Gumawa ng pampublikong room sa itaas o sumali sa pribadong room gamit ang code o link.',
+        availableRoomsError:
+          'Hindi ma-load ang mga bukas na room ngayon. Maaari ka pa ring sumali gamit ang room code o invite link.',
+        joinListedRoom: 'Sumali',
+        joinListedRoomAria: 'Sumali kay {{player}} sa room {{code}}',
         joinPrompt:
           'I-customize ang iyong pangalan at kulay sa itaas, pagkatapos ay sumali sa room.',
-        roomCodeLabel: 'Sumali gamit ang room code',
-        roomCodePlaceholder: 'hal. K7M9P2',
+        roomCodeLabel: 'Sumali gamit ang room code o invite link',
+        roomCodePlaceholder: 'hal. K7M9P2 o i-paste ang invite link',
         joinRoom: 'Sumali sa room',
         roomBadge: 'Room {{code}}',
         copyLink: 'Kopyahin ang invite link',
         copiedLink: 'Nakopya ang link!',
+        copyCode: 'Kopyahin ang code',
+        copiedCode: 'Nakopya ang code!',
+        reconnect: 'Kumonekta muli',
         leaveRoom: 'Umalis sa room',
         statusIdle: 'Gumawa ng online room para makapaglaro',
         statusConnecting: 'Kumokonekta sa room {{code}}…',
@@ -180,7 +201,7 @@ export const fil: LocaleShape<typeof en> = {
         statusConnected: 'Nakakonekta · 2 manlalaro sa room',
         waitingRoomTitle: 'Naghihintay sa pagsali ng iyong kalaban',
         waitingRoomDescription:
-          'Ibahagi ang invite link sa ibaba. Kusang magsisimula ang laro kapag sumali na ang iyong kalaban.',
+          'Ibahagi ang room code o invite link sa ibaba. Kusang magsisimula ang laro kapag sumali na ang iyong kalaban.',
         waitingRoomReady: 'Handa na',
         waitingRoomOpponentPending: 'Naghihintay na sumali…',
         waitingRoomErrorTitle: 'Hindi makakonekta sa room',
@@ -191,7 +212,7 @@ export const fil: LocaleShape<typeof en> = {
           missing_config:
             'Hindi pa naka-configure ang Supabase Realtime. Idagdag ang VITE_SUPABASE_URL at VITE_SUPABASE_PUBLISHABLE_KEY.',
           invalid_room_code:
-            'Maglagay ng wastong 4–12 karakter na room code gamit ang mga letra at numero.',
+            'Maglagay ng wastong 4–12 karakter na room code o mag-paste ng wastong room invite link.',
           room_not_found:
             'Hindi umiiral ang room na ito o walang aktibong host. Magpagawa muna ng room at gamitin ang invite link.',
           room_full:
@@ -214,6 +235,7 @@ export const fil: LocaleShape<typeof en> = {
         emptyCellAria: 'Hilera {{row}}, Hanay {{column}} ({{code}}), walang laman',
         occupiedCellAria: 'Hilera {{row}}, Hanay {{column}} ({{code}}), {{mark}} ni {{player}}',
         undo: 'Ibalik ang tira',
+        editProfile: 'I-edit ang profile',
         restartRound: 'Ulitin ang round',
         playAgain: 'Maglaro muli',
       },
@@ -234,6 +256,21 @@ export const fil: LocaleShape<typeof en> = {
             'Buburahin nito ang kasalukuyang board para sa parehong manlalaro at random na pipili kung sino ang unang titira. Mananatili ang mga natapos na laro sa talaan ng iskor.',
           confirm: 'Ulitin ang round',
           cancel: 'Ipagpatuloy ang laro',
+        },
+        editProfile: {
+          title: 'I-edit ang iyong profile',
+          description:
+            'Kusang ia-update ang pangalan at kulay ng tanda mo para sa parehong manlalaro sa room na ito.',
+          nameLabel: 'Pangalan ng manlalaro',
+          closeLabel: 'Isara ang pag-edit ng profile',
+          done: 'Tapos na',
+        },
+        joinRoom: {
+          title: 'Sumali sa isang room',
+          description:
+            'Maglagay ng room code o mag-paste ng invite link upang makasali sa iyong kalaban.',
+          closeLabel: 'Isara ang dialog ng pagsali sa room',
+          cancel: 'Kanselahin',
         },
       },
       scoreboard: {

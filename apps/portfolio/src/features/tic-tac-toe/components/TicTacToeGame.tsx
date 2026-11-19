@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@portfolio/ui';
 import type { OnlineRoomTransport } from '../api/supabase-realtime';
 import { useTicTacToeGame } from '../hooks/useTicTacToeGame';
+import { AvailableRoomsPanel } from './AvailableRoomsPanel';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { GameBoard } from './GameBoard';
 import { GameHistoryPanel } from './GameHistoryPanel';
 import { OnlineWaitingRoom } from './OnlineWaitingRoom';
+import { PlayerProfileDialog } from './PlayerProfileDialog';
 import { PlayerSetupPanel } from './PlayerSetupPanel';
 import { TicTacToeTechStack } from './TicTacToeTechStack';
 
@@ -19,7 +21,8 @@ export interface TicTacToeGameProps {
 
 type PendingDialog =
   | { kind: 'leaveRoom'; roomCode: string }
-  | { kind: 'restartRound'; roomCode: string; roundSeq: number };
+  | { kind: 'restartRound'; roomCode: string; roundSeq: number }
+  | { kind: 'editProfile'; roomCode: string };
 
 /** Complete online Tic Tac Toe experience with Supabase Realtime rooms, effects, and history. */
 export function TicTacToeGame({
@@ -52,8 +55,15 @@ export function TicTacToeGame({
 
   const localPlayerName =
     game.online.localSeat === 'player2' ? game.player2DisplayName : game.player1DisplayName;
+  const localPlayerRawName =
+    game.online.localSeat === 'player2' ? game.player2Config.name : game.player1Config.name;
+  const localPlayerPlaceholder =
+    game.online.localSeat === 'player2'
+      ? t('ticTacToe.defaults.player2')
+      : t('ticTacToe.defaults.player1');
   const localPlayerColor =
     game.online.localSeat === 'player2' ? game.player2Config.color : game.player1Config.color;
+  const localPlayerMark = game.online.localSeat === 'player2' ? 'O' : 'X';
 
   const isLeaveRoomDialogOpen =
     pendingDialog?.kind === 'leaveRoom' &&
@@ -68,6 +78,12 @@ export function TicTacToeGame({
     game.canStartNewRound &&
     pendingDialog.roomCode === game.online.roomCode &&
     pendingDialog.roundSeq === game.online.roundSeq;
+
+  const isEditProfileDialogOpen =
+    pendingDialog?.kind === 'editProfile' &&
+    isInRoom &&
+    game.online.status !== 'error' &&
+    pendingDialog.roomCode === game.online.roomCode;
 
   const handleRequestLeaveRoom = () => {
     if (!isInRoom || game.online.status === 'error' || game.online.roomCode === null) {
@@ -103,6 +119,21 @@ export function TicTacToeGame({
 
   const handleDismissDialog = () => {
     setPendingDialog(null);
+  };
+
+  const handleChangeLocalName = (name: string) => {
+    game.setPlayerName('player1', name);
+  };
+
+  const handleChangeLocalColor = (color: string) => {
+    game.setPlayerColor('player1', color);
+  };
+
+  const handleOpenProfileEditor = () => {
+    if (game.online.roomCode === null || game.online.status === 'error') {
+      return;
+    }
+    setPendingDialog({ kind: 'editProfile', roomCode: game.online.roomCode });
   };
 
   return (
@@ -162,6 +193,7 @@ export function TicTacToeGame({
               onSelectTile={game.selectTile}
               onUndoMove={game.undoMove}
               onNewRound={handleRequestNewRound}
+              onOpenProfileEditor={handleOpenProfileEditor}
             />
 
             <GameHistoryPanel
@@ -187,10 +219,13 @@ export function TicTacToeGame({
             playerName={localPlayerName}
             playerColor={localPlayerColor}
             onLeaveRoom={handleRequestLeaveRoom}
+            onReconnect={game.reconnectOnlineRoom}
+            onChangeVisibility={game.setOnlineRoomVisibility}
+            onOpenProfileEditor={handleOpenProfileEditor}
           />
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-xl">
+        <div className="mx-auto w-full max-w-xl space-y-4">
           <PlayerSetupPanel
             soundEnabled={game.soundEnabled}
             player1Config={game.player1Config}
@@ -200,7 +235,17 @@ export function TicTacToeGame({
             onToggleSound={game.toggleSound}
             onCreateOnlineRoom={game.createOnlineRoom}
             onJoinOnlineRoom={game.joinOnlineRoom}
+            onChangeOnlineRoomVisibility={game.setOnlineRoomVisibility}
+            onClearOnlineError={game.clearOnlineError}
           />
+
+          {game.online.isConfigured && game.online.invitedRoomCode === null && (
+            <AvailableRoomsPanel
+              rooms={game.availableRooms}
+              status={game.lobbyStatus}
+              onJoinRoom={game.joinOnlineRoom}
+            />
+          )}
         </div>
       )}
 
@@ -234,6 +279,18 @@ export function TicTacToeGame({
         confirmIcon={<RotateCcw aria-hidden="true" focusable="false" className="h-4 w-4" />}
         onConfirm={handleConfirmRestartRound}
         onCancel={handleDismissDialog}
+      />
+
+      <PlayerProfileDialog
+        isOpen={isEditProfileDialogOpen}
+        name={localPlayerRawName}
+        displayName={localPlayerName}
+        placeholder={localPlayerPlaceholder}
+        color={localPlayerColor}
+        mark={localPlayerMark}
+        onNameChange={handleChangeLocalName}
+        onColorChange={handleChangeLocalColor}
+        onClose={handleDismissDialog}
       />
 
       <TicTacToeTechStack />

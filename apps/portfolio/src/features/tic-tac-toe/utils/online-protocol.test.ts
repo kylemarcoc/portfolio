@@ -7,12 +7,14 @@ import {
   PLAYER_NAME_MAX_LENGTH,
 } from '../constants/game-config';
 import {
+  extractRoomCode,
   generateRoomCode,
   normalizeRoomCode,
   parseBroadcastMove,
   parseBroadcastNewRound,
   parseBroadcastProfile,
   parseBroadcastSnapshot,
+  parseLobbyPresenceState,
   parsePresenceState,
   pickRandomStartingMark,
   resolveSeatAssignments,
@@ -26,6 +28,21 @@ describe('online-protocol', () => {
     expect(normalizeRoomCode('abc')).toBeNull();
     expect(normalizeRoomCode('a'.repeat(20))).toBeNull();
     expect(normalizeRoomCode(123)).toBeNull();
+  });
+
+  it('extracts room codes from direct codes and pasted ?room= invite links', () => {
+    expect(extractRoomCode('k7m9p2')).toBe('K7M9P2');
+    expect(extractRoomCode('  k7m-9p2  ')).toBe('K7M9P2');
+    expect(extractRoomCode('https://example.com/tic-tac-toe?room=k7m9p2')).toBe('K7M9P2');
+    expect(extractRoomCode('http://localhost:5173/tic-tac-toe?lang=en&room=ab-cd23')).toBe(
+      'ABCD23',
+    );
+    expect(extractRoomCode('example.com/tic-tac-toe?room=K7M9P2')).toBe('K7M9P2');
+    expect(extractRoomCode('/tic-tac-toe?room=K7M9P2')).toBe('K7M9P2');
+    expect(extractRoomCode('?room=k7m9p2')).toBe('K7M9P2');
+    expect(extractRoomCode('https://example.com/tic-tac-toe')).toBeNull();
+    expect(extractRoomCode('not a link!')).toBeNull();
+    expect(extractRoomCode('')).toBeNull();
   });
 
   it('generates room codes strictly from the unambiguous alphabet', () => {
@@ -100,6 +117,49 @@ describe('online-protocol', () => {
     const asThird = resolveSeatAssignments(participants, 'c-spectator');
     expect(asThird.localSeat).toBeNull();
     expect(asThird.isRoomFull).toBe(true);
+  });
+
+  it('parses and sorts open public lobby rooms while rejecting malformed entries', () => {
+    const rooms = parseLobbyPresenceState({
+      'host-a': [
+        {
+          roomCode: 'k7m9p2',
+          hostClientId: 'host-a',
+          hostName: 'Kyle',
+          hostColor: '#7C3AED',
+          createdAt: 100,
+        },
+      ],
+      'host-b': [
+        {
+          roomCode: 'ab-cd23',
+          hostClientId: 'host-b',
+          hostName: 'Ana'.repeat(12),
+          hostColor: 'not-a-hex',
+          createdAt: 250,
+        },
+      ],
+      invalid: [
+        { roomCode: '!!', hostClientId: 'host-bad', hostName: 'Bad', hostColor: '#000000' },
+        { roomCode: 'WXYZ23', hostClientId: '', hostName: 'NoId', hostColor: '#000000' },
+      ],
+    });
+
+    expect(rooms).toHaveLength(2);
+    expect(rooms[0]).toEqual({
+      roomCode: 'ABCD23',
+      hostClientId: 'host-b',
+      hostName: 'Ana'.repeat(12).slice(0, PLAYER_NAME_MAX_LENGTH),
+      hostColor: DEFAULT_PLAYER1_COLOR,
+      createdAt: 250,
+    });
+    expect(rooms[1]).toEqual({
+      roomCode: 'K7M9P2',
+      hostClientId: 'host-a',
+      hostName: 'Kyle',
+      hostColor: '#7c3aed',
+      createdAt: 100,
+    });
   });
 
   it('validates broadcast move, profile, new-round, and snapshot payloads from unknown', () => {

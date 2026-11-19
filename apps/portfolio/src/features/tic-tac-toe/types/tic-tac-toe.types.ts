@@ -63,6 +63,7 @@ export interface PersistedTicTacToeState {
 export interface PersistedOnlineRoomSession {
   roomCode: string;
   rolePreference: OnlineRolePreference;
+  visibility?: OnlineRoomVisibility;
   clientId: string;
   roundSeq: number;
   startingMark: PlayerMark;
@@ -72,6 +73,18 @@ export interface PersistedOnlineRoomSession {
 }
 
 export type OnlineRolePreference = 'host' | 'guest';
+
+export type OnlineRoomVisibility = 'public' | 'private';
+
+export type OnlineLobbyStatus = 'idle' | 'connecting' | 'connected' | 'error';
+
+export interface OnlineLobbyRoom {
+  roomCode: string;
+  hostClientId: string;
+  hostName: string;
+  hostColor: string;
+  createdAt: number;
+}
 
 export type OnlineConnectionStatus = 'idle' | 'connecting' | 'waiting' | 'connected' | 'error';
 
@@ -97,6 +110,7 @@ export interface OnlineRoomState {
   isConfigured: boolean;
   roomCode: string | null;
   invitedRoomCode: string | null;
+  visibility: OnlineRoomVisibility;
   status: OnlineConnectionStatus;
   errorCode: OnlineConnectionErrorCode | null;
   localSeat: PlayerRole | null;

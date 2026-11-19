@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
-import { RotateCcw, Sparkles, Trophy, Undo2 } from 'lucide-react';
+import { RotateCcw, Sparkles, Trophy, Undo2, UserPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card } from '@portfolio/ui';
 import { WIN_LINE_COORDINATES } from '../constants/game-config';
@@ -37,6 +37,7 @@ interface GameBoardProps {
   onSelectTile: (index: number) => void;
   onUndoMove: () => void;
   onNewRound: () => void;
+  onOpenProfileEditor?: () => void;
 }
 
 const SPARK_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
@@ -62,6 +63,7 @@ export function GameBoard({
   onSelectTile,
   onUndoMove,
   onNewRound,
+  onOpenProfileEditor,
 }: GameBoardProps) {
   const { t } = useTranslation();
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -366,7 +368,26 @@ export function GameBoard({
         }
       >
         {localPlayer ? (
-          <div aria-hidden="true" className="hidden sm:block" />
+          onOpenProfileEditor ? (
+            <div className="justify-self-center sm:justify-self-start">
+              <Button
+                variant="secondary"
+                aria-haspopup="dialog"
+                onClick={onOpenProfileEditor}
+                className="min-h-10! px-3.5! py-2! text-xs!"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black/15 dark:border-white/25"
+                  style={{ backgroundColor: localPlayer.color }}
+                />
+                <UserPen aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                {t('ticTacToe.board.editProfile')}
+              </Button>
+            </div>
+          ) : (
+            <div aria-hidden="true" className="hidden sm:block" />
+          )
         ) : (
           <div>
             <Button

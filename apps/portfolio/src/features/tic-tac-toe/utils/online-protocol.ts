@@ -11,6 +11,7 @@ import type {
   BoardState,
   CellValue,
   MoveRecord,
+  OnlineLobbyRoom,
   OnlineParticipant,
   OnlineRolePreference,
   PlayerMark,
@@ -79,6 +80,42 @@ export function normalizeRoomCode(raw: unknown): string | null {
     .toUpperCase()
     .replace(/[\s-]+/g, '');
   return ROOM_CODE_PATTERN.test(cleaned) ? cleaned : null;
+}
+
+/** Extracts and normalizes a room code from either a raw code or a pasted ?room= invite link. */
+export function extractRoomCode(raw: unknown): string | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const direct = normalizeRoomCode(raw);
+  if (direct !== null) {
+    return direct;
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    const parsedUrl = trimmed.startsWith('?')
+      ? new URL(trimmed, 'https://example.invalid')
+      : /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(trimmed)
+        ? new URL(trimmed)
+        : trimmed.includes('?') || trimmed.includes('/')
+          ? new URL(
+              trimmed.startsWith('/') ? trimmed : `https://${trimmed}`,
+              'https://example.invalid',
+            )
+          : null;
+    if (parsedUrl) {
+      return normalizeRoomCode(parsedUrl.searchParams.get('room'));
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }
 
 /** Generates a 6-character room code using Web Crypto when available. */
@@ -198,6 +235,64 @@ export function parsePresenceState(rawState: unknown): OnlineParticipant[] {
   }
 
   return [...byClientId.values()];
+}
+
+/** Validates raw Supabase Lobby Presence entries into open public room listings. */
+export function parseLobbyPresenceState(rawState: unknown): OnlineLobbyRoom[] {
+  if (!isRecord(rawState)) {
+    return [];
+  }
+
+  const byRoomCode = new Map<string, OnlineLobbyRoom>();
+
+  for (const entries of Object.values(rawState)) {
+    if (!Array.isArray(entries)) {
+      continue;
+    }
+
+    for (const rawEntry of entries) {
+      if (!isRecord(rawEntry)) {
+        continue;
+      }
+
+      const roomCode = normalizeRoomCode(rawEntry.roomCode);
+      const hostClientId =
+        typeof rawEntry.hostClientId === 'string' ? rawEntry.hostClientId.trim() : '';
+      if (!roomCode || !hostClientId) {
+        continue;
+      }
+
+      const hostName =
+        typeof rawEntry.hostName === 'string'
+          ? rawEntry.hostName.slice(0, PLAYER_NAME_MAX_LENGTH)
+          : '';
+      const hostColor = normalizeHexColor(rawEntry.hostColor, DEFAULT_PLAYER1_COLOR);
+      const createdAt =
+        typeof rawEntry.createdAt === 'number' &&
+        Number.isFinite(rawEntry.createdAt) &&
+        rawEntry.createdAt >= 0
+          ? rawEntry.createdAt
+          : 0;
+
+      const existing = byRoomCode.get(roomCode);
+      if (!existing || createdAt >= existing.createdAt) {
+        byRoomCode.set(roomCode, {
+          roomCode,
+          hostClientId,
+          hostName,
+          hostColor,
+          createdAt,
+        });
+      }
+    }
+  }
+
+  return [...byRoomCode.values()].sort((a, b) => {
+    if (a.createdAt !== b.createdAt) {
+      return b.createdAt - a.createdAt;
+    }
+    return a.roomCode.localeCompare(b.roomCode);
+  });
 }
 
 /**

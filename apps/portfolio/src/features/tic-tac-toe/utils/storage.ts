@@ -22,6 +22,7 @@ import type {
   MatchRecord,
   MoveRecord,
   OnlineRolePreference,
+  OnlineRoomVisibility,
   PersistedOnlineRoomSession,
   PersistedTicTacToeState,
   PlayerConfig,
@@ -314,9 +315,15 @@ export function parsePersistedOnlineRoomSession(
     }
   }
 
+  const visibility: OnlineRoomVisibility | undefined =
+    parsed.visibility === 'public' || parsed.visibility === 'private'
+      ? parsed.visibility
+      : undefined;
+
   return {
     roomCode,
     rolePreference,
+    ...(visibility ? { visibility } : {}),
     clientId,
     roundSeq: parsed.roundSeq,
     startingMark,

@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Check, Copy, DoorOpen, Radio } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  DoorOpen,
+  Globe,
+  Lock,
+  Radio,
+  RefreshCw,
+  UserPen,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card } from '@portfolio/ui';
-import type { OnlineRoomState, PlayerMark } from '../types/tic-tac-toe.types';
+import type { OnlineRoomState, OnlineRoomVisibility, PlayerMark } from '../types/tic-tac-toe.types';
 import { hexToRgba } from '../utils/game-engine';
 import { PlayerMarkIcon } from './PlayerMarkIcon';
 
@@ -11,6 +21,9 @@ interface OnlineWaitingRoomProps {
   playerName: string;
   playerColor: string;
   onLeaveRoom: () => void;
+  onReconnect?: () => void;
+  onChangeVisibility?: (visibility: OnlineRoomVisibility) => void;
+  onOpenProfileEditor?: () => void;
 }
 
 /** Focused waiting room displayed after creating or entering a room until the opponent connects. */
@@ -19,18 +32,25 @@ export function OnlineWaitingRoom({
   playerName,
   playerColor,
   onLeaveRoom,
+  onReconnect,
+  onChangeVisibility,
+  onOpenProfileEditor,
 }: OnlineWaitingRoomProps) {
   const { t } = useTranslation();
-  const [copiedRoomCode, setCopiedRoomCode] = useState<string | null>(null);
-  const copiedLink = copiedRoomCode !== null && copiedRoomCode === online.roomCode;
+  const [copiedTarget, setCopiedTarget] = useState<{
+    kind: 'link' | 'code';
+    roomCode: string;
+  } | null>(null);
+  const copiedLink = copiedTarget?.kind === 'link' && copiedTarget.roomCode === online.roomCode;
+  const copiedCode = copiedTarget?.kind === 'code' && copiedTarget.roomCode === online.roomCode;
 
   useEffect(() => {
-    if (!copiedRoomCode) {
+    if (!copiedTarget) {
       return;
     }
-    const timer = window.setTimeout(() => setCopiedRoomCode(null), 2000);
+    const timer = window.setTimeout(() => setCopiedTarget(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [copiedRoomCode]);
+  }, [copiedTarget]);
 
   const handleCopyInviteLink = async () => {
     if (!online.roomCode || typeof window === 'undefined') {
@@ -42,7 +62,21 @@ export function OnlineWaitingRoom({
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(inviteUrl.toString());
-        setCopiedRoomCode(online.roomCode);
+        setCopiedTarget({ kind: 'link', roomCode: online.roomCode });
+      }
+    } catch {
+      // Clipboard write may be blocked by permissions; room code badge remains visible to copy manually.
+    }
+  };
+
+  const handleCopyRoomCode = async () => {
+    if (!online.roomCode) {
+      return;
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(online.roomCode);
+        setCopiedTarget({ kind: 'code', roomCode: online.roomCode });
       }
     } catch {
       // Clipboard write may be blocked by permissions; room code badge remains visible to copy manually.
@@ -69,6 +103,37 @@ export function OnlineWaitingRoom({
           <span className="inline-flex items-center gap-2 rounded-full border border-ui-border bg-ui-surface px-3 py-1 font-mono text-xs font-semibold tracking-wider text-ui-text">
             {t('ticTacToe.online.roomBadge', { code: online.roomCode })}
           </span>
+
+          {!isError && online.localSeat !== 'player2' && (
+            <button
+              type="button"
+              onClick={() =>
+                onChangeVisibility?.(online.visibility === 'public' ? 'private' : 'public')
+              }
+              disabled={!onChangeVisibility}
+              aria-pressed={online.visibility === 'public'}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ui-border bg-ui-surface px-2.5 py-1 text-xs font-medium text-ui-text transition hover:border-ui-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-default motion-reduce:transition-none"
+            >
+              {online.visibility === 'public' ? (
+                <Globe
+                  aria-hidden="true"
+                  focusable="false"
+                  className="h-3.5 w-3.5 text-ui-accent"
+                />
+              ) : (
+                <Lock
+                  aria-hidden="true"
+                  focusable="false"
+                  className="h-3.5 w-3.5 text-ui-text-muted"
+                />
+              )}
+              <span>
+                {online.visibility === 'public'
+                  ? t('ticTacToe.online.visibilityPublic')
+                  : t('ticTacToe.online.visibilityPrivate')}
+              </span>
+            </button>
+          )}
 
           {!isError && (
             <span
@@ -165,25 +230,43 @@ export function OnlineWaitingRoom({
                 {t('ticTacToe.online.waitingRoomReady')}
               </span>
             </div>
-            <div className="mt-2.5 flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-ui-sm border"
-                style={{
-                  backgroundColor: hexToRgba(playerColor, 0.14),
-                  borderColor: hexToRgba(playerColor, 0.4),
-                }}
-              >
-                <PlayerMarkIcon
-                  mark={localMark}
-                  color={playerColor}
-                  sizeClassName="h-4 w-4"
-                  strokeWidth={14}
-                />
-              </span>
-              <p className="truncate text-sm font-semibold text-ui-text" title={playerName}>
-                {playerName}
-              </p>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-ui-sm border"
+                  style={{
+                    backgroundColor: hexToRgba(playerColor, 0.14),
+                    borderColor: hexToRgba(playerColor, 0.4),
+                  }}
+                >
+                  <PlayerMarkIcon
+                    mark={localMark}
+                    color={playerColor}
+                    sizeClassName="h-4 w-4"
+                    strokeWidth={14}
+                  />
+                </span>
+                <p className="truncate text-sm font-semibold text-ui-text" title={playerName}>
+                  {playerName}
+                </p>
+              </div>
+              {onOpenProfileEditor && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={onOpenProfileEditor}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ui-border bg-ui-surface-muted px-2.5 py-1 text-[11px] font-medium text-ui-text transition hover:border-ui-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus motion-reduce:transition-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                    style={{ backgroundColor: playerColor }}
+                  />
+                  <UserPen aria-hidden="true" focusable="false" className="h-3 w-3" />
+                  <span>{t('ticTacToe.board.editProfile')}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -207,12 +290,25 @@ export function OnlineWaitingRoom({
         </div>
       )}
 
-      {!isError && (
+      {isError && onReconnect && online.isConfigured && (
         <div className="border-t border-ui-border pt-4">
           <Button
             variant="primary"
-            onClick={() => void handleCopyInviteLink()}
+            onClick={onReconnect}
             className="min-h-12! w-full px-6! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          >
+            <RefreshCw aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+            {t('ticTacToe.online.reconnect')}
+          </Button>
+        </div>
+      )}
+
+      {!isError && (
+        <div className="flex flex-col gap-2.5 border-t border-ui-border pt-4 sm:flex-row">
+          <Button
+            variant="primary"
+            onClick={() => void handleCopyInviteLink()}
+            className="min-h-12! flex-1 px-5! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             {copiedLink ? (
               <Check aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
@@ -220,6 +316,18 @@ export function OnlineWaitingRoom({
               <Copy aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
             )}
             {copiedLink ? t('ticTacToe.online.copiedLink') : t('ticTacToe.online.copyLink')}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => void handleCopyRoomCode()}
+            className="min-h-12! shrink-0 px-4! py-3! text-xs! font-semibold"
+          >
+            {copiedCode ? (
+              <Check aria-hidden="true" focusable="false" className="h-4 w-4" />
+            ) : (
+              <Copy aria-hidden="true" focusable="false" className="h-4 w-4" />
+            )}
+            {copiedCode ? t('ticTacToe.online.copiedCode') : t('ticTacToe.online.copyCode')}
           </Button>
         </div>
       )}

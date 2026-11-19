@@ -335,4 +335,73 @@ describe('createSupabaseRoomTransport', () => {
     expect(fakeChannel.untrack).not.toHaveBeenCalled();
     expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
   });
+
+  it('connects to the shared lobby channel, syncs rooms, and advertises/unadvertises cleanly', async () => {
+    const handlersMap = new Map<string, () => void>();
+    let subscribeCb: ((status: string) => void) | undefined;
+    let presenceSnapshot: Record<string, unknown[]> = {};
+
+    const fakeChannel = {
+      on: vi.fn((type: string, filter: { event?: string }, callback: () => void) => {
+        handlersMap.set(`${type}:${filter.event ?? ''}`, callback);
+        return fakeChannel;
+      }),
+      subscribe: vi.fn((callback: (status: string) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => presenceSnapshot),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const onRoomsSync = vi.fn();
+    const onStatusChange = vi.fn();
+    const lobby = transport.connectLobby?.({
+      clientId: 'host-1',
+      handlers: { onRoomsSync, onStatusChange },
+    });
+    expect(lobby).toBeDefined();
+    expect(fakeSupabase.channel).toHaveBeenCalledWith(
+      'tic-tac-toe:lobby',
+      expect.objectContaining({
+        config: { presence: { key: 'host-1', enabled: true } },
+      }),
+    );
+
+    const advertised = {
+      roomCode: 'K7M9P2',
+      hostClientId: 'host-1',
+      hostName: 'Kyle',
+      hostColor: '#0f766e',
+      createdAt: 100,
+    };
+    await lobby?.advertiseRoom(advertised);
+    expect(fakeChannel.track).not.toHaveBeenCalled();
+
+    presenceSnapshot = { 'host-1': [advertised] };
+    subscribeCb?.('SUBSCRIBED');
+    expect(onStatusChange).toHaveBeenLastCalledWith('connected');
+    expect(fakeChannel.track).toHaveBeenCalledWith(advertised);
+    expect(onRoomsSync).toHaveBeenCalledWith([advertised]);
+
+    await lobby?.unadvertiseRoom();
+    expect(fakeChannel.untrack).toHaveBeenCalledTimes(1);
+
+    await lobby?.disconnect();
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
+  });
 });

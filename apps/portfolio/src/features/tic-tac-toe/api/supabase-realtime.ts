@@ -1,6 +1,11 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { ONLINE_CHANNEL_PREFIX } from '../constants/game-config';
-import type { OnlineConnectionErrorCode, OnlineParticipant } from '../types/tic-tac-toe.types';
+import { ONLINE_CHANNEL_PREFIX, ONLINE_LOBBY_CHANNEL } from '../constants/game-config';
+import type {
+  OnlineConnectionErrorCode,
+  OnlineLobbyRoom,
+  OnlineLobbyStatus,
+  OnlineParticipant,
+} from '../types/tic-tac-toe.types';
 import {
   type OnlineMoveMessage,
   type OnlineNewRoundMessage,
@@ -12,6 +17,7 @@ import {
   parseBroadcastProfile,
   parseBroadcastSnapshot,
   parseBroadcastSnapshotRequest,
+  parseLobbyPresenceState,
   parsePresenceState,
 } from '../utils/online-protocol';
 
@@ -41,6 +47,17 @@ export interface OnlineRoomConnection {
   disconnect: () => Promise<void>;
 }
 
+export interface OnlineLobbyHandlers {
+  onRoomsSync: (rooms: readonly OnlineLobbyRoom[]) => void;
+  onStatusChange?: (status: Exclude<OnlineLobbyStatus, 'idle'>) => void;
+}
+
+export interface OnlineLobbyConnection {
+  advertiseRoom: (room: OnlineLobbyRoom) => Promise<void>;
+  unadvertiseRoom: () => Promise<void>;
+  disconnect: () => Promise<void>;
+}
+
 export interface OnlineRoomTransport {
   isConfigured: () => boolean;
   connect: (params: {
@@ -48,6 +65,10 @@ export interface OnlineRoomTransport {
     localParticipant: OnlineParticipant;
     handlers: OnlineRoomHandlers;
   }) => OnlineRoomConnection;
+  connectLobby?: (params: {
+    clientId: string;
+    handlers: OnlineLobbyHandlers;
+  }) => OnlineLobbyConnection;
 }
 
 interface EnvLike {
@@ -417,6 +438,133 @@ export function createSupabaseRoomTransport(
           }
           try {
             if (subscribed && hasTrackedPresence) {
+              await channelToClose.untrack();
+            }
+          } catch {
+            // Ignore cleanup untrack failures on close.
+          }
+          try {
+            await clientToClose?.removeChannel(channelToClose);
+          } catch {
+            // Ignore cleanup removeChannel failures on close.
+          }
+        },
+      };
+    },
+
+    connectLobby: ({ clientId, handlers }) => {
+      const config = readConfig();
+      if (!config) {
+        queueMicrotask(() => handlers.onStatusChange?.('error'));
+        return {
+          advertiseRoom: async () => undefined,
+          unadvertiseRoom: async () => undefined,
+          disconnect: async () => undefined,
+        };
+      }
+
+      let disposed = false;
+      let subscribed = false;
+      let hasTracked = false;
+      let pendingRoom: OnlineLobbyRoom | null = null;
+      let activeClient: SupabaseClient | null = null;
+      let activeChannel: RealtimeChannel | null = null;
+
+      handlers.onStatusChange?.('connecting');
+
+      const attachToClient = (supabase: SupabaseClient) => {
+        if (disposed) {
+          return;
+        }
+        activeClient = supabase;
+        const channel: RealtimeChannel = supabase.channel(ONLINE_LOBBY_CHANNEL, {
+          config: {
+            presence: { key: clientId, enabled: true },
+          },
+        });
+        activeChannel = channel;
+
+        channel.on('presence', { event: 'sync' }, () => {
+          if (disposed) return;
+          handlers.onRoomsSync(parseLobbyPresenceState(channel.presenceState()));
+        });
+
+        channel.subscribe((status, err) => {
+          if (disposed) return;
+
+          if (status === 'SUBSCRIBED') {
+            subscribed = true;
+            handlers.onStatusChange?.('connected');
+            handlers.onRoomsSync(parseLobbyPresenceState(channel.presenceState()));
+            if (pendingRoom !== null) {
+              hasTracked = true;
+              void channel.track(pendingRoom).catch((trackError: unknown) => {
+                logRealtimeError('lobby presence track failed', trackError);
+              });
+            }
+            return;
+          }
+
+          if (status === 'TIMED_OUT' || status === 'CHANNEL_ERROR' || status === 'CLOSED') {
+            logRealtimeError(`lobby channel ${status.toLowerCase()}`, err);
+            handlers.onStatusChange?.('error');
+          }
+        });
+      };
+
+      if (options.clientFactory) {
+        attachToClient(options.clientFactory(config.url, config.publishableKey));
+      } else {
+        void resolveSupabaseClient(config)
+          .then(attachToClient)
+          .catch((clientError: unknown) => {
+            logRealtimeError('lobby client initialization failed', clientError);
+            if (!disposed) {
+              handlers.onStatusChange?.('error');
+            }
+          });
+      }
+
+      return {
+        advertiseRoom: async (room) => {
+          pendingRoom = room;
+          if (disposed || !subscribed || !activeChannel) {
+            return;
+          }
+          try {
+            hasTracked = true;
+            await activeChannel.track(room);
+          } catch (trackError: unknown) {
+            logRealtimeError('lobby presence track failed', trackError);
+          }
+        },
+        unadvertiseRoom: async () => {
+          pendingRoom = null;
+          if (disposed || !subscribed || !hasTracked || !activeChannel) {
+            return;
+          }
+          hasTracked = false;
+          try {
+            await activeChannel.untrack();
+          } catch {
+            // Ignore cleanup untrack failures.
+          }
+        },
+        disconnect: async () => {
+          if (disposed) {
+            return;
+          }
+          disposed = true;
+          pendingRoom = null;
+          const channelToClose = activeChannel;
+          const clientToClose = activeClient;
+          activeChannel = null;
+          activeClient = null;
+          if (!channelToClose) {
+            return;
+          }
+          try {
+            if (subscribed && hasTracked) {
               await channelToClose.untrack();
             }
           } catch {

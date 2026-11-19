@@ -36,7 +36,13 @@ describe('TicTacToePage', () => {
     expect(screen.getByText('Supabase Realtime')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Single player' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Multiplayer' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Join room' })).toBeNull();
+    expect(
+      screen.queryByRole('textbox', { name: 'Join with room code or invite link' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Public' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Private (invite-only)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Available rooms' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Join room' })).toBeTruthy();
     expect(screen.queryByRole('grid', { name: 'Tic Tac Toe board' })).toBeNull();
 
     await act(async () => {
@@ -46,6 +52,10 @@ describe('TicTacToePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(screen.getByText('Online na silid · Supabase Realtime')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gumawa ng online room' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pampubliko' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pribado (invite lang)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Mga bukas na room' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sumali sa room' })).toBeTruthy();
     expect(
       screen.getByRole('heading', {
         level: 2,

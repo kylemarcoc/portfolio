@@ -149,15 +149,35 @@ export const en = {
           'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in apps/portfolio/.env.local to connect online rooms.',
         notConfiguredShort: 'Add Supabase public env vars to play online',
         createPrompt:
-          'Customize your player name and color above, then create a room to get an invitation link.',
+          'Customize your player name and color above, then create a room or join with a code or link.',
         createRoom: 'Create online room',
+        visibilityLabel: 'Room visibility',
+        visibilityPublic: 'Public',
+        visibilityPrivate: 'Private (invite-only)',
+        visibilityPublicHint: 'Listed in Available rooms below so anyone can join.',
+        visibilityPrivateHint:
+          'Hidden from Available rooms — joinable only with the room code or invite link.',
+        availableRoomsTitle: 'Available rooms',
+        availableRoomsCount: '{{count}} open',
+        availableRoomsLive: 'Live',
+        availableRoomsLoading: 'Connecting…',
+        availableRoomsLoadingDescription: 'Checking for open public rooms…',
+        availableRoomsEmpty:
+          'No public rooms open right now. Create a public room above or join a private room with a code or link.',
+        availableRoomsError:
+          'Unable to load available rooms right now. You can still join with a room code or invite link.',
+        joinListedRoom: 'Join',
+        joinListedRoomAria: 'Join {{player}} in room {{code}}',
         joinPrompt: 'Customize your player name and color above, then join this room.',
-        roomCodeLabel: 'Join with room code',
-        roomCodePlaceholder: 'e.g. K7M9P2',
+        roomCodeLabel: 'Join with room code or invite link',
+        roomCodePlaceholder: 'e.g. K7M9P2 or paste invite link',
         joinRoom: 'Join room',
         roomBadge: 'Room {{code}}',
         copyLink: 'Copy invite link',
         copiedLink: 'Invite link copied!',
+        copyCode: 'Copy code',
+        copiedCode: 'Code copied!',
+        reconnect: 'Reconnect',
         leaveRoom: 'Leave room',
         statusIdle: 'Create an online room to start playing',
         statusConnecting: 'Connecting to room {{code}}…',
@@ -165,7 +185,7 @@ export const en = {
         statusConnected: 'Connected · 2 players in room',
         waitingRoomTitle: 'Waiting for your opponent to join',
         waitingRoomDescription:
-          'Share the invite link below. The game starts automatically as soon as your opponent joins.',
+          'Share the room code or invite link below. The game starts automatically as soon as your opponent joins.',
         waitingRoomReady: 'Ready',
         waitingRoomOpponentPending: 'Waiting to join…',
         waitingRoomErrorTitle: 'Unable to connect to room',
@@ -175,7 +195,8 @@ export const en = {
         errors: {
           missing_config:
             'Supabase Realtime is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
-          invalid_room_code: 'Enter a valid 4–12 character room code using letters and numbers.',
+          invalid_room_code:
+            'Enter a valid 4–12 character room code or paste a valid room invite link.',
           room_not_found:
             'This room does not exist or has no active host. Ask a player to create a room and share the invite link.',
           room_full: 'This room already has two players connected. Leave and try another room.',
@@ -196,6 +217,7 @@ export const en = {
         emptyCellAria: 'Row {{row}}, Column {{column}} ({{code}}), empty',
         occupiedCellAria: 'Row {{row}}, Column {{column}} ({{code}}), {{mark}} by {{player}}',
         undo: 'Undo move',
+        editProfile: 'Edit profile',
         restartRound: 'Restart round',
         playAgain: 'Play again',
       },
@@ -216,6 +238,19 @@ export const en = {
             'This clears the current board for both players and randomly chooses who moves first. Completed games on the scoreboard stay intact.',
           confirm: 'Restart round',
           cancel: 'Keep playing',
+        },
+        editProfile: {
+          title: 'Edit your profile',
+          description: 'Updates your name and mark color live for both players in this room.',
+          nameLabel: 'Player name',
+          closeLabel: 'Close profile editor',
+          done: 'Done',
+        },
+        joinRoom: {
+          title: 'Join a room',
+          description: 'Enter a room code or paste an invite link to join your opponent.',
+          closeLabel: 'Close join room dialog',
+          cancel: 'Cancel',
         },
       },
       scoreboard: {
