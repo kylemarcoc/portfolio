@@ -14,6 +14,7 @@ import {
   parseBroadcastProfile,
   parseBroadcastSnapshot,
   parsePresenceState,
+  pickRandomStartingMark,
   resolveSeatAssignments,
 } from './online-protocol';
 
@@ -35,6 +36,12 @@ describe('online-protocol', () => {
     }
   });
 
+  it('picks a random starting mark uniformly between X and O', () => {
+    expect(pickRandomStartingMark(() => 0.2)).toBe('X');
+    expect(pickRandomStartingMark(() => 0.7)).toBe('O');
+    expect(['X', 'O']).toContain(pickRandomStartingMark());
+  });
+
   it('parses Presence entries and deterministically assigns host vs guest seats', () => {
     const participants = parsePresenceState({
       'c-guest': [
@@ -53,6 +60,7 @@ describe('online-protocol', () => {
           joinedAt: 200,
           name: 'Kyle',
           color: 'bad-hex',
+          startingMark: 'O',
         },
       ],
       'c-spectator': [
@@ -62,6 +70,7 @@ describe('online-protocol', () => {
           joinedAt: 300,
           name: 'Third',
           color: '#16a34a',
+          startingMark: 'invalid',
         },
       ],
       invalid: [{ nope: true }],
@@ -70,9 +79,12 @@ describe('online-protocol', () => {
     expect(participants).toHaveLength(3);
     const guestEntry = participants.find((entry) => entry.clientId === 'c-guest');
     const hostEntry = participants.find((entry) => entry.clientId === 'c-host');
+    const spectatorEntry = participants.find((entry) => entry.clientId === 'c-spectator');
     expect(guestEntry?.name).toHaveLength(PLAYER_NAME_MAX_LENGTH);
     expect(guestEntry?.color).toBe('#7c3aed');
     expect(hostEntry?.color).toBe(DEFAULT_PLAYER1_COLOR);
+    expect(hostEntry?.startingMark).toBe('O');
+    expect(spectatorEntry?.startingMark).toBeUndefined();
 
     // Host preference wins even if guest had an earlier joinedAt timestamp
     const asHost = resolveSeatAssignments(participants, 'c-host');
@@ -115,14 +127,33 @@ describe('online-protocol', () => {
       matchId: 'match-1',
     });
 
-    // Reject wrong turn mark for moveNumber (move 2 must be O)
+    // Accept O opening move when O is selected as the random starting mark
+    expect(
+      parseBroadcastMove({
+        clientId: 'c-guest',
+        roundSeq: 1,
+        moveNumber: 1,
+        cellIndex: 0,
+        mark: 'O',
+        playerName: 'Ana',
+        playerColor: '#0891b2',
+        playedAt: '2026-11-18T12:00:00.000Z',
+        matchId: 'match-1',
+      }),
+    ).toMatchObject({
+      clientId: 'c-guest',
+      moveNumber: 1,
+      mark: 'O',
+    });
+
+    // Reject invalid mark value
     expect(
       parseBroadcastMove({
         clientId: 'c-host',
         roundSeq: 1,
         moveNumber: 2,
         cellIndex: 0,
-        mark: 'X',
+        mark: 'Z',
         playerName: 'Kyle',
         playerColor: '#2563eb',
         playedAt: '2026-11-18T12:00:00.000Z',
@@ -130,11 +161,17 @@ describe('online-protocol', () => {
       }),
     ).toBeNull();
 
-    expect(parseBroadcastNewRound({ clientId: 'c-guest', nextRoundSeq: 2 })).toEqual({
+    expect(
+      parseBroadcastNewRound({ clientId: 'c-guest', nextRoundSeq: 2, startingMark: 'O' }),
+    ).toEqual({
       clientId: 'c-guest',
       nextRoundSeq: 2,
+      startingMark: 'O',
     });
-    expect(parseBroadcastNewRound({ clientId: 'c-guest', nextRoundSeq: 1 })).toBeNull();
+    expect(
+      parseBroadcastNewRound({ clientId: 'c-guest', nextRoundSeq: 1, startingMark: 'X' }),
+    ).toBeNull();
+    expect(parseBroadcastNewRound({ clientId: 'c-guest', nextRoundSeq: 2 })).toBeNull();
 
     expect(parseBroadcastProfile({ clientId: 'c-guest', name: 'Ana', color: 'invalid' })).toEqual({
       clientId: 'c-guest',
@@ -145,23 +182,57 @@ describe('online-protocol', () => {
     const validSnapshot = parseBroadcastSnapshot({
       clientId: 'c-host',
       roundSeq: 2,
-      board: ['X', null, null, null, null, null, null, null, null],
+      startingMark: 'O',
+      board: ['O', 'X', null, null, null, null, null, null, null],
       moveLog: [
         {
           id: 1,
           moveNumber: 1,
+          mark: 'O',
+          playerRole: 'player2',
+          playerName: 'Ana',
+          playerColor: '#0891b2',
+          cellIndex: 0,
+          cellCode: 'A1',
+          boardAfter: ['O', null, null, null, null, null, null, null, null],
+        },
+        {
+          id: 2,
+          moveNumber: 2,
           mark: 'X',
           playerRole: 'player1',
           playerName: 'Kyle',
           playerColor: '#0f766e',
-          cellIndex: 0,
-          cellCode: 'A1',
-          boardAfter: ['X', null, null, null, null, null, null, null, null],
+          cellIndex: 1,
+          cellCode: 'B1',
+          boardAfter: ['O', 'X', null, null, null, null, null, null, null],
         },
       ],
     });
     expect(validSnapshot?.roundSeq).toBe(2);
-    expect(validSnapshot?.moveLog).toHaveLength(1);
+    expect(validSnapshot?.startingMark).toBe('O');
+    expect(validSnapshot?.moveLog).toHaveLength(2);
+    expect(
+      parseBroadcastSnapshot({
+        clientId: 'c-host',
+        roundSeq: 2,
+        startingMark: 'X',
+        board: ['O', null, null, null, null, null, null, null, null],
+        moveLog: [
+          {
+            id: 1,
+            moveNumber: 1,
+            mark: 'O',
+            playerRole: 'player2',
+            playerName: 'Ana',
+            playerColor: '#0891b2',
+            cellIndex: 0,
+            cellCode: 'A1',
+            boardAfter: ['O', null, null, null, null, null, null, null, null],
+          },
+        ],
+      }),
+    ).toBeNull();
     expect(parseBroadcastSnapshot({ clientId: 'c-host', roundSeq: 1, board: [] })).toBeNull();
   });
 });

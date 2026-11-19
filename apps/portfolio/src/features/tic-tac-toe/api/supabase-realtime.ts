@@ -240,6 +240,7 @@ export function createSupabaseRoomTransport(
 
       let disposed = false;
       let subscribed = false;
+      let hasTrackedPresence = false;
       let terminalErrorReported = false;
       let latestPresence = localParticipant;
       let activeClient: SupabaseClient | null = null;
@@ -310,12 +311,15 @@ export function createSupabaseRoomTransport(
           if (status === 'SUBSCRIBED') {
             subscribed = true;
             terminalErrorReported = false;
-            void channel.track(latestPresence).catch((trackError: unknown) => {
-              logRealtimeError('presence track failed', trackError);
-              if (!disposed) {
-                handlers.onError('channel_error');
-              }
-            });
+            if (localParticipant.rolePreference === 'host') {
+              hasTrackedPresence = true;
+              void channel.track(latestPresence).catch((trackError: unknown) => {
+                logRealtimeError('presence track failed', trackError);
+                if (!disposed) {
+                  handlers.onError('channel_error');
+                }
+              });
+            }
             handlers.onSubscribed();
             return;
           }
@@ -386,6 +390,7 @@ export function createSupabaseRoomTransport(
             return;
           }
           try {
+            hasTrackedPresence = true;
             await activeChannel.track(participant);
           } catch {
             if (!disposed) {
@@ -411,7 +416,7 @@ export function createSupabaseRoomTransport(
             return;
           }
           try {
-            if (subscribed) {
+            if (subscribed && hasTrackedPresence) {
               await channelToClose.untrack();
             }
           } catch {

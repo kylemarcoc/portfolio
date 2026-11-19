@@ -8,6 +8,7 @@ import {
   DEFAULT_PLAYER1_COLOR,
   DEFAULT_PLAYER2_COLOR,
   MAX_MATCH_HISTORY_ITEMS,
+  ONLINE_HOST_RECONNECT_GRACE_MS,
   PLAYER_NAME_MAX_LENGTH,
 } from '../constants/game-config';
 import type {
@@ -22,6 +23,7 @@ import type {
   OnlineParticipant,
   OnlineRolePreference,
   OnlineRoomState,
+  PersistedOnlineRoomSession,
   PersistedTicTacToeState,
   PlayerConfig,
   PlayerMark,
@@ -42,10 +44,17 @@ import {
   type OnlineMoveMessage,
   type OnlineProfileMessage,
   type OnlineSnapshotMessage,
+  pickRandomStartingMark,
   resolveSeatAssignments,
 } from '../utils/online-protocol';
 import { getMoveSoundEvent, playGameEffectSound } from '../utils/sound-effects';
-import { loadTicTacToeState, saveTicTacToeState } from '../utils/storage';
+import {
+  clearOnlineRoomSession,
+  loadOnlineRoomSession,
+  loadTicTacToeState,
+  saveOnlineRoomSession,
+  saveTicTacToeState,
+} from '../utils/storage';
 
 export interface PlayerDisplayDefaults {
   player1Name: string;
@@ -70,6 +79,7 @@ interface InternalOnlineState {
   hostParticipant: OnlineParticipant | null;
   guestParticipant: OnlineParticipant | null;
   roundSeq: number;
+  startingMark: PlayerMark;
 }
 
 interface InternalGameState extends PersistedTicTacToeState {
@@ -101,13 +111,19 @@ type GameAction =
   | { type: 'UNDO_MOVE' }
   | { type: 'REWIND_TO_MOVE'; moveNumber: number }
   | { type: 'NEW_ROUND' }
-  | { type: 'START_ONLINE_NEW_ROUND'; nextRoundSeq: number }
-  | { type: 'SYNC_ONLINE_NEW_ROUND'; nextRoundSeq: number }
+  | { type: 'START_ONLINE_NEW_ROUND'; nextRoundSeq: number; startingMark: PlayerMark }
+  | {
+      type: 'SYNC_ONLINE_NEW_ROUND';
+      nextRoundSeq: number;
+      startingMark: PlayerMark;
+      fromHost: boolean;
+    }
   | { type: 'CLEAR_HISTORY' }
   | {
       type: 'ONLINE_CONNECTING';
       roomCode: string;
       rolePreference: OnlineRolePreference;
+      startingMark?: PlayerMark;
     }
   | { type: 'ONLINE_SET_INVITE'; invitedRoomCode: string | null }
   | { type: 'ONLINE_SUBSCRIBED'; rolePreference: OnlineRolePreference }
@@ -211,6 +227,7 @@ function createInitialOnlineState(
   rolePreference: OnlineRolePreference = 'host',
   joinNonce = 0,
   invitedRoomCode: string | null = null,
+  startingMark: PlayerMark = 'X',
 ): InternalOnlineState {
   return {
     roomCode,
@@ -223,14 +240,56 @@ function createInitialOnlineState(
     hostParticipant: null,
     guestParticipant: null,
     roundSeq: 1,
+    startingMark,
   };
 }
 
-function createInitialState(initialRoomCode: string | null): InternalGameState {
+const activeClientIds = new Set<string>();
+
+interface InitialStateSeed {
+  initialRoomCode: string | null;
+  resumedSession: PersistedOnlineRoomSession | null;
+}
+
+function createInitialState({
+  initialRoomCode,
+  resumedSession,
+}: InitialStateSeed): InternalGameState {
   const persisted = loadTicTacToeState();
+  if (resumedSession !== null) {
+    const lastMoveRecord = resumedSession.moveLog[resumedSession.moveLog.length - 1];
+    const moveNonce = resumedSession.moveLog.reduce(
+      (highest, move) => Math.max(highest, move.id),
+      0,
+    );
+    return {
+      ...persisted,
+      mode: 'online',
+      matchHistory: resumedSession.matchHistory,
+      board: resumedSession.board,
+      moveLog: resumedSession.moveLog,
+      lastMove: lastMoveRecord
+        ? { index: lastMoveRecord.cellIndex, nonce: lastMoveRecord.id }
+        : null,
+      moveNonce,
+      online: {
+        ...createInitialOnlineState(
+          resumedSession.roomCode,
+          resumedSession.rolePreference,
+          1,
+          null,
+          resumedSession.startingMark,
+        ),
+        localSeat: resumedSession.rolePreference === 'host' ? 'player1' : 'player2',
+        roundSeq: resumedSession.roundSeq,
+      },
+    };
+  }
+
   return {
     ...persisted,
     mode: 'online',
+    matchHistory: [],
     board: createEmptyBoard(),
     moveLog: [],
     lastMove: null,
@@ -257,9 +316,10 @@ function appendMoveToState(
     playedAt: string;
     matchId: string;
     roundSeq?: number;
+    startingMark?: PlayerMark;
   },
 ): InternalGameState {
-  const { index, mark, defaults, playedAt, matchId, roundSeq } = params;
+  const { index, mark, defaults, playedAt, matchId, roundSeq, startingMark } = params;
   const playerRole: PlayerRole = mark === 'X' ? 'player1' : 'player2';
   const activePlayers = getActivePlayers(state, defaults);
   const actor = playerRole === 'player1' ? activePlayers.player1 : activePlayers.player2;
@@ -328,7 +388,14 @@ function appendMoveToState(
     lastMove: { index, nonce: nextNonce },
     moveNonce: nextNonce,
     matchHistory: nextMatchHistory,
-    online: roundSeq ? { ...state.online, roundSeq } : state.online,
+    online:
+      roundSeq || startingMark
+        ? {
+            ...state.online,
+            ...(roundSeq ? { roundSeq } : {}),
+            ...(startingMark ? { startingMark } : {}),
+          }
+        : state.online,
   };
 }
 
@@ -343,16 +410,15 @@ function canApplyOnlineMove(state: InternalGameState, move: OnlineMoveMessage): 
     return false;
   }
   const expectedMoveNumber = state.moveLog.length + 1;
-  const expectedMark = getTurnMark(state.moveLog.length);
-  if (move.moveNumber !== expectedMoveNumber || move.mark !== expectedMark) {
+  if (move.moveNumber !== expectedMoveNumber) {
     return false;
   }
+  if (move.roundSeq === state.online.roundSeq) {
+    const expectedMark = getTurnMark(state.moveLog.length, state.online.startingMark);
+    return move.mark === expectedMark;
+  }
   return (
-    move.roundSeq === state.online.roundSeq ||
-    (state.moveLog.length === 0 &&
-      move.moveNumber === 1 &&
-      move.mark === 'X' &&
-      move.roundSeq >= state.online.roundSeq)
+    state.moveLog.length === 0 && move.moveNumber === 1 && move.roundSeq > state.online.roundSeq
   );
 }
 
@@ -383,6 +449,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         playedAt: move.playedAt,
         matchId: move.matchId,
         roundSeq: move.roundSeq,
+        startingMark: move.roundSeq > state.online.roundSeq ? move.mark : undefined,
       });
     }
 
@@ -480,12 +547,23 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         online: {
           ...state.online,
           roundSeq: action.nextRoundSeq,
+          startingMark: action.startingMark,
         },
       };
     }
 
     case 'SYNC_ONLINE_NEW_ROUND': {
-      if (action.nextRoundSeq <= state.online.roundSeq) {
+      const isHostTieBreak =
+        action.nextRoundSeq === state.online.roundSeq &&
+        state.moveLog.length === 0 &&
+        state.online.localSeat === 'player2' &&
+        action.fromHost &&
+        action.startingMark !== state.online.startingMark;
+
+      if (
+        action.nextRoundSeq < state.online.roundSeq ||
+        (action.nextRoundSeq === state.online.roundSeq && !isHostTieBreak)
+      ) {
         return state;
       }
       return {
@@ -493,6 +571,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         online: {
           ...state.online,
           roundSeq: action.nextRoundSeq,
+          startingMark: action.startingMark,
         },
       };
     }
@@ -505,11 +584,13 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       return {
         ...resetBoardFields(state),
         mode: 'online',
+        matchHistory: [],
         online: createInitialOnlineState(
           action.roomCode,
           action.rolePreference,
           state.online.joinNonce + 1,
           null,
+          action.startingMark ?? 'X',
         ),
       };
     }
@@ -531,6 +612,18 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       if (state.mode !== 'online' || state.online.roomCode === null) {
         return state;
       }
+      if (action.rolePreference === 'guest') {
+        const hasBoth =
+          state.online.hostParticipant !== null && state.online.guestParticipant !== null;
+        return {
+          ...state,
+          online: {
+            ...state.online,
+            status: hasBoth ? 'connected' : 'connecting',
+            errorCode: null,
+          },
+        };
+      }
       const nextStatus: OnlineConnectionStatus =
         state.online.hostParticipant && state.online.guestParticipant ? 'connected' : 'waiting';
       return {
@@ -539,9 +632,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
           ...state.online,
           status: nextStatus,
           errorCode: null,
-          localSeat:
-            state.online.localSeat ??
-            (action.rolePreference === 'host' ? 'player1' : state.online.localSeat),
+          localSeat: state.online.localSeat ?? 'player1',
         },
       };
     }
@@ -554,6 +645,13 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       const resolvedSeat =
         action.localSeat ??
         (action.host === null && action.guest === null ? state.online.localSeat : null);
+      const syncedStartingMark =
+        resolvedSeat === 'player2' &&
+        state.online.roundSeq === 1 &&
+        state.moveLog.length === 0 &&
+        action.host?.startingMark
+          ? action.host.startingMark
+          : state.online.startingMark;
       return {
         ...state,
         online: {
@@ -563,6 +661,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
           hostParticipant: action.host,
           guestParticipant: action.guest,
           localSeat: resolvedSeat,
+          startingMark: syncedStartingMark,
         },
       };
     }
@@ -598,10 +697,17 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         return state;
       }
       const { snapshot } = action;
+      const isSameRoundEmptyStartingMarkSync =
+        snapshot.roundSeq === state.online.roundSeq &&
+        state.moveLog.length === 0 &&
+        snapshot.moveLog.length === 0 &&
+        snapshot.startingMark !== state.online.startingMark;
+
       if (
         snapshot.roundSeq < state.online.roundSeq ||
         (snapshot.roundSeq === state.online.roundSeq &&
-          snapshot.moveLog.length <= state.moveLog.length)
+          snapshot.moveLog.length <= state.moveLog.length &&
+          !isSameRoundEmptyStartingMarkSync)
       ) {
         return state;
       }
@@ -625,6 +731,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         online: {
           ...state.online,
           roundSeq: snapshot.roundSeq,
+          startingMark: snapshot.startingMark,
         },
       };
     }
@@ -660,6 +767,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     case 'ONLINE_LEAVE': {
       return {
         ...resetBoardFields(state),
+        matchHistory: [],
         online: createInitialOnlineState(null, 'host', state.online.joinNonce, null),
       };
     }
@@ -735,9 +843,35 @@ export function useTicTacToeGame(
     [options.initialRoomCode],
   );
 
-  const [localClientId] = useState<string>(() => generateOpaqueClientId());
-  const [state, dispatch] = useReducer(gameReducer, initialNormalizedRoom, createInitialState);
+  const [sessionBootstrap] = useState(() => {
+    const savedSession = loadOnlineRoomSession();
+    const canResume =
+      initialNormalizedRoom !== null &&
+      savedSession !== null &&
+      savedSession.roomCode === initialNormalizedRoom &&
+      !activeClientIds.has(savedSession.clientId);
+    return {
+      clientId: canResume ? savedSession.clientId : generateOpaqueClientId(),
+      resumedSession: canResume ? savedSession : null,
+    };
+  });
+  const localClientId = sessionBootstrap.clientId;
+  const [state, dispatch] = useReducer(
+    gameReducer,
+    {
+      initialRoomCode: initialNormalizedRoom,
+      resumedSession: sessionBootstrap.resumedSession,
+    },
+    createInitialState,
+  );
   const [highlightedCellIndex, setHighlightedCellIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    activeClientIds.add(localClientId);
+    return () => {
+      activeClientIds.delete(localClientId);
+    };
+  }, [localClientId]);
 
   const connectionRef = useRef<OnlineRoomConnection | null>(null);
   const localJoinedAtRef = useRef<number | null>(null);
@@ -753,7 +887,10 @@ export function useTicTacToeGame(
 
   const isOnlineConfigured = transport.isConfigured();
   const evaluation = evaluateBoard(state.board);
-  const currentTurn = getTurnMark(state.moveLog.length);
+  const currentTurn = getTurnMark(
+    state.moveLog.length,
+    state.mode === 'online' ? state.online.startingMark : 'X',
+  );
   const isBotTurn = false;
 
   const activePlayers = getActivePlayers(state, resolvedDefaults);
@@ -855,16 +992,44 @@ export function useTicTacToeGame(
       player1: state.player1,
       player2: state.player2,
       bot: state.bot,
-      matchHistory: state.matchHistory,
+      matchHistory: [],
     });
+  }, [state.mode, state.difficulty, state.soundEnabled, state.player1, state.player2, state.bot]);
+
+  // Persist the active tab's room session in sessionStorage so page reloads reconnect cleanly.
+  useEffect(() => {
+    if (
+      state.mode === 'online' &&
+      state.online.roomCode !== null &&
+      state.online.status !== 'error' &&
+      state.online.joinNonce > 0
+    ) {
+      saveOnlineRoomSession({
+        roomCode: state.online.roomCode,
+        rolePreference: state.online.rolePreference,
+        clientId: localClientId,
+        roundSeq: state.online.roundSeq,
+        startingMark: state.online.startingMark,
+        board: state.board,
+        moveLog: state.moveLog,
+        matchHistory: state.matchHistory,
+      });
+      return;
+    }
+
+    clearOnlineRoomSession(localClientId);
   }, [
     state.mode,
-    state.difficulty,
-    state.soundEnabled,
-    state.player1,
-    state.player2,
-    state.bot,
+    state.online.roomCode,
+    state.online.rolePreference,
+    state.online.status,
+    state.online.joinNonce,
+    state.online.roundSeq,
+    state.online.startingMark,
+    state.board,
+    state.moveLog,
     state.matchHistory,
+    localClientId,
   ]);
 
   // Manage Supabase Realtime connection lifecycle cleanly across strict mode, room switches, & unmount.
@@ -892,6 +1057,21 @@ export function useTicTacToeGame(
     }
 
     let disposed = false;
+    let guestAdmitted = rolePreference === 'host';
+    let guestVerifyTimer: number | null = null;
+    let hostReconnectTimer: number | null = null;
+    const clearGuestVerifyTimer = () => {
+      if (guestVerifyTimer !== null) {
+        window.clearTimeout(guestVerifyTimer);
+        guestVerifyTimer = null;
+      }
+    };
+    const clearHostReconnectTimer = () => {
+      if (hostReconnectTimer !== null) {
+        window.clearTimeout(hostReconnectTimer);
+        hostReconnectTimer = null;
+      }
+    };
     prevOpponentIdRef.current = null;
     const joinedAt = Date.now();
     localJoinedAtRef.current = joinedAt;
@@ -906,6 +1086,9 @@ export function useTicTacToeGame(
         joinedAt,
         name: initialSnapshot.state.player1.name,
         color: initialSnapshot.state.player1.color,
+        ...(rolePreference === 'host'
+          ? { startingMark: initialSnapshot.state.online.startingMark }
+          : {}),
       },
       handlers: {
         onSubscribed: () => {
@@ -914,13 +1097,98 @@ export function useTicTacToeGame(
             type: 'ONLINE_SUBSCRIBED',
             rolePreference,
           });
+          if (rolePreference === 'guest' && !guestAdmitted) {
+            clearGuestVerifyTimer();
+            guestVerifyTimer = window.setTimeout(() => {
+              guestVerifyTimer = null;
+              if (disposed || guestAdmitted) return;
+              void connection.disconnect();
+              if (connectionRef.current === connection) {
+                connectionRef.current = null;
+              }
+              dispatch({ type: 'ONLINE_ERROR', errorCode: 'timed_out' });
+            }, 5000);
+          }
         },
         onPresenceSync: (participants) => {
           if (disposed) return;
+          clearGuestVerifyTimer();
+
+          if (rolePreference === 'guest') {
+            const existingPeers = participants.filter((entry) => entry.clientId !== localClientId);
+            const hasActiveHost = existingPeers.some((entry) => entry.rolePreference === 'host');
+
+            if (!guestAdmitted) {
+              if (existingPeers.length >= 2) {
+                void connection.disconnect();
+                if (connectionRef.current === connection) {
+                  connectionRef.current = null;
+                }
+                dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_full' });
+                return;
+              }
+
+              if (!hasActiveHost) {
+                void connection.disconnect();
+                if (connectionRef.current === connection) {
+                  connectionRef.current = null;
+                }
+                dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_not_found' });
+                return;
+              }
+
+              guestAdmitted = true;
+              const alreadyTracked = participants.some((entry) => entry.clientId === localClientId);
+              if (!alreadyTracked) {
+                const latestPlayer = latestRef.current.state.player1;
+                syncedProfileRef.current = {
+                  connection,
+                  name: latestPlayer.name,
+                  color: latestPlayer.color,
+                };
+                lastPresenceTrackAtRef.current = Date.now();
+                void connection.trackPresence({
+                  clientId: localClientId,
+                  rolePreference: 'guest',
+                  joinedAt,
+                  name: latestPlayer.name,
+                  color: latestPlayer.color,
+                });
+                return;
+              }
+            } else if (!hasActiveHost) {
+              const selfParticipant =
+                participants.find((entry) => entry.clientId === localClientId) ?? null;
+              prevOpponentIdRef.current = null;
+              dispatch({
+                type: 'ONLINE_PRESENCE_UPDATED',
+                host: null,
+                guest: selfParticipant,
+                localSeat: 'player2',
+              });
+              if (hostReconnectTimer === null) {
+                hostReconnectTimer = window.setTimeout(() => {
+                  hostReconnectTimer = null;
+                  if (disposed) return;
+                  void connection.disconnect();
+                  if (connectionRef.current === connection) {
+                    connectionRef.current = null;
+                  }
+                  dispatch({ type: 'ONLINE_ERROR', errorCode: 'disconnected' });
+                }, ONLINE_HOST_RECONNECT_GRACE_MS);
+              }
+              return;
+            } else {
+              clearHostReconnectTimer();
+            }
+          }
+
           const assignment = resolveSeatAssignments(participants, localClientId);
           if (assignment.isRoomFull) {
             void connection.disconnect();
-            connectionRef.current = null;
+            if (connectionRef.current === connection) {
+              connectionRef.current = null;
+            }
             dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_full' });
             return;
           }
@@ -943,6 +1211,7 @@ export function useTicTacToeGame(
               void connection.sendSnapshot({
                 clientId: localClientId,
                 roundSeq: snapshot.state.online.roundSeq,
+                startingMark: snapshot.state.online.startingMark,
                 board: snapshot.state.board,
                 moveLog: snapshot.state.moveLog,
               });
@@ -984,10 +1253,13 @@ export function useTicTacToeGame(
           if (disposed || message.clientId === localClientId) {
             return;
           }
+          const hostId = latestRef.current.state.online.hostParticipant?.clientId;
           setHighlightedCellIndex(null);
           dispatch({
             type: 'SYNC_ONLINE_NEW_ROUND',
             nextRoundSeq: message.nextRoundSeq,
+            startingMark: message.startingMark,
+            fromHost: hostId !== undefined && hostId === message.clientId,
           });
         },
         onProfileUpdate: (profile) => {
@@ -1017,12 +1289,15 @@ export function useTicTacToeGame(
           void connection.sendSnapshot({
             clientId: localClientId,
             roundSeq: snapshot.state.online.roundSeq,
+            startingMark: snapshot.state.online.startingMark,
             board: snapshot.state.board,
             moveLog: snapshot.state.moveLog,
           });
         },
         onError: (errorCode) => {
           if (disposed) return;
+          clearGuestVerifyTimer();
+          clearHostReconnectTimer();
           dispatch({ type: 'ONLINE_ERROR', errorCode });
         },
       },
@@ -1037,6 +1312,8 @@ export function useTicTacToeGame(
 
     return () => {
       disposed = true;
+      clearGuestVerifyTimer();
+      clearHostReconnectTimer();
       prevOpponentIdRef.current = null;
       if (presenceTrackTimerRef.current !== null) {
         window.clearTimeout(presenceTrackTimerRef.current);
@@ -1102,6 +1379,9 @@ export function useTicTacToeGame(
       joinedAt,
       name: state.player1.name,
       color: state.player1.color,
+      ...(state.online.rolePreference === 'host'
+        ? { startingMark: latestRef.current.state.online.startingMark }
+        : {}),
     };
 
     if (presenceTrackTimerRef.current !== null) {
@@ -1130,6 +1410,9 @@ export function useTicTacToeGame(
         joinedAt,
         name: latestPlayer.name,
         color: latestPlayer.color,
+        ...(expectedRolePreference === 'host'
+          ? { startingMark: latestRef.current.state.online.startingMark }
+          : {}),
       });
     }, 500 - elapsed);
   }, [
@@ -1255,10 +1538,12 @@ export function useTicTacToeGame(
         return;
       }
       const nextRoundSeq = state.online.roundSeq + 1;
-      dispatch({ type: 'START_ONLINE_NEW_ROUND', nextRoundSeq });
+      const startingMark = pickRandomStartingMark();
+      dispatch({ type: 'START_ONLINE_NEW_ROUND', nextRoundSeq, startingMark });
       void connectionRef.current?.sendNewRound({
         clientId: localClientId,
         nextRoundSeq,
+        startingMark,
       });
       return;
     }
@@ -1277,7 +1562,8 @@ export function useTicTacToeGame(
     }
 
     const roomCode = generateRoomCode();
-    dispatch({ type: 'ONLINE_CONNECTING', roomCode, rolePreference: 'host' });
+    const startingMark = pickRandomStartingMark();
+    dispatch({ type: 'ONLINE_CONNECTING', roomCode, rolePreference: 'host', startingMark });
     onRoomCodeChange?.(roomCode);
     return roomCode;
   }, [isOnlineConfigured, onRoomCodeChange]);
@@ -1309,16 +1595,18 @@ export function useTicTacToeGame(
 
   const leaveOnlineRoom = useCallback(() => {
     setHighlightedCellIndex(null);
+    clearOnlineRoomSession(localClientId);
     dispatch({ type: 'ONLINE_LEAVE' });
     onRoomCodeChange?.(null);
-  }, [onRoomCodeChange]);
+  }, [localClientId, onRoomCodeChange]);
 
   const clearOnlineError = useCallback(() => {
+    clearOnlineRoomSession(localClientId);
     if (state.online.roomCode !== null) {
       onRoomCodeChange?.(null);
     }
     dispatch({ type: 'ONLINE_CLEAR_ERROR' });
-  }, [state.online.roomCode, onRoomCodeChange]);
+  }, [localClientId, state.online.roomCode, onRoomCodeChange]);
 
   const canUndo =
     state.mode !== 'online' && evaluation.status === 'playing' && state.moveLog.length > 0;
@@ -1335,6 +1623,7 @@ export function useTicTacToeGame(
     hostParticipant: state.online.hostParticipant,
     guestParticipant: state.online.guestParticipant,
     roundSeq: state.online.roundSeq,
+    startingMark: state.online.startingMark,
   };
 
   return {

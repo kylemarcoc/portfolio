@@ -1,4 +1,4 @@
-import { History, RotateCcw, Trash2 } from 'lucide-react';
+import { History, Info, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card } from '@portfolio/ui';
 import type { GameMode, GameStatus, MatchRecord, MoveRecord } from '../types/tic-tac-toe.types';
@@ -43,11 +43,35 @@ export function GameHistoryPanel({
 
   return (
     <aside aria-label={t('ticTacToe.history.panelAria')} className="space-y-4">
+      {mode === 'online' && (
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-ui-md border border-ui-accent/35 bg-ui-accent/10 px-3.5 py-2.5 text-xs leading-5 text-ui-text"
+        >
+          <Info
+            aria-hidden="true"
+            focusable="false"
+            className="mt-0.5 h-4 w-4 shrink-0 text-ui-accent"
+          />
+          <p>
+            <span className="font-semibold">{t('ticTacToe.history.roomOnlyTitle')}</span>{' '}
+            <span className="text-ui-text-muted">{t('ticTacToe.history.roomOnlyDescription')}</span>
+          </p>
+        </div>
+      )}
+
       <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ui-accent">
-            {t('ticTacToe.scoreboard.title')}
-          </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ui-accent">
+              {t('ticTacToe.scoreboard.title')}
+            </h2>
+            {mode === 'online' && (
+              <span className="rounded-full border border-ui-accent/30 bg-ui-accent/10 px-2 py-0.5 text-[10px] font-semibold text-ui-accent">
+                {t('ticTacToe.history.roomOnlyBadge')}
+              </span>
+            )}
+          </div>
           <span className="text-xs font-medium text-ui-text-muted">
             {t('ticTacToe.scoreboard.totalMatches', { count: scoreboard.totalMatches })}
           </span>
@@ -193,11 +217,16 @@ export function GameHistoryPanel({
 
       <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <History aria-hidden="true" focusable="false" className="h-4 w-4 text-ui-accent" />
             <h2 className="text-sm font-semibold text-ui-text">
               {t('ticTacToe.history.matchHistoryTitle')}
             </h2>
+            {mode === 'online' && (
+              <span className="rounded-full border border-ui-accent/30 bg-ui-accent/10 px-2 py-0.5 text-[10px] font-semibold text-ui-accent">
+                {t('ticTacToe.history.roomOnlyBadge')}
+              </span>
+            )}
           </div>
 
           {matchHistory.length > 0 && (

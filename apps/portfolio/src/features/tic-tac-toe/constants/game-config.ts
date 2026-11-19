@@ -27,8 +27,10 @@ export const ONLINE_ROOM_CODE_LENGTH = 6;
 export const ONLINE_ROOM_MIN_LENGTH = 4;
 export const ONLINE_ROOM_MAX_LENGTH = 12;
 export const ONLINE_CHANNEL_PREFIX = 'tic-tac-toe:room:';
+export const ONLINE_HOST_RECONNECT_GRACE_MS = 5000;
 
 export const TIC_TAC_TOE_STORAGE_KEY = 'portfolio-tic-tac-toe-state-v1';
+export const TIC_TAC_TOE_SESSION_STORAGE_KEY = 'portfolio-tic-tac-toe-session-v1';
 
 export const WINNING_LINES: readonly (readonly [number, number, number])[] = [
   [0, 1, 2],

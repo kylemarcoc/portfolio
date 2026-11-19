@@ -51,9 +51,10 @@ export function evaluateBoard(board: BoardState): {
   return { status: 'playing', winResult: null };
 }
 
-/** Returns the next mark for the active turn based on move count (X always starts). */
-export function getTurnMark(moveCount: number): PlayerMark {
-  return moveCount % 2 === 0 ? 'X' : 'O';
+/** Returns the next mark for the active turn based on move count and round starting mark. */
+export function getTurnMark(moveCount: number, startingMark: PlayerMark = 'X'): PlayerMark {
+  const secondaryMark: PlayerMark = startingMark === 'X' ? 'O' : 'X';
+  return moveCount % 2 === 0 ? startingMark : secondaryMark;
 }
 
 /** Returns algebraic grid code (A1..C3) and 1-based row/column coordinates. */

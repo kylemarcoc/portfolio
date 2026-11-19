@@ -29,6 +29,11 @@ describe('TicTacToePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(screen.getByText('Online room · Supabase Realtime')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create online room' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Technologies powering this page' }),
+    ).toBeTruthy();
+    expect(screen.getByText('React 19 & TypeScript')).toBeTruthy();
+    expect(screen.getByText('Supabase Realtime')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Single player' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Multiplayer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Join room' })).toBeNull();
@@ -41,6 +46,13 @@ describe('TicTacToePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(screen.getByText('Online na silid · Supabase Realtime')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gumawa ng online room' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Mga teknolohiyang ginagamit sa pahinang ito',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('React 19 at TypeScript')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Isang manlalaro' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dalawang manlalaro' })).toBeNull();
     expect(screen.queryByRole('grid', { name: 'Board ng Tic Tac Toe' })).toBeNull();

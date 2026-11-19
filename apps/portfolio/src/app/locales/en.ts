@@ -163,12 +163,21 @@ export const en = {
         statusConnecting: 'Connecting to room {{code}}…',
         statusWaitingOpponent: 'Waiting for opponent in room {{code}}…',
         statusConnected: 'Connected · 2 players in room',
+        waitingRoomTitle: 'Waiting for your opponent to join',
+        waitingRoomDescription:
+          'Share the invite link below. The game starts automatically as soon as your opponent joins.',
+        waitingRoomReady: 'Ready',
+        waitingRoomOpponentPending: 'Waiting to join…',
+        waitingRoomErrorTitle: 'Unable to connect to room',
+        opponentLabel: 'Opponent',
         yourTurn: 'Your turn · {{player}} ({{mark}})',
-        opponentTurn: 'Waiting for {{player}} ({{mark}})…',
+        opponentTurn: 'Waiting for opponent · {{player}} ({{mark}})…',
         errors: {
           missing_config:
             'Supabase Realtime is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
           invalid_room_code: 'Enter a valid 4–12 character room code using letters and numbers.',
+          room_not_found:
+            'This room does not exist or has no active host. Ask a player to create a room and share the invite link.',
           room_full: 'This room already has two players connected. Leave and try another room.',
           channel_error: 'Unable to reach Supabase Realtime. Check your connection and try again.',
           timed_out: 'Connection to the online room timed out. Please try again.',
@@ -190,6 +199,25 @@ export const en = {
         restartRound: 'Restart round',
         playAgain: 'Play again',
       },
+      dialogs: {
+        closeLabel: 'Close confirmation dialog',
+        leaveRoom: {
+          title: 'Leave this room?',
+          activeDescription:
+            'Leaving disconnects you from the match. This room’s scoreboard and game history will be cleared and are not saved to a database.',
+          waitingDescription:
+            'You will leave room {{code}} and return to setup. Any shared invite link will no longer connect to you.',
+          confirm: 'Leave room',
+          cancel: 'Stay in room',
+        },
+        restartRound: {
+          title: 'Restart this round?',
+          description:
+            'This clears the current board for both players and randomly chooses who moves first. Completed games on the scoreboard stay intact.',
+          confirm: 'Restart round',
+          cancel: 'Keep playing',
+        },
+      },
       scoreboard: {
         title: 'Scoreboard',
         totalMatches: '{{count}} games',
@@ -197,12 +225,17 @@ export const en = {
       },
       history: {
         panelAria: 'Game scoreboard and history',
+        roomOnlyBadge: 'This room only',
+        roomOnlyTitle: 'This room only — not saved to a database.',
+        roomOnlyDescription:
+          'The scoreboard and game history stay in this room only and reset once you leave.',
         moveLogTitle: 'Current game moves',
         moveLogCaption: 'Move-by-move history of the active Tic Tac Toe round',
         moveLogEmpty: 'Select any tile on the board to record the first move.',
         matchHistoryTitle: 'Game history',
         matchHistoryCaption: 'Completed Tic Tac Toe games and winners',
-        matchHistoryEmpty: 'Finish a round to save its result in the game history table.',
+        matchHistoryEmpty:
+          'Finish a round to record its result for this room only (nothing is saved to a database).',
         clearHistory: 'Clear history',
         rewind: 'Rewind',
         latestMove: 'Latest',
@@ -218,6 +251,43 @@ export const en = {
           mode: 'Match',
           result: 'Winner',
           moves: 'Moves',
+        },
+      },
+      techStack: {
+        eyebrow: 'Tech Stack',
+        title: 'Technologies powering this page',
+        description:
+          'Built with client-side browser APIs and ephemeral realtime messaging—no custom backend server or database required.',
+        items: {
+          reactTypescript: {
+            name: 'React 19 & TypeScript',
+            detail:
+              'Component architecture, reducer-managed match state, and typed realtime protocol validation.',
+          },
+          supabaseRealtime: {
+            name: 'Supabase Realtime',
+            detail:
+              'Ephemeral Presence and Broadcast channels for 2-player rooms, live moves, and rematch sync.',
+          },
+          tailwindUi: {
+            name: 'Tailwind CSS & @portfolio/ui',
+            detail:
+              'Responsive layout, shared accessible UI components, theme tokens, and CSS Module tile effects.',
+          },
+          webAudio: {
+            name: 'Web Audio API',
+            detail:
+              'Browser-synthesized sound effects for moves, wins, and draws with zero external audio files.',
+          },
+          webCrypto: {
+            name: 'Web Crypto API',
+            detail:
+              'Cryptographically random room codes, client IDs, and randomized opening turns.',
+          },
+          routerI18n: {
+            name: 'React Router & i18next',
+            detail: 'Shareable ?room= invite links and live English/Filipino localization.',
+          },
         },
       },
     },

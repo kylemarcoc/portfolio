@@ -60,6 +60,17 @@ export interface PersistedTicTacToeState {
   matchHistory: readonly MatchRecord[];
 }
 
+export interface PersistedOnlineRoomSession {
+  roomCode: string;
+  rolePreference: OnlineRolePreference;
+  clientId: string;
+  roundSeq: number;
+  startingMark: PlayerMark;
+  board: BoardState;
+  moveLog: readonly MoveRecord[];
+  matchHistory: readonly MatchRecord[];
+}
+
 export type OnlineRolePreference = 'host' | 'guest';
 
 export type OnlineConnectionStatus = 'idle' | 'connecting' | 'waiting' | 'connected' | 'error';
@@ -67,6 +78,7 @@ export type OnlineConnectionStatus = 'idle' | 'connecting' | 'waiting' | 'connec
 export type OnlineConnectionErrorCode =
   | 'missing_config'
   | 'invalid_room_code'
+  | 'room_not_found'
   | 'room_full'
   | 'channel_error'
   | 'timed_out'
@@ -78,6 +90,7 @@ export interface OnlineParticipant {
   joinedAt: number;
   name: string;
   color: string;
+  startingMark?: PlayerMark;
 }
 
 export interface OnlineRoomState {
@@ -91,4 +104,5 @@ export interface OnlineRoomState {
   hostParticipant: OnlineParticipant | null;
   guestParticipant: OnlineParticipant | null;
   roundSeq: number;
+  startingMark: PlayerMark;
 }

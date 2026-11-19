@@ -199,11 +199,11 @@ describe('createSupabaseRoomTransport', () => {
     });
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ cellIndex: 0, mark: 'X' }));
 
-    await connection.sendNewRound({ clientId: 'client-1', nextRoundSeq: 2 });
+    await connection.sendNewRound({ clientId: 'client-1', nextRoundSeq: 2, startingMark: 'O' });
     expect(fakeChannel.send).toHaveBeenCalledWith({
       type: 'broadcast',
       event: 'new_round',
-      payload: { clientId: 'client-1', nextRoundSeq: 2 },
+      payload: { clientId: 'client-1', nextRoundSeq: 2, startingMark: 'O' },
     });
 
     await connection.disconnect();
@@ -273,5 +273,66 @@ describe('createSupabaseRoomTransport', () => {
       '[tic-tac-toe] Supabase Realtime channel error:',
       channelError,
     );
+  });
+
+  it('defers guest presence tracking until explicitly admitted and skips untrack if never tracked', async () => {
+    let subscribeCb: ((status: string) => void) | undefined;
+
+    const fakeChannel = {
+      on: vi.fn(() => fakeChannel),
+      subscribe: vi.fn((callback: (status: string) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => ({})),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+      send: vi.fn(async () => 'ok'),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const onSubscribed = vi.fn();
+    const guestParticipant = {
+      clientId: 'guest-1',
+      rolePreference: 'guest' as const,
+      joinedAt: 200,
+      name: 'Ana',
+      color: '#0891b2',
+    };
+
+    const connection = transport.connect({
+      roomCode: 'FAKE99',
+      localParticipant: guestParticipant,
+      handlers: {
+        onSubscribed,
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+
+    subscribeCb?.('SUBSCRIBED');
+    expect(onSubscribed).toHaveBeenCalledTimes(1);
+    expect(fakeChannel.track).not.toHaveBeenCalled();
+
+    await connection.disconnect();
+    expect(fakeChannel.untrack).not.toHaveBeenCalled();
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
   });
 });

@@ -56,6 +56,9 @@ describe('game-engine', () => {
     expect(getTurnMark(0)).toBe('X');
     expect(getTurnMark(1)).toBe('O');
     expect(getTurnMark(4)).toBe('X');
+    expect(getTurnMark(0, 'O')).toBe('O');
+    expect(getTurnMark(1, 'O')).toBe('X');
+    expect(getTurnMark(4, 'O')).toBe('O');
 
     expect(getCellPosition(0)).toEqual({ code: 'A1', row: 1, column: 1 });
     expect(getCellPosition(4)).toEqual({ code: 'B2', row: 2, column: 2 });

@@ -178,13 +178,22 @@ export const fil: LocaleShape<typeof en> = {
         statusConnecting: 'Kumokonekta sa room {{code}}…',
         statusWaitingOpponent: 'Naghihintay ng kalaban sa room {{code}}…',
         statusConnected: 'Nakakonekta · 2 manlalaro sa room',
+        waitingRoomTitle: 'Naghihintay sa pagsali ng iyong kalaban',
+        waitingRoomDescription:
+          'Ibahagi ang invite link sa ibaba. Kusang magsisimula ang laro kapag sumali na ang iyong kalaban.',
+        waitingRoomReady: 'Handa na',
+        waitingRoomOpponentPending: 'Naghihintay na sumali…',
+        waitingRoomErrorTitle: 'Hindi makakonekta sa room',
+        opponentLabel: 'Kalaban',
         yourTurn: 'Tira mo na · {{player}} ({{mark}})',
-        opponentTurn: 'Naghihintay kay {{player}} ({{mark}})…',
+        opponentTurn: 'Naghihintay sa kalaban · {{player}} ({{mark}})…',
         errors: {
           missing_config:
             'Hindi pa naka-configure ang Supabase Realtime. Idagdag ang VITE_SUPABASE_URL at VITE_SUPABASE_PUBLISHABLE_KEY.',
           invalid_room_code:
             'Maglagay ng wastong 4–12 karakter na room code gamit ang mga letra at numero.',
+          room_not_found:
+            'Hindi umiiral ang room na ito o walang aktibong host. Magpagawa muna ng room at gamitin ang invite link.',
           room_full:
             'Puno na ang room na ito (dalawang manlalaro ang nakakonekta). Subukan ang iba.',
           channel_error:
@@ -208,6 +217,25 @@ export const fil: LocaleShape<typeof en> = {
         restartRound: 'Ulitin ang round',
         playAgain: 'Maglaro muli',
       },
+      dialogs: {
+        closeLabel: 'Isara ang dialog ng kumpirmasyon',
+        leaveRoom: {
+          title: 'Umalis sa room na ito?',
+          activeDescription:
+            'Mapuputol ang koneksyon mo sa laro kapag umalis ka. Mabubura ang talaan ng iskor at kasaysayan ng mga laro sa room na ito at hindi ito naka-save sa database.',
+          waitingDescription:
+            'Aalis ka sa room {{code}} at babalik sa setup. Hindi na makakakonekta sa iyo ang naibahaging invite link.',
+          confirm: 'Umalis sa room',
+          cancel: 'Manatili sa room',
+        },
+        restartRound: {
+          title: 'Ulitin ang round na ito?',
+          description:
+            'Buburahin nito ang kasalukuyang board para sa parehong manlalaro at random na pipili kung sino ang unang titira. Mananatili ang mga natapos na laro sa talaan ng iskor.',
+          confirm: 'Ulitin ang round',
+          cancel: 'Ipagpatuloy ang laro',
+        },
+      },
       scoreboard: {
         title: 'Talaan ng Iskor',
         totalMatches: '{{count}} laro',
@@ -215,13 +243,17 @@ export const fil: LocaleShape<typeof en> = {
       },
       history: {
         panelAria: 'Iskor at kasaysayan ng laro',
+        roomOnlyBadge: 'Sa room lang na ito',
+        roomOnlyTitle: 'Sa room lang na ito — hindi naka-save sa database.',
+        roomOnlyDescription:
+          'Ang talaan ng iskor at kasaysayan ng mga laro ay para lamang sa room na ito at mawawala kapag umalis ka.',
         moveLogTitle: 'Mga tira sa kasalukuyang laro',
         moveLogCaption: 'Talaan ng bawat tira sa kasalukuyang laro ng Tic Tac Toe',
         moveLogEmpty: 'Pumili ng kahit anong tile sa board upang maitala ang unang tira.',
         matchHistoryTitle: 'Kasaysayan ng mga laro',
         matchHistoryCaption: 'Mga natapos na laro ng Tic Tac Toe at ang mga nanalo',
         matchHistoryEmpty:
-          'Tapusin ang isang round upang maisave ang resulta sa talahanayan ng kasaysayan.',
+          'Tapusin ang isang round upang maitala ang resulta para sa room lang na ito (walang naka-save sa database).',
         clearHistory: 'Burahin',
         rewind: 'Balikan',
         latestMove: 'Pinakabago',
@@ -237,6 +269,44 @@ export const fil: LocaleShape<typeof en> = {
           mode: 'Laro',
           result: 'Nanalo',
           moves: 'Tira',
+        },
+      },
+      techStack: {
+        eyebrow: 'Mga Teknolohiya',
+        title: 'Mga teknolohiyang ginagamit sa pahinang ito',
+        description:
+          'Binuo gamit ang client-side na browser APIs at pansamantalang realtime messaging—walang custom na backend server o database na kailangan.',
+        items: {
+          reactTypescript: {
+            name: 'React 19 at TypeScript',
+            detail:
+              'Estruktura ng mga component, reducer-based na estado ng laro, at typed na beripikasyon ng realtime protocol.',
+          },
+          supabaseRealtime: {
+            name: 'Supabase Realtime',
+            detail:
+              'Pansamantalang Presence at Broadcast channels para sa dalawang manlalaro, live na tira, at rematch sync.',
+          },
+          tailwindUi: {
+            name: 'Tailwind CSS at @portfolio/ui',
+            detail:
+              'Responsive na layout, shared na accessible UI components, theme tokens, at CSS Module tile effects.',
+          },
+          webAudio: {
+            name: 'Web Audio API',
+            detail:
+              'Tunog na nililikha mismo sa browser para sa bawat tira, panalo, at tabla nang walang external audio files.',
+          },
+          webCrypto: {
+            name: 'Web Crypto API',
+            detail:
+              'Cryptographically random na room codes, client IDs, at random na pagpili ng unang titira.',
+          },
+          routerI18n: {
+            name: 'React Router at i18next',
+            detail:
+              'Naibabahaging ?room= invite links at live na pagsasalin sa Ingles at Filipino.',
+          },
         },
       },
     },

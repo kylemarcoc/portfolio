@@ -1,22 +1,35 @@
-import { readStorageItem, writeStorageItem } from '@/shared/lib/storage';
+import {
+  readSessionStorageItem,
+  readStorageItem,
+  removeSessionStorageItem,
+  writeSessionStorageItem,
+  writeStorageItem,
+} from '@/shared/lib/storage';
 import {
   DEFAULT_BOT_COLOR,
   DEFAULT_PLAYER1_COLOR,
   DEFAULT_PLAYER2_COLOR,
   MAX_MATCH_HISTORY_ITEMS,
   PLAYER_NAME_MAX_LENGTH,
+  TIC_TAC_TOE_SESSION_STORAGE_KEY,
   TIC_TAC_TOE_STORAGE_KEY,
 } from '../constants/game-config';
 import type {
+  BoardState,
   BotDifficulty,
+  CellValue,
   GameMode,
   MatchRecord,
+  MoveRecord,
+  OnlineRolePreference,
+  PersistedOnlineRoomSession,
   PersistedTicTacToeState,
   PlayerConfig,
   PlayerMark,
   PlayerRole,
 } from '../types/tic-tac-toe.types';
-import { normalizeHexColor } from './game-engine';
+import { getCellPosition, getTurnMark, normalizeHexColor } from './game-engine';
+import { normalizeRoomCode } from './online-protocol';
 
 export function getDefaultPersistedState(): PersistedTicTacToeState {
   return {
@@ -184,4 +197,156 @@ export function saveTicTacToeState(state: PersistedTicTacToeState): void {
   } catch {
     // Keep session interactive even if serialization or storage fails.
   }
+}
+
+function parseCellValue(value: unknown): CellValue {
+  if (value === 'X' || value === 'O' || value === null) {
+    return value;
+  }
+  return null;
+}
+
+function isValidBoardArray(value: unknown): value is BoardState {
+  return (
+    Array.isArray(value) &&
+    value.length === 9 &&
+    value.every((cell) => cell === 'X' || cell === 'O' || cell === null)
+  );
+}
+
+/** Validates raw JSON from sessionStorage into an active tab-scoped online room session. */
+export function parsePersistedOnlineRoomSession(
+  raw: string | null,
+): PersistedOnlineRoomSession | null {
+  if (!raw) {
+    return null;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+
+  if (!isRecord(parsed)) {
+    return null;
+  }
+
+  const roomCode = normalizeRoomCode(parsed.roomCode);
+  const rolePreference: OnlineRolePreference | null =
+    parsed.rolePreference === 'host' || parsed.rolePreference === 'guest'
+      ? parsed.rolePreference
+      : null;
+  const clientId = typeof parsed.clientId === 'string' ? parsed.clientId.trim() : '';
+  const startingMark: PlayerMark | null =
+    parsed.startingMark === 'X' || parsed.startingMark === 'O' ? parsed.startingMark : null;
+
+  if (
+    roomCode === null ||
+    rolePreference === null ||
+    !clientId ||
+    typeof parsed.roundSeq !== 'number' ||
+    !Number.isSafeInteger(parsed.roundSeq) ||
+    parsed.roundSeq < 1 ||
+    startingMark === null ||
+    !isValidBoardArray(parsed.board) ||
+    !Array.isArray(parsed.moveLog) ||
+    parsed.moveLog.length > 9
+  ) {
+    return null;
+  }
+
+  const moveLog: MoveRecord[] = [];
+  for (let index = 0; index < parsed.moveLog.length; index += 1) {
+    const rawMove = parsed.moveLog[index];
+    if (!isRecord(rawMove)) {
+      return null;
+    }
+    if (
+      typeof rawMove.cellIndex !== 'number' ||
+      !Number.isSafeInteger(rawMove.cellIndex) ||
+      rawMove.cellIndex < 0 ||
+      rawMove.cellIndex > 8 ||
+      (rawMove.mark !== 'X' && rawMove.mark !== 'O') ||
+      typeof rawMove.playerName !== 'string' ||
+      !isValidBoardArray(rawMove.boardAfter)
+    ) {
+      return null;
+    }
+
+    const expectedMoveNumber = index + 1;
+    const expectedMark = getTurnMark(index, startingMark);
+    if (rawMove.mark !== expectedMark) {
+      return null;
+    }
+
+    const playerRole: PlayerRole = expectedMark === 'X' ? 'player1' : 'player2';
+    const fallbackColor = playerRole === 'player1' ? DEFAULT_PLAYER1_COLOR : DEFAULT_PLAYER2_COLOR;
+    const position = getCellPosition(rawMove.cellIndex);
+
+    moveLog.push({
+      id:
+        typeof rawMove.id === 'number' && Number.isSafeInteger(rawMove.id) && rawMove.id >= 1
+          ? rawMove.id
+          : expectedMoveNumber,
+      moveNumber: expectedMoveNumber,
+      mark: expectedMark,
+      playerRole,
+      playerName: rawMove.playerName.slice(0, PLAYER_NAME_MAX_LENGTH),
+      playerColor: normalizeHexColor(rawMove.playerColor, fallbackColor),
+      cellIndex: rawMove.cellIndex,
+      cellCode: position.code,
+      boardAfter: rawMove.boardAfter.map(parseCellValue),
+    });
+  }
+
+  const matchHistory: MatchRecord[] = [];
+  if (Array.isArray(parsed.matchHistory)) {
+    for (const item of parsed.matchHistory) {
+      const record = parseMatchRecord(item);
+      if (record !== null) {
+        matchHistory.push(record);
+      }
+      if (matchHistory.length >= MAX_MATCH_HISTORY_ITEMS) {
+        break;
+      }
+    }
+  }
+
+  return {
+    roomCode,
+    rolePreference,
+    clientId,
+    roundSeq: parsed.roundSeq,
+    startingMark,
+    board: parsed.board.map(parseCellValue),
+    moveLog,
+    matchHistory,
+  };
+}
+
+/** Reads the tab-scoped active online room session from sessionStorage. */
+export function loadOnlineRoomSession(): PersistedOnlineRoomSession | null {
+  return parsePersistedOnlineRoomSession(readSessionStorageItem(TIC_TAC_TOE_SESSION_STORAGE_KEY));
+}
+
+/** Saves the tab-scoped active online room session to sessionStorage so reloads stay in the room. */
+export function saveOnlineRoomSession(session: PersistedOnlineRoomSession): void {
+  try {
+    writeSessionStorageItem(TIC_TAC_TOE_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Keep session interactive even if serialization or storage fails.
+  }
+}
+
+/** Clears the tab-scoped active online room session, optionally scoped to a specific clientId owner. */
+export function clearOnlineRoomSession(expectedClientId?: string): void {
+  if (expectedClientId !== undefined) {
+    const existing = loadOnlineRoomSession();
+    if (existing !== null && existing.clientId !== expectedClientId) {
+      return;
+    }
+  }
+  removeSessionStorageItem(TIC_TAC_TOE_SESSION_STORAGE_KEY);
 }

@@ -5,17 +5,23 @@ import {
   DEFAULT_PLAYER2_COLOR,
   MAX_MATCH_HISTORY_ITEMS,
   PLAYER_NAME_MAX_LENGTH,
+  TIC_TAC_TOE_SESSION_STORAGE_KEY,
   TIC_TAC_TOE_STORAGE_KEY,
 } from '../constants/game-config';
 import {
+  clearOnlineRoomSession,
   getDefaultPersistedState,
+  loadOnlineRoomSession,
   loadTicTacToeState,
+  parsePersistedOnlineRoomSession,
   parsePersistedTicTacToeState,
+  saveOnlineRoomSession,
   saveTicTacToeState,
 } from './storage';
 
 afterEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -149,5 +155,75 @@ describe('tic-tac-toe storage', () => {
 
     expect(() => saveTicTacToeState(state)).not.toThrow();
     expect(loadTicTacToeState()).toEqual(getDefaultPersistedState());
+  });
+
+  it('validates, saves, loads, and clears tab-scoped online room sessions in sessionStorage', () => {
+    expect(parsePersistedOnlineRoomSession(null)).toBeNull();
+    expect(parsePersistedOnlineRoomSession('{bad json')).toBeNull();
+    expect(
+      parsePersistedOnlineRoomSession(
+        JSON.stringify({
+          roomCode: 'bad',
+          rolePreference: 'host',
+          clientId: 'c1',
+          roundSeq: 1,
+          startingMark: 'X',
+          board: Array(9).fill(null),
+          moveLog: [],
+          matchHistory: [],
+        }),
+      ),
+    ).toBeNull();
+
+    const session = {
+      roomCode: 'K7M9P2',
+      rolePreference: 'host' as const,
+      clientId: 'client-host-1',
+      roundSeq: 2,
+      startingMark: 'O' as const,
+      board: ['O', null, null, null, null, null, null, null, null] as const,
+      moveLog: [
+        {
+          id: 3,
+          moveNumber: 1,
+          mark: 'O' as const,
+          playerRole: 'player2' as const,
+          playerName: 'Ana',
+          playerColor: '#7c3aed',
+          cellIndex: 0,
+          cellCode: 'A1',
+          boardAfter: ['O', null, null, null, null, null, null, null, null] as const,
+        },
+      ],
+      matchHistory: [
+        {
+          id: 'online-1',
+          gameNumber: 1,
+          mode: 'online' as const,
+          difficulty: null,
+          player1Name: 'Kyle',
+          player1Color: DEFAULT_PLAYER1_COLOR,
+          player2Name: 'Ana',
+          player2Color: '#7c3aed',
+          winnerRole: 'player1' as const,
+          winnerMark: 'X' as const,
+          winnerName: 'Kyle',
+          totalMoves: 5,
+          playedAt: '2026-11-19T09:00:00.000Z',
+        },
+      ],
+    };
+
+    saveOnlineRoomSession(session);
+    expect(window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY)).toBeTruthy();
+    expect(loadOnlineRoomSession()).toEqual(session);
+
+    // Clearing with a mismatched clientId leaves the owner's session intact.
+    clearOnlineRoomSession('other-client');
+    expect(loadOnlineRoomSession()).toEqual(session);
+
+    // Clearing with the matching clientId removes the session.
+    clearOnlineRoomSession('client-host-1');
+    expect(loadOnlineRoomSession()).toBeNull();
   });
 });

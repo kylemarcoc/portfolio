@@ -150,6 +150,23 @@ export function GameBoard({
 
   const bannerColor = winnerColor ?? (status === 'playing' ? activePlayerColor : undefined);
 
+  const localPlayer =
+    mode === 'online' && hasOnlineOpponent && online.localSeat !== null
+      ? online.localSeat === 'player2'
+        ? {
+            name: player2Name,
+            color: player2Color,
+            mark: 'O' as PlayerMark,
+            isActiveTurn: status === 'playing' && currentTurn === 'O',
+          }
+        : {
+            name: player1Name,
+            color: player1Color,
+            mark: 'X' as PlayerMark,
+            isActiveTurn: status === 'playing' && currentTurn === 'X',
+          }
+      : null;
+
   return (
     <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -341,28 +358,80 @@ export function GameBoard({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ui-border pt-4">
-        <Button
-          variant="secondary"
-          disabled={!canUndo}
-          onClick={onUndoMove}
-          className="min-h-10! px-4! py-2! text-xs!"
-        >
-          <Undo2 aria-hidden="true" focusable="false" className="h-4 w-4" />
-          {t('ticTacToe.board.undo')}
-        </Button>
+      <div
+        className={
+          localPlayer
+            ? 'mt-6 grid grid-cols-1 items-center gap-3 border-t border-ui-border pt-4 sm:grid-cols-[1fr_minmax(0,auto)_1fr]'
+            : 'mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ui-border pt-4'
+        }
+      >
+        {localPlayer ? (
+          <div aria-hidden="true" className="hidden sm:block" />
+        ) : (
+          <div>
+            <Button
+              variant="secondary"
+              disabled={!canUndo}
+              onClick={onUndoMove}
+              className="min-h-10! px-4! py-2! text-xs!"
+            >
+              <Undo2 aria-hidden="true" focusable="false" className="h-4 w-4" />
+              {t('ticTacToe.board.undo')}
+            </Button>
+          </div>
+        )}
 
-        <Button
-          variant={status === 'playing' ? 'secondary' : 'primary'}
-          disabled={!canStartNewRound}
-          onClick={onNewRound}
-          className="min-h-10! px-4! py-2! text-xs!"
-        >
-          <RotateCcw aria-hidden="true" focusable="false" className="h-4 w-4" />
-          {status === 'playing'
-            ? t('ticTacToe.board.restartRound')
-            : t('ticTacToe.board.playAgain')}
-        </Button>
+        {localPlayer && (
+          <div
+            data-local-player="true"
+            className="inline-flex min-w-0 max-w-full items-center gap-2 justify-self-center rounded-full border border-ui-border bg-ui-surface px-3 py-1.5 transition-colors motion-reduce:transition-none"
+            style={{
+              borderColor: localPlayer.isActiveTurn
+                ? hexToRgba(localPlayer.color, 0.55)
+                : hexToRgba(localPlayer.color, 0.3),
+              backgroundColor: localPlayer.isActiveTurn
+                ? hexToRgba(localPlayer.color, 0.1)
+                : undefined,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+              style={{
+                backgroundColor: hexToRgba(localPlayer.color, 0.14),
+                borderColor: hexToRgba(localPlayer.color, 0.4),
+              }}
+            >
+              <PlayerMarkIcon
+                mark={localPlayer.mark}
+                color={localPlayer.color}
+                sizeClassName="h-3 w-3"
+                strokeWidth={15}
+              />
+            </span>
+            <span className="sr-only">{t('ticTacToe.setup.youBadge')}: </span>
+            <span
+              className="max-w-[10rem] truncate text-sm font-semibold text-ui-text"
+              title={localPlayer.name}
+            >
+              {localPlayer.name}
+            </span>
+          </div>
+        )}
+
+        <div className={localPlayer ? 'justify-self-center sm:justify-self-end' : undefined}>
+          <Button
+            variant={status === 'playing' ? 'secondary' : 'primary'}
+            disabled={!canStartNewRound}
+            onClick={onNewRound}
+            className="min-h-10! px-4! py-2! text-xs!"
+          >
+            <RotateCcw aria-hidden="true" focusable="false" className="h-4 w-4" />
+            {status === 'playing'
+              ? t('ticTacToe.board.restartRound')
+              : t('ticTacToe.board.playAgain')}
+          </Button>
+        </div>
       </div>
     </Card>
   );

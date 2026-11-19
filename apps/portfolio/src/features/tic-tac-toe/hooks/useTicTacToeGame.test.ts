@@ -1,8 +1,12 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OnlineRoomHandlers, OnlineRoomTransport } from '../api/supabase-realtime';
-import { TIC_TAC_TOE_STORAGE_KEY } from '../constants/game-config';
-import type { OnlineParticipant } from '../types/tic-tac-toe.types';
+import {
+  ONLINE_HOST_RECONNECT_GRACE_MS,
+  TIC_TAC_TOE_SESSION_STORAGE_KEY,
+  TIC_TAC_TOE_STORAGE_KEY,
+} from '../constants/game-config';
+import type { OnlineParticipant, PlayerMark } from '../types/tic-tac-toe.types';
 import { useTicTacToeGame } from './useTicTacToeGame';
 
 const defaultNames = {
@@ -11,9 +15,24 @@ const defaultNames = {
   botName: 'Bot',
 };
 
+function stubStartingMarkSequence(marks: readonly PlayerMark[]) {
+  let cursor = 0;
+  const originalGetRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+  return vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
+    if (array instanceof Uint8Array && array.length === 1) {
+      const nextMark = marks[Math.min(cursor, marks.length - 1)] ?? 'X';
+      cursor += 1;
+      array[0] = nextMark === 'X' ? 0 : 1;
+      return array;
+    }
+    return originalGetRandomValues(array);
+  });
+}
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -69,18 +88,26 @@ describe('useTicTacToeGame', () => {
   });
 
   it('connects two online players via room code, syncs names/colors/moves/wins, and enforces room limits', async () => {
+    stubStartingMarkSequence(['X', 'O']);
+
     interface PeerEntry {
       clientId: string;
       roomCode: string;
       participant: OnlineParticipant;
+      tracked: boolean;
       handlers: OnlineRoomHandlers;
     }
 
     const rooms = new Map<string, Map<string, PeerEntry>>();
+    const getTrackedParticipants = (roomCode: string): OnlineParticipant[] => {
+      const room = rooms.get(roomCode);
+      if (!room) return [];
+      return [...room.values()].filter((entry) => entry.tracked).map((entry) => entry.participant);
+    };
     const broadcastPresence = (roomCode: string) => {
       const room = rooms.get(roomCode);
       if (!room) return;
-      const participants = [...room.values()].map((entry) => entry.participant);
+      const participants = getTrackedParticipants(roomCode);
       for (const entry of room.values()) {
         entry.handlers.onPresenceSync(participants);
       }
@@ -98,13 +125,18 @@ describe('useTicTacToeGame', () => {
           clientId: localParticipant.clientId,
           roomCode,
           participant: localParticipant,
+          tracked: localParticipant.rolePreference === 'host',
           handlers,
         };
         room.set(localParticipant.clientId, entry);
         queueMicrotask(() => {
           if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
             handlers.onSubscribed();
-            broadcastPresence(roomCode);
+            if (entry.tracked) {
+              broadcastPresence(roomCode);
+            } else {
+              handlers.onPresenceSync(getTrackedParticipants(roomCode));
+            }
           }
         });
 
@@ -121,6 +153,7 @@ describe('useTicTacToeGame', () => {
         return {
           trackPresence: async (participant) => {
             entry.participant = participant;
+            entry.tracked = true;
             broadcastPresence(roomCode);
           },
           sendMove: async (move) => forward((target) => target.handlers.onMove(move)),
@@ -134,10 +167,11 @@ describe('useTicTacToeGame', () => {
           disconnect: async () => {
             const current = rooms.get(roomCode);
             if (!current) return;
+            const wasTracked = entry.tracked;
             current.delete(localParticipant.clientId);
             if (current.size === 0) {
               rooms.delete(roomCode);
-            } else {
+            } else if (wasTracked) {
               broadcastPresence(roomCode);
             }
           },
@@ -235,7 +269,7 @@ describe('useTicTacToeGame', () => {
       totalMoves: 5,
     });
 
-    // Undo stays disabled in online mode; Play again syncs across both players
+    // Undo stays disabled in online mode; Play again syncs across both players with a fresh random starter
     expect(hostHook.result.current.canUndo).toBe(false);
     await act(async () => {
       guestHook.result.current.startNewRound();
@@ -243,12 +277,186 @@ describe('useTicTacToeGame', () => {
     expect(hostHook.result.current.board.every((cell) => cell === null)).toBe(true);
     expect(hostHook.result.current.online.roundSeq).toBe(2);
     expect(guestHook.result.current.online.roundSeq).toBe(2);
+    expect(hostHook.result.current.currentTurn).toBe('O');
+    expect(guestHook.result.current.currentTurn).toBe('O');
+    expect(hostHook.result.current.online.startingMark).toBe('O');
+    expect(guestHook.result.current.online.startingMark).toBe('O');
 
-    // Leaving the room resets connection cleanly
+    // Scoreboard and game history stay in this room only (never persisted to storage)
+    const persisted = JSON.parse(window.localStorage.getItem(TIC_TAC_TOE_STORAGE_KEY) ?? '{}');
+    expect(persisted.matchHistory).toEqual([]);
+
+    // Leaving the room resets connection, scoreboard, and room match history cleanly
     await act(async () => {
       guestHook.result.current.leaveOnlineRoom();
     });
     expect(hostHook.result.current.online.status).toBe('waiting');
+    expect(guestHook.result.current.matchHistory).toEqual([]);
+    expect(guestHook.result.current.scoreboard.totalMatches).toBe(0);
+  });
+
+  it('randomly assigns the joining player to take the first turn when the coin flip picks O', async () => {
+    stubStartingMarkSequence(['O', 'X']);
+
+    interface PeerEntry {
+      clientId: string;
+      roomCode: string;
+      participant: OnlineParticipant;
+      tracked: boolean;
+      handlers: OnlineRoomHandlers;
+    }
+
+    const rooms = new Map<string, Map<string, PeerEntry>>();
+    const getTrackedParticipants = (roomCode: string): OnlineParticipant[] => {
+      const room = rooms.get(roomCode);
+      if (!room) return [];
+      return [...room.values()].filter((entry) => entry.tracked).map((entry) => entry.participant);
+    };
+    const broadcastPresence = (roomCode: string) => {
+      const room = rooms.get(roomCode);
+      if (!room) return;
+      const participants = getTrackedParticipants(roomCode);
+      for (const entry of room.values()) {
+        entry.handlers.onPresenceSync(participants);
+      }
+    };
+
+    const transport: OnlineRoomTransport = {
+      isConfigured: () => true,
+      connect: ({ roomCode, localParticipant, handlers }) => {
+        let room = rooms.get(roomCode);
+        if (!room) {
+          room = new Map();
+          rooms.set(roomCode, room);
+        }
+        const entry: PeerEntry = {
+          clientId: localParticipant.clientId,
+          roomCode,
+          participant: localParticipant,
+          tracked: localParticipant.rolePreference === 'host',
+          handlers,
+        };
+        room.set(localParticipant.clientId, entry);
+        queueMicrotask(() => {
+          if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
+            handlers.onSubscribed();
+            if (entry.tracked) {
+              broadcastPresence(roomCode);
+            } else {
+              handlers.onPresenceSync(getTrackedParticipants(roomCode));
+            }
+          }
+        });
+
+        const forward = (callback: (target: PeerEntry) => void) => {
+          const peers = rooms.get(roomCode);
+          if (!peers) return;
+          for (const target of peers.values()) {
+            if (target.clientId !== localParticipant.clientId) {
+              callback(target);
+            }
+          }
+        };
+
+        return {
+          trackPresence: async (participant) => {
+            entry.participant = participant;
+            entry.tracked = true;
+            broadcastPresence(roomCode);
+          },
+          sendMove: async (move) => forward((target) => target.handlers.onMove(move)),
+          sendNewRound: async (msg) => forward((target) => target.handlers.onNewRound(msg)),
+          sendProfileUpdate: async (profile) =>
+            forward((target) => target.handlers.onProfileUpdate(profile)),
+          sendSnapshot: async (snapshot) =>
+            forward((target) => target.handlers.onSnapshot(snapshot)),
+          sendSnapshotRequest: async (request) =>
+            forward((target) => target.handlers.onSnapshotRequest(request)),
+          disconnect: async () => {
+            const current = rooms.get(roomCode);
+            if (!current) return;
+            const wasTracked = entry.tracked;
+            current.delete(localParticipant.clientId);
+            if (current.size === 0) {
+              rooms.delete(roomCode);
+            } else if (wasTracked) {
+              broadcastPresence(roomCode);
+            }
+          },
+        };
+      },
+    };
+
+    const hostHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+    const guestHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+
+    act(() => {
+      hostHook.result.current.setPlayerName('player1', 'Kyle');
+      guestHook.result.current.setPlayerName('player1', 'Ana');
+    });
+
+    let createdCode: string | null = null;
+    await act(async () => {
+      createdCode = hostHook.result.current.createOnlineRoom();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      guestHook.result.current.joinOnlineRoom(createdCode ?? '');
+      await Promise.resolve();
+    });
+
+    expect(hostHook.result.current.online.startingMark).toBe('O');
+    expect(guestHook.result.current.online.startingMark).toBe('O');
+    expect(hostHook.result.current.currentTurn).toBe('O');
+    expect(guestHook.result.current.currentTurn).toBe('O');
+    expect(hostHook.result.current.isOnlineWaitingForTurn).toBe(true);
+    expect(guestHook.result.current.isOnlineWaitingForTurn).toBe(false);
+
+    // Room creator (host / X) cannot move first when O won the random draw
+    act(() => {
+      hostHook.result.current.selectTile(0);
+    });
+    expect(hostHook.result.current.moveLog).toHaveLength(0);
+
+    // Guest (O) opens and wins row [0, 1, 2]
+    await act(async () => {
+      guestHook.result.current.selectTile(0);
+    });
+    expect(hostHook.result.current.board[0]).toBe('O');
+    expect(hostHook.result.current.currentTurn).toBe('X');
+
+    await act(async () => {
+      hostHook.result.current.selectTile(3);
+    });
+    await act(async () => {
+      guestHook.result.current.selectTile(1);
+    });
+    await act(async () => {
+      hostHook.result.current.selectTile(4);
+    });
+    await act(async () => {
+      guestHook.result.current.selectTile(2);
+    });
+
+    expect(hostHook.result.current.status).toBe('won');
+    expect(guestHook.result.current.status).toBe('won');
+    expect(hostHook.result.current.matchHistory[0]).toMatchObject({
+      mode: 'online',
+      winnerRole: 'player2',
+      winnerName: 'Ana',
+      winnerMark: 'O',
+      totalMoves: 5,
+    });
+    expect(hostHook.result.current.scoreboard.player2Wins).toBe(1);
+    expect(guestHook.result.current.scoreboard.player2Wins).toBe(1);
+
+    // Next round picks a fresh random starting mark ('X') and syncs across both players
+    await act(async () => {
+      hostHook.result.current.startNewRound();
+    });
+    expect(hostHook.result.current.currentTurn).toBe('X');
+    expect(guestHook.result.current.currentTurn).toBe('X');
   });
 
   it('reports missing_config safely when Supabase env vars are absent', () => {
@@ -348,5 +556,324 @@ describe('useTicTacToeGame', () => {
         joinedAt: initialParticipant.joinedAt,
       }),
     );
+  });
+
+  it('rejects joining an uncreated room without tracking presence and disconnects guest after reconnect grace expires', async () => {
+    vi.useFakeTimers();
+
+    interface PeerEntry {
+      clientId: string;
+      participant: OnlineParticipant;
+      tracked: boolean;
+      handlers: OnlineRoomHandlers;
+    }
+
+    const rooms = new Map<string, Map<string, PeerEntry>>();
+    const trackSpy = vi.fn();
+    const getTracked = (roomCode: string) =>
+      [...(rooms.get(roomCode)?.values() ?? [])]
+        .filter((entry) => entry.tracked)
+        .map((entry) => entry.participant);
+    const broadcastPresence = (roomCode: string) => {
+      const room = rooms.get(roomCode);
+      if (!room) return;
+      const participants = getTracked(roomCode);
+      for (const entry of room.values()) {
+        entry.handlers.onPresenceSync(participants);
+      }
+    };
+
+    const transport: OnlineRoomTransport = {
+      isConfigured: () => true,
+      connect: ({ roomCode, localParticipant, handlers }) => {
+        let room = rooms.get(roomCode);
+        if (!room) {
+          room = new Map();
+          rooms.set(roomCode, room);
+        }
+        const entry: PeerEntry = {
+          clientId: localParticipant.clientId,
+          participant: localParticipant,
+          tracked: localParticipant.rolePreference === 'host',
+          handlers,
+        };
+        room.set(localParticipant.clientId, entry);
+        queueMicrotask(() => {
+          if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
+            handlers.onSubscribed();
+            if (entry.tracked) {
+              broadcastPresence(roomCode);
+            } else {
+              handlers.onPresenceSync(getTracked(roomCode));
+            }
+          }
+        });
+
+        return {
+          trackPresence: async (participant) => {
+            trackSpy(participant);
+            entry.participant = participant;
+            entry.tracked = true;
+            broadcastPresence(roomCode);
+          },
+          sendMove: async () => undefined,
+          sendNewRound: async () => undefined,
+          sendProfileUpdate: async () => undefined,
+          sendSnapshot: async () => undefined,
+          sendSnapshotRequest: async () => undefined,
+          disconnect: async () => {
+            const current = rooms.get(roomCode);
+            if (!current) return;
+            const wasTracked = entry.tracked;
+            current.delete(localParticipant.clientId);
+            if (current.size === 0) {
+              rooms.delete(roomCode);
+            } else if (wasTracked) {
+              broadcastPresence(roomCode);
+            }
+          },
+        };
+      },
+    };
+
+    // Trying to join a room nobody created must fail with room_not_found without tracking presence.
+    const guestHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+    await act(async () => {
+      expect(guestHook.result.current.joinOnlineRoom('FAKE99')).toBe(true);
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.status).toBe('error');
+    expect(guestHook.result.current.online.errorCode).toBe('room_not_found');
+    expect(guestHook.result.current.online.localSeat).toBeNull();
+    expect(trackSpy).not.toHaveBeenCalled();
+
+    // Once a host creates a room, guest can join; if host leaves, guest waits for the grace window then disconnects.
+    const hostHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+    let createdCode: string | null = null;
+    await act(async () => {
+      createdCode = hostHook.result.current.createOnlineRoom();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      guestHook.result.current.joinOnlineRoom(createdCode ?? '');
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.status).toBe('connected');
+    expect(guestHook.result.current.online.localSeat).toBe('player2');
+
+    await act(async () => {
+      hostHook.result.current.leaveOnlineRoom();
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.status).toBe('waiting');
+    expect(guestHook.result.current.online.errorCode).toBeNull();
+
+    await act(async () => {
+      vi.advanceTimersByTime(ONLINE_HOST_RECONNECT_GRACE_MS);
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.status).toBe('error');
+    expect(guestHook.result.current.online.errorCode).toBe('disconnected');
+  });
+
+  it('persists active room state in sessionStorage so host and guest reloads reconnect without losing progress', async () => {
+    vi.useFakeTimers();
+    stubStartingMarkSequence(['X', 'O']);
+
+    interface PeerEntry {
+      clientId: string;
+      participant: OnlineParticipant;
+      tracked: boolean;
+      handlers: OnlineRoomHandlers;
+    }
+
+    const rooms = new Map<string, Map<string, PeerEntry>>();
+    const getTracked = (roomCode: string) =>
+      [...(rooms.get(roomCode)?.values() ?? [])]
+        .filter((entry) => entry.tracked)
+        .map((entry) => entry.participant);
+    const broadcastPresence = (roomCode: string) => {
+      const room = rooms.get(roomCode);
+      if (!room) return;
+      const participants = getTracked(roomCode);
+      for (const entry of room.values()) {
+        entry.handlers.onPresenceSync(participants);
+      }
+    };
+
+    const transport: OnlineRoomTransport = {
+      isConfigured: () => true,
+      connect: ({ roomCode, localParticipant, handlers }) => {
+        let room = rooms.get(roomCode);
+        if (!room) {
+          room = new Map();
+          rooms.set(roomCode, room);
+        }
+        const entry: PeerEntry = {
+          clientId: localParticipant.clientId,
+          participant: localParticipant,
+          tracked: localParticipant.rolePreference === 'host',
+          handlers,
+        };
+        room.set(localParticipant.clientId, entry);
+        queueMicrotask(() => {
+          if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
+            handlers.onSubscribed();
+            if (entry.tracked) {
+              broadcastPresence(roomCode);
+            } else {
+              handlers.onPresenceSync(getTracked(roomCode));
+            }
+          }
+        });
+
+        const forward = (callback: (target: PeerEntry) => void) => {
+          const peers = rooms.get(roomCode);
+          if (!peers) return;
+          for (const target of peers.values()) {
+            if (target.clientId !== localParticipant.clientId) {
+              callback(target);
+            }
+          }
+        };
+
+        return {
+          trackPresence: async (participant) => {
+            entry.participant = participant;
+            entry.tracked = true;
+            broadcastPresence(roomCode);
+          },
+          sendMove: async (move) => forward((target) => target.handlers.onMove(move)),
+          sendNewRound: async (msg) => forward((target) => target.handlers.onNewRound(msg)),
+          sendProfileUpdate: async (profile) =>
+            forward((target) => target.handlers.onProfileUpdate(profile)),
+          sendSnapshot: async (snapshot) =>
+            forward((target) => target.handlers.onSnapshot(snapshot)),
+          sendSnapshotRequest: async (request) =>
+            forward((target) => target.handlers.onSnapshotRequest(request)),
+          disconnect: async () => {
+            const current = rooms.get(roomCode);
+            if (!current) return;
+            const wasTracked = entry.tracked;
+            current.delete(localParticipant.clientId);
+            if (current.size === 0) {
+              rooms.delete(roomCode);
+            } else if (wasTracked) {
+              broadcastPresence(roomCode);
+            }
+          },
+        };
+      },
+    };
+
+    // Host creates a room and reloads while waiting for an opponent.
+    let hostHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+    act(() => {
+      hostHook.result.current.setPlayerName('player1', 'Kyle');
+    });
+
+    let createdCode: string | null = null;
+    await act(async () => {
+      createdCode = hostHook.result.current.createOnlineRoom();
+      await Promise.resolve();
+    });
+    const hostClientId = hostHook.result.current.online.localClientId;
+    expect(window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY)).toBeTruthy();
+
+    hostHook.unmount();
+    hostHook = renderHook(() =>
+      useTicTacToeGame(defaultNames, { initialRoomCode: createdCode, transport }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(hostHook.result.current.online.roomCode).toBe(createdCode);
+    expect(hostHook.result.current.online.status).toBe('waiting');
+    expect(hostHook.result.current.online.localSeat).toBe('player1');
+    expect(hostHook.result.current.online.localClientId).toBe(hostClientId);
+
+    // Guest joins, both play a move, and guest reloads its tab.
+    let guestHook = renderHook(() =>
+      useTicTacToeGame(defaultNames, { initialRoomCode: createdCode, transport }),
+    );
+    expect(guestHook.result.current.online.roomCode).toBeNull();
+    expect(guestHook.result.current.online.invitedRoomCode).toBe(createdCode);
+
+    await act(async () => {
+      guestHook.result.current.setPlayerName('player1', 'Ana');
+      guestHook.result.current.joinOnlineRoom(createdCode ?? '');
+      await Promise.resolve();
+    });
+    expect(hostHook.result.current.online.status).toBe('connected');
+    expect(guestHook.result.current.online.status).toBe('connected');
+
+    await act(async () => {
+      hostHook.result.current.selectTile(0);
+    });
+    expect(guestHook.result.current.board[0]).toBe('X');
+
+    // Save each tab's session snapshot separately to simulate isolated browser tab sessionStorage.
+    const hostSavedSession = JSON.stringify({
+      roomCode: createdCode,
+      rolePreference: 'host',
+      clientId: hostClientId,
+      roundSeq: hostHook.result.current.online.roundSeq,
+      startingMark: hostHook.result.current.online.startingMark,
+      board: hostHook.result.current.board,
+      moveLog: hostHook.result.current.moveLog,
+      matchHistory: hostHook.result.current.matchHistory,
+    });
+    const guestSavedSession = JSON.stringify({
+      roomCode: createdCode,
+      rolePreference: 'guest',
+      clientId: guestHook.result.current.online.localClientId,
+      roundSeq: guestHook.result.current.online.roundSeq,
+      startingMark: guestHook.result.current.online.startingMark,
+      board: guestHook.result.current.board,
+      moveLog: guestHook.result.current.moveLog,
+      matchHistory: guestHook.result.current.matchHistory,
+    });
+
+    // Reload guest tab with guest's tab sessionStorage.
+    guestHook.unmount();
+    window.sessionStorage.setItem(TIC_TAC_TOE_SESSION_STORAGE_KEY, guestSavedSession);
+    guestHook = renderHook(() =>
+      useTicTacToeGame(defaultNames, { initialRoomCode: createdCode, transport }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.roomCode).toBe(createdCode);
+    expect(guestHook.result.current.online.status).toBe('connected');
+    expect(guestHook.result.current.online.localSeat).toBe('player2');
+    expect(guestHook.result.current.board[0]).toBe('X');
+
+    // Reload host tab within the reconnect grace window: guest waits briefly then reconnects.
+    hostHook.unmount();
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await Promise.resolve();
+    });
+    expect(guestHook.result.current.online.status).toBe('waiting');
+
+    window.sessionStorage.setItem(TIC_TAC_TOE_SESSION_STORAGE_KEY, hostSavedSession);
+    hostHook = renderHook(() =>
+      useTicTacToeGame(defaultNames, { initialRoomCode: createdCode, transport }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(hostHook.result.current.online.status).toBe('connected');
+    expect(guestHook.result.current.online.status).toBe('connected');
+    expect(hostHook.result.current.board[0]).toBe('X');
+    expect(guestHook.result.current.board[0]).toBe('X');
+
+    // Explicit leave clears the tab session so a subsequent reload returns to setup.
+    await act(async () => {
+      guestHook.result.current.leaveOnlineRoom();
+      hostHook.result.current.leaveOnlineRoom();
+    });
+    expect(window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY)).toBeNull();
   });
 });

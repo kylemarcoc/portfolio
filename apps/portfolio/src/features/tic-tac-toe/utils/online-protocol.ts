@@ -33,6 +33,7 @@ export interface OnlineMoveMessage {
 export interface OnlineNewRoundMessage {
   clientId: string;
   nextRoundSeq: number;
+  startingMark: PlayerMark;
 }
 
 export interface OnlineProfileMessage {
@@ -44,6 +45,7 @@ export interface OnlineProfileMessage {
 export interface OnlineSnapshotMessage {
   clientId: string;
   roundSeq: number;
+  startingMark: PlayerMark;
   board: BoardState;
   moveLog: readonly MoveRecord[];
 }
@@ -102,6 +104,22 @@ export function generateRoomCode(): string {
   return result.join('');
 }
 
+/** Picks a random starting mark ('X' or 'O') with uniform probability. */
+export function pickRandomStartingMark(randomFn?: () => number): PlayerMark {
+  if (randomFn) {
+    return randomFn() < 0.5 ? 'X' : 'O';
+  }
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.getRandomValues === 'function'
+  ) {
+    const bytes = new Uint8Array(1);
+    globalThis.crypto.getRandomValues(bytes);
+    return (bytes[0] ?? 0) % 2 === 0 ? 'X' : 'O';
+  }
+  return Math.random() < 0.5 ? 'X' : 'O';
+}
+
 /** Generates a per-tab opaque identifier for distinguishing clients in the same room. */
 export function generateOpaqueClientId(): string {
   if (
@@ -149,11 +167,23 @@ export function parsePresenceState(rawState: unknown): OnlineParticipant[] {
       const fallbackColor =
         rolePreference === 'host' ? DEFAULT_PLAYER1_COLOR : DEFAULT_PLAYER2_COLOR;
       const color = normalizeHexColor(rawEntry.color, fallbackColor);
+      const startingMark: PlayerMark | undefined =
+        rawEntry.startingMark === 'X' || rawEntry.startingMark === 'O'
+          ? rawEntry.startingMark
+          : undefined;
 
       const existing = byClientId.get(clientId);
       if (!existing) {
-        byClientId.set(clientId, { clientId, rolePreference, joinedAt, name, color });
+        byClientId.set(clientId, {
+          clientId,
+          rolePreference,
+          joinedAt,
+          name,
+          color,
+          ...(startingMark ? { startingMark } : {}),
+        });
       } else {
+        const resolvedStartingMark = startingMark ?? existing.startingMark;
         byClientId.set(clientId, {
           clientId,
           rolePreference:
@@ -161,6 +191,7 @@ export function parsePresenceState(rawState: unknown): OnlineParticipant[] {
           joinedAt: Math.min(existing.joinedAt, joinedAt),
           name: name || existing.name,
           color,
+          ...(resolvedStartingMark ? { startingMark: resolvedStartingMark } : {}),
         });
       }
     }
@@ -246,11 +277,6 @@ export function parseBroadcastMove(payload: unknown): OnlineMoveMessage | null {
     return null;
   }
 
-  const expectedMark = getTurnMark(payload.moveNumber - 1);
-  if (payload.mark !== expectedMark) {
-    return null;
-  }
-
   const fallbackColor = payload.mark === 'X' ? DEFAULT_PLAYER1_COLOR : DEFAULT_PLAYER2_COLOR;
 
   return {
@@ -276,13 +302,15 @@ export function parseBroadcastNewRound(payload: unknown): OnlineNewRoundMessage 
     !payload.clientId.trim() ||
     typeof payload.nextRoundSeq !== 'number' ||
     !Number.isSafeInteger(payload.nextRoundSeq) ||
-    payload.nextRoundSeq < 2
+    payload.nextRoundSeq < 2 ||
+    (payload.startingMark !== 'X' && payload.startingMark !== 'O')
   ) {
     return null;
   }
   return {
     clientId: payload.clientId,
     nextRoundSeq: payload.nextRoundSeq,
+    startingMark: payload.startingMark,
   };
 }
 
@@ -325,6 +353,7 @@ export function parseBroadcastSnapshot(payload: unknown): OnlineSnapshotMessage 
     typeof payload.roundSeq !== 'number' ||
     !Number.isSafeInteger(payload.roundSeq) ||
     payload.roundSeq < 1 ||
+    (payload.startingMark !== 'X' && payload.startingMark !== 'O') ||
     !isValidBoardArray(payload.board) ||
     !Array.isArray(payload.moveLog) ||
     payload.moveLog.length > 9
@@ -332,6 +361,7 @@ export function parseBroadcastSnapshot(payload: unknown): OnlineSnapshotMessage 
     return null;
   }
 
+  const startingMark: PlayerMark = payload.startingMark;
   const parsedMoves: MoveRecord[] = [];
   for (let index = 0; index < payload.moveLog.length; index += 1) {
     const rawMove = payload.moveLog[index];
@@ -351,7 +381,7 @@ export function parseBroadcastSnapshot(payload: unknown): OnlineSnapshotMessage 
     }
 
     const expectedMoveNumber = index + 1;
-    const expectedMark = getTurnMark(index);
+    const expectedMark = getTurnMark(index, startingMark);
     if (rawMove.mark !== expectedMark) {
       return null;
     }
@@ -377,6 +407,7 @@ export function parseBroadcastSnapshot(payload: unknown): OnlineSnapshotMessage 
   return {
     clientId: payload.clientId,
     roundSeq: payload.roundSeq,
+    startingMark,
     board: payload.board.map(parseCellValue),
     moveLog: parsedMoves,
   };
