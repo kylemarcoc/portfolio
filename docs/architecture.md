@@ -8,7 +8,7 @@ supported Node version and the locked npm version. CI uses Node 22.
 
 | Location            | Workspace               | Responsibility                                          |
 | ------------------- | ----------------------- | ------------------------------------------------------- |
-| `apps/portfolio`    | `@portfolio/site`       | Personal portfolio, content, theme, and translations    |
+| `apps/portfolio`    | `@portfolio/site`       | Personal portfolio and online Tic Tac Toe               |
 | `apps/storefront`   | `@portfolio/storefront` | Catalog demo, cart, API integration, and translations   |
 | `apps/sanitiser`    | `@portfolio/sanitiser`  | Next.js UI and Node API for temporary PDF sanitisation  |
 | `apps/storybook`    | `@portfolio/storybook`  | Shared component documentation and previews             |
@@ -26,9 +26,10 @@ ranges. Refer to source and configuration when inspecting the architecture.
 
 - **Portfolio and storefront** use React with Vite and React Router. Their
   `src/app/` directories own app setup, and `src/routes/` holds page composition.
-  Portfolio sections live with their routes. Storefront already uses a feature
-  boundary. Its [shop page](../apps/storefront/src/routes/ShopPage/ShopPage.tsx)
-  and [store setup](../apps/storefront/src/app/store/index.ts) consume the public
+  Portfolio home sections live with their route. The game page consumes the
+  public [Tic Tac Toe module](../apps/portfolio/src/features/tic-tac-toe/index.ts).
+  The portfolio's `src/shared/` holds UI, content, and helpers reused within
+  the app. The storefront's shop page and store setup consume the public
   [cart module](../apps/storefront/src/features/cart/index.ts).
 - **Sanitiser** uses Next.js App Router. `src/app/` owns pages, layouts, and HTTP
   route adapters. `src/features/workflow/` owns the user workflow and its server
@@ -62,21 +63,6 @@ behavior, and contracts together so a change can usually stay within one feature
   `@portfolio/ui` for reusable UI across workspaces. The sanitiser can continue
   using `lib/` for app-wide helpers and `server/` for server-only infrastructure.
 
-The storefront illustrates where a future app-local shared module would fit.
-`shared/` is the proposed addition here.
-
-```text
-apps/storefront/src/
-├── app/                    # Router, providers, and store setup
-├── routes/ShopPage/        # Composes the shop
-├── features/cart/
-│   ├── index.ts            # Public cart API
-│   ├── components/
-│   ├── hooks/
-│   └── api/
-└── shared/                 # Add for reuse across features within this app
-```
-
 ### Imports and cross-feature communication
 
 - In Vite apps, the router in `app/` imports pages from `routes/`. App setup
@@ -105,8 +91,7 @@ apps/storefront/src/
 
 ### Exceptions and incremental adoption
 
-- Portfolio layout and routes currently share profile data and layout styles.
-  The storefront shop route imports the app store's types. Keep these dependencies
+- The storefront shop route imports the app store's types. Keep this dependency
   at the app and route composition layer. When extracting a feature, pass data
   or actions in through its public interface and leave app wiring with the route.
   Keep the route and its public behavior stable as ownership moves.
@@ -114,11 +99,12 @@ apps/storefront/src/
   capability gains an independent workflow or a second route needs it. Move
   app-local shared code when reuse is clear. Introduce folders and public
   exports as callers need them.
-- [Oxlint](../.oxlintrc.json) restricts common deep feature imports and some
-  imports into `app/` and `routes/`. The apps currently lack a `src/shared/`
-  layer. The proposed shared boundary and rules for acyclic feature imports
-  rely on review. Record any exception alongside the boundary it crosses,
-  with the reason and when it can be removed if temporary.
+- [Oxlint](../.oxlintrc.json) restricts common deep feature imports, imports
+  from feature, lib, and server modules into app wiring and routes, and imports
+  from shared modules into app wiring, routes, and features. Its
+  `import/no-cycle` rule checks for cycles. Review boundary imports that fall
+  outside the configured patterns. Record exceptions at the boundary with
+  the reason and removal criteria when temporary.
 
 See [Feature structure](feature-structure.md) for folder conventions,
 [Component guidelines](component-guidelines.md) for React composition, and
@@ -134,6 +120,11 @@ See [Feature structure](feature-structure.md) for folder conventions,
   passed to tasks in strict mode and included in cache keys. `STORYBOOK_BASE_PATH`
   selects Storybook's asset base. `VERCEL` is also a build input because it affects
   Storybook's default base and the Vite apps' development links.
+- Tic Tac Toe reads its public Supabase configuration at portfolio build time.
+  The committed Turbo build inputs and Pages workflow omit those variables.
+  The Vercel portfolio service calls its workspace build directly and can
+  receive those values as build environment variables.
+  [Portfolio environment configuration](../README.md#environment-configuration)
 - Keep runtime secrets on the server. See [Security](security.md#secrets-and-deployment)
   for configuration boundaries and [Testing strategy](testing-strategy.md#choosing-checks)
   for build and deployment checks.
@@ -148,7 +139,8 @@ artifact layout.
   a handoff page at `/portfolio/sanitiser/` for the separately hosted Next.js
   Node.js runtime. Preserve these bases and use standard links across apps.
 - GitHub Pages has one site-level 404 fallback, which serves the portfolio. The
-  deployed app roots have static files, but unknown or unbuilt nested paths under
+  portfolio router can render `/portfolio/tic-tac-toe` from that fallback.
+  The deployed app roots have static files, but unknown or unbuilt nested paths under
   `/portfolio/storefront/` or `/portfolio/storybook/` fall back to the portfolio. The
   sanitiser handoff is a single static page. Its runtime host serves the Next.js
   routes and API at the configured base path.
@@ -165,7 +157,8 @@ The storefront's [home link](../apps/storefront/src/app/App.tsx) returns to
 `/portfolio/` on the deployed origin. Standalone Vite development uses the
 portfolio's port 5173. Under `vercel dev`, links use the shared origin.
 The portfolio's selected-work links remain hidden, and the sanitiser has no
-cross-app navigation.
+cross-app navigation. Tic Tac Toe is reachable by direct URL while its
+header navigation link is hidden.
 
 ### Vercel services
 
@@ -202,9 +195,10 @@ Both variables are Turbo build inputs. Vite exposes only the non-secret `VERCEL`
 flag to choose shared-origin development links. Standalone development keeps its
 existing ports. GitHub Pages bases and the release workflow remain supported.
 
-The four services use public links for browser navigation. Storefront calls the
-external DummyJSON API, and the sanitiser calls Supabase and Inngest using
-server-only configuration. Any future server calls between services need a
+The four services use public links for browser navigation. The portfolio game
+uses Supabase Realtime in the browser, storefront calls the external DummyJSON
+API, and the sanitiser calls Supabase and Inngest using server-only
+configuration. Any future server calls between services need a
 caller-side binding, with the injected URL read in a function at runtime.
 See [API design](api-design.md) for the existing integrations.
 See [service bindings](https://vercel.com/docs/services/bindings).

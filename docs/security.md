@@ -16,10 +16,11 @@ app and keep privileged code behind the server boundary. [OWASP Authorization](h
 
 The portfolio and storefront are public Vite apps. The contact form opens an
 encoded `mailto:` draft with a configured recipient, and storefront calls the
-public DummyJSON demo API without application credentials. Storybook is a
-public static catalog. Sanitiser is the Next.js 16 service that processes
-private session data. Keep browser imports client-safe and keep the Supabase
-2 and Inngest 4 integrations in server code. [Architecture](architecture.md#application-layers-and-dependency-rules), [Feature structure](feature-structure.md#boundaries-and-public-apis)
+public DummyJSON demo API without application credentials. The portfolio game
+uses browser-side [Supabase Realtime](#portfolio-realtime). Storybook is a
+public static catalog. The Next.js 16 sanitiser processes private session data
+and keeps its Supabase and Inngest integrations in server code.
+[Architecture](architecture.md#application-layers-and-dependency-rules), [Feature structure](feature-structure.md#boundaries-and-public-apis)
 
 ## Authentication and authorization
 
@@ -142,8 +143,8 @@ pixel limits. A PDF header only identifies likely file format. [Coding standards
   is also visible to its recipient. Keep private keys, credentials, and
   connection strings out of Git, client config, logs, artifacts, and caches.
   [Vite environment variables](https://vite.dev/guide/env-and-mode), [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
-- Configure Supabase and Inngest credentials in the server runtime. The
-  sanitiser's local environment files are ignored, and its committed
+- Configure the sanitiser's Supabase and Inngest credentials in the server
+  runtime. Its local environment files are ignored, and the committed
   [environment template](../apps/sanitiser/.env.example) documents the variable
   names. Builds and tests can run without live credentials. Use separate cloud
   environments for production and previews. Keep `INNGEST_DEV` local and use
@@ -153,6 +154,15 @@ pixel limits. A PDF header only identifies likely file format. [Coding standards
 See the [sanitiser deployment instructions](../apps/sanitiser/README.md#deploy-on-vercel)
 for runtime configuration and [Architecture](architecture.md#release-workflow)
 for GitHub Actions workflow permissions.
+
+## Portfolio Realtime
+
+Set only the public Supabase project URL and publishable key in the portfolio's
+Vite environment. Keep secret and service-role keys server-side. The game uses
+unauthenticated Realtime channels. Room visibility controls lobby discovery
+only. Treat room codes, player names and colors, and game messages as public
+game data. Keep credentials and sensitive data out of invites, player profiles,
+and Realtime payloads. [Environment template](../apps/portfolio/.env.example), [Realtime adapter](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.ts)
 
 ## Sanitiser session and file ownership
 
@@ -174,7 +184,7 @@ for GitHub Actions workflow permissions.
   previously issued URL can remain usable until expiry or object removal. The
   JSON route helpers send `Cache-Control: no-store`, and the browser bypasses
   its cache for file downloads. Verify actual Storage response caching
-  separately. [JSON helpers](../apps/sanitiser/src/lib/utils.ts), [Supabase private buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals)
+  separately. [JSON helpers](../apps/sanitiser/src/lib/http-responses.ts), [Supabase private buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals)
 - Clear-session revokes access first and deletes existing files. Inactive
   sessions expire after one hour. Scheduled cleanup retries removal and retains
   expired session records for three additional hours to find late uploads and

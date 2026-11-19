@@ -146,6 +146,8 @@ framework, tool, or compatibility requirement calls for an exception, record
 the reason near the affected code or boundary. For a temporary exception,
 record what would allow its removal.
 
-Import grouping, filename conventions, type-only import style, assertion safety,
-and dependency cycles rely on code review. Automated checks for those conventions
-would require additional tooling or lint rules.
+Import grouping, filename conventions, type-only import style, and the safety
+of individual assertions rely on code review. Oxlint checks dependency cycles
+through `import/no-cycle`. See
+[Architecture](architecture.md#exceptions-and-incremental-adoption) for lint
+coverage of import boundaries.

@@ -22,7 +22,7 @@
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Route or app        | Page composition, app providers, shell layout, navigation, and translated app copy. Use the existing Vite `routes/` or Next.js `app/` structure. |
 | Feature             | UI with feature terminology, state, or business rules. Use the feature root for a small feature and `components/` as it grows.                   |
-| App-local shared UI | Use `src/shared/components/` for domain-independent UI with a concrete second consumer in one app. This layer is a target convention.            |
+| App-local shared UI | Use `src/shared/components/` for domain-independent UI with a concrete second consumer in one app, as the portfolio does.                        |
 | Cross-workspace UI  | Use `packages/ui/src/components/` for primitives and layouts that work across apps without app dependencies.                                     |
 
 Keep small components in single files. Add a folder when styles, stories,
@@ -295,7 +295,7 @@ the manifests and lockfile when a new API depends on a specific version.
 The installed versions match the lockfile for React and React DOM 19.3.1,
 TypeScript 7.0.2, Tailwind CSS 4.3.5, Storybook 10.6.6, Vitest 5.1.0, and
 React Testing Library 16.3.3. Vite apps and shared UI use jsdom 30.1.3.
-The sanitiser keeps its app stylesheet and uses Node-based workflow tests.
+The sanitiser keeps its app stylesheet.
 See the [lockfile](../package-lock.json) and
 [Testing strategy](testing-strategy.md#frontend-validation).
 
@@ -317,20 +317,19 @@ See the [lockfile](../package-lock.json) and
   with assistive technology and choose an approach that preserves dismissal,
   portals, and focus restoration. See
   [PopupDialog](../packages/ui/src/components/PopupDialog/PopupDialog.tsx).
-- App-local `shared/components/` and finer subfolders are optional future
-  organization. Add them as reuse warrants. Keep the existing package exports,
-  sanitiser filenames, and theme entry points as documented.
 
 ## Portfolio layout
 
 [AppLayout](../apps/portfolio/src/app/layout/AppLayout.tsx) renders `AppHeader`
 before the route outlet and `AppFooter` after it using shared landmarks. The
-header shows the profile name as a home link and keeps theme and language
-controls available on both the home and not-found routes. The footer shows the
+header shows the profile name as a home link and provides theme and language
+controls on every registered route. The footer shows the
 profile and a translated “Powered By” label with React, React Hook Form,
 TypeScript, Vite, and Tailwind CSS badges.
 
-The shared `Container` supplies the home page's width and responsive gutters.
-Semantic sections own their headings and navigation targets. `RevealSection`
+[PageContainer](../apps/portfolio/src/shared/components/PageContainer.tsx)
+wraps the shared `Container` with the portfolio's width and responsive
+gutters. The shell, home sections, and game page use it. Semantic sections
+own their headings and navigation targets. `RevealSection`
 supplies reveal behavior. Employer entries use muted `Card` surfaces, and the
 contact section pairs direct links with a message form inside a shared `Card`.

@@ -4,7 +4,8 @@ An npm-workspaces monorepo with three independently built apps and a Storybook
 catalog.
 
 - **Portfolio** presents Kyle Marco Cabiling's experience, skills, education,
-  résumé, and contact options, with light and dark themes.
+  résumé, and contact options, with light and dark themes. It also includes
+  online Tic Tac Toe powered by Supabase Realtime.
 - **Storefront** is a catalog demo with filters, pagination, and a cart that
   resets on reload. It reads product data from DummyJSON.
 - **Sanitiser** lets users review findings in PDFs and export redacted or
@@ -59,11 +60,14 @@ Next.js or Storybook if either selects a different port.
 ### Environment configuration
 
 Portfolio, storefront, and Storybook run locally without an environment file.
-For optional Online Tic Tac Toe multiplayer in the portfolio app, copy
+To connect the portfolio's Tic Tac Toe game to Supabase Realtime, copy
 [its environment template](./apps/portfolio/.env.example) to
 `apps/portfolio/.env.local` and set the public `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_PUBLISHABLE_KEY` values (`VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
-from Supabase Connect snippets is also supported).
+from Supabase Connect snippets is also supported). Open
+`/portfolio/tic-tac-toe` to create or join a room. See
+[Architecture](./docs/architecture.md#build-configuration) for deployed builds.
+
 The storefront needs network access to DummyJSON to populate its catalog.
 Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base. The Vite apps
 expose the nonsecret `VERCEL` flag to select development links.
@@ -72,15 +76,16 @@ For a working sanitiser session, use the
 [environment template](./apps/sanitiser/.env.example) and follow the
 [local setup guide](./apps/sanitiser/README.md#local-development-and-checks) to
 configure `apps/sanitiser/.env.local`, initialise a development Supabase project,
-and start the Inngest dev server. Keep Supabase and Inngest credentials
-server-side. Treat `VITE_*` and `NEXT_PUBLIC_*` values as public. The sanitiser
-build and tests can run without live credentials.
+and start the Inngest dev server. Keep the sanitiser's Supabase and Inngest
+credentials server-side. Treat `VITE_*` and `NEXT_PUBLIC_*` values as public.
+The sanitiser build and tests can run without live credentials.
 
 ## Project structure
 
 ```text
 apps/
-  portfolio/src/        app/ for setup and providers, routes/ for pages and content
+  portfolio/src/        app/ and routes/, with features/tic-tac-toe/ for the game
+                        and shared/ for portfolio-wide UI, content, and helpers
   storefront/src/       app/ and routes/, with features/cart/ for cart behavior
   sanitiser/src/        app/ for Next.js pages and API routes, features/workflow/,
                         server/ for Node.js integrations, lib/ for app helpers
@@ -92,13 +97,13 @@ docs/                   repository guides
 ```
 
 Apps consume shared UI through [`@portfolio/ui`](./packages/ui/README.md) and
-keep app code in the owning workspace. The recommended `src/shared/` layer
-is a future option for reuse within an app. See the current layouts in
+keep app code in the owning workspace. Use an app-local `src/shared/` layer
+when multiple parts of one app need the same feature-independent code. See
 [Architecture](./docs/architecture.md#current-architecture) and
 [Feature structure](./docs/feature-structure.md#current-repository-patterns).
 
 For portfolio content changes, start with
-[portfolioData.ts](./apps/portfolio/src/routes/portfolioData.ts) and the
+[portfolio-data.ts](./apps/portfolio/src/shared/content/portfolio-data.ts) and the
 [locale files](./apps/portfolio/src/app/locales/).
 
 ## Checks and builds

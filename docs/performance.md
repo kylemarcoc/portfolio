@@ -150,6 +150,11 @@ automatic reload loops or losing unsaved work. See
 [React Suspense](https://react.dev/reference/react/Suspense) and
 [Vite load error handling](https://vite.dev/guide/build#load-error-handling).
 
+The portfolio's game route is statically imported. Its
+[Realtime adapter](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.ts)
+loads Supabase's client library when a configured lobby or room connection
+starts.
+
 The sanitiser uses Next.js 16.4.5 App Router. Keep the route and layout in the
 framework's segment structure and client boundaries narrow. Let Next.js
 split routes. Use `loading.tsx` or targeted Suspense for a segment waiting
@@ -157,7 +162,9 @@ on server content, and `error.tsx` where segment recovery is needed.
 Use `next/dynamic` for a measured optional Client Component and a dynamic
 `import()` for a library needed only by an action. Place the dynamic component
 import inside a Client Component when splitting client code. Keep the PDF
-engine and private workflow operations on the server. See
+engine and private workflow operations on the server. The PDF engine loads
+when the [background job](../apps/sanitiser/src/features/workflow/jobs.ts)
+reaches PDF processing. See
 [Next.js lazy loading](https://nextjs.org/docs/app/guides/lazy-loading),
 [loading UI](https://nextjs.org/docs/app/api-reference/file-conventions/loading),
 [error UI](https://nextjs.org/docs/app/api-reference/file-conventions/error),

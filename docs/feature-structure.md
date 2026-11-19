@@ -146,10 +146,18 @@ src/
   Portfolio and storefront each own their English and Filipino locale files in
   `src/app/locales/`. Update both locales together when changing UI copy.
 - `src/routes/` holds page components and their tests. The portfolio
-  [router](../apps/portfolio/src/app/router/index.tsx) registers the home and
-  catch-all routes. Keep inactive pages and hidden sections inactive during
-  refactors. Portfolio content lives in
-  [portfolioData.ts](../apps/portfolio/src/routes/portfolioData.ts).
+  [router](../apps/portfolio/src/app/router/index.tsx) registers home,
+  Tic Tac Toe, and a catch-all route. Keep inactive pages and hidden sections
+  inactive during refactors.
+- The portfolio's
+  [Tic Tac Toe page](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.tsx)
+  handles the `room` search parameter and renders the game through its
+  [feature entry point](../apps/portfolio/src/features/tic-tac-toe/index.ts).
+  The feature owns the game UI, rules, room state, Realtime adapter, and tests.
+- The portfolio's `src/shared/` holds the page container in `components/`,
+  [portfolio-data.ts](../apps/portfolio/src/shared/content/portfolio-data.ts)
+  in `content/`, and language and storage helpers in `lib/`. App wiring and
+  route consumers import from shared modules directly.
 - Storefront's [cart feature](../apps/storefront/src/features/cart/index.ts)
   exposes its components, hooks, reducer, and utilities to the shop route.
   DummyJSON transport is in `api/` and TanStack Query hooks are in `hooks/`.
@@ -196,8 +204,8 @@ in the consuming workspace. See [Component guidelines](component-guidelines.md).
 - Adopt the folder and naming defaults as features grow. Existing layouts such
   as the sanitiser's root-level `schemas.ts` and `types.ts` can stay while
   their responsibilities remain clear.
-- The apps currently have no `src/shared/` layer. Introduce it when there is
-  concrete reuse within an app. If browser code outside the sanitiser workflow
-  needs a public entry point, expose a client-safe one. See
+- Follow the portfolio's `src/shared/` convention when introducing app-local
+  shared code elsewhere. If browser code outside the sanitiser workflow needs
+  a public entry point, expose a client-safe one. See
   [Architecture](architecture.md#exceptions-and-incremental-adoption) for
-  documenting exceptions and checking proposed boundaries.
+  boundary enforcement and exceptions.

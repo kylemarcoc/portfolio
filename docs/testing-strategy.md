@@ -11,11 +11,11 @@ boundary. See [AGENTS.md](../AGENTS.md) for required reading.
 These versions match the installed packages and the [lockfile](../package-lock.json).
 Keep the existing Vitest setup and use the test environment of the owning workspace.
 
-| Location                             | Setup and scope                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Portfolio, storefront, and shared UI | Vitest 5.1.0, React Testing Library 16.3.3, and jsdom 30.1.3. Tests import Vitest APIs explicitly and use Testing Library's `fireEvent` and explicit cleanup. [Portfolio config](../apps/portfolio/vite.config.js), [storefront config](../apps/storefront/vite.config.js), [UI config](../packages/ui/vitest.config.ts)  |
-| Sanitiser                            | Vitest 5.1.0 in Node. Workflow integration uses PGlite 0.5.15 with the repo schema and real PDF engine, substituting cloud storage transport and event delivery. [Workspace checks](../apps/sanitiser/README.md#local-development-and-checks), [workflow suite](../apps/sanitiser/src/features/workflow/workflow.test.ts) |
-| Storybook                            | Storybook 10.6.6 with `@storybook/react-vite` and `@storybook/addon-docs`. The workspace builds and type-checks the shared UI stories and has no test script. [Storybook config](../apps/storybook/.storybook/main.ts), [manifest](../apps/storybook/package.json)                                                        |
+| Location                             | Setup and scope                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Portfolio, storefront, and shared UI | Vitest 5.1.0, React Testing Library 16.3.3, and jsdom 30.1.3. Tests import Vitest APIs explicitly and use Testing Library's `fireEvent` and explicit cleanup. [Portfolio config](../apps/portfolio/vite.config.js), [storefront config](../apps/storefront/vite.config.js), [UI config](../packages/ui/vitest.config.ts)                                                    |
+| Sanitiser                            | Vitest 5.1.0 defaults to Node, with jsdom for workflow component tests. Workflow integration uses PGlite 0.5.15 with the repo schema and real PDF engine, substituting cloud storage transport and event delivery. [Workspace checks](../apps/sanitiser/README.md#local-development-and-checks), [workflow suite](../apps/sanitiser/src/features/workflow/workflow.test.ts) |
+| Storybook                            | Storybook 10.6.6 with `@storybook/react-vite` and `@storybook/addon-docs`. The workspace builds and type-checks the shared UI stories and has no test script. [Storybook config](../apps/storybook/.storybook/main.ts), [manifest](../apps/storybook/package.json)                                                                                                          |
 
 Storybook brings in `@testing-library/user-event` 14.6.8 and
 `@testing-library/jest-dom` 6.9.1 transitively. The app and UI test workspaces
@@ -214,6 +214,11 @@ bundle. [Component guidelines](component-guidelines.md#storybook-testing-and-per
   Isolate tests that run a global scan so earlier fixtures cannot affect the
   result. Close database connections and other resources during teardown.
 
+Portfolio Tic Tac Toe tests use injected transports to exercise room and lobby
+behavior without a live connection. The adapter suite stubs Supabase channels,
+and the route suite covers localized rendering and invite URLs.
+[Adapter tests](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.test.ts), [Game hook tests](../apps/portfolio/src/features/tic-tac-toe/hooks/useTicTacToeGame.test.ts), [Route tests](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.test.tsx)
+
 ## Browser end-to-end testing
 
 Run the manual release checks against the built app. If recurring regression
@@ -381,6 +386,10 @@ Check the built site at its deployed base. Record any checks you could not compl
   during these checks.
 - Switch English/Filipino in the portfolio and storefront. Verify the portfolio theme toggle and
   persisted preference, and inspect narrow and wide layouts.
+- Open and reload `/portfolio/tic-tac-toe`. In a build with Supabase Realtime
+  configured, use two browser contexts to check public room discovery, invite
+  joins, move and profile updates, and reconnect on reload. In an unconfigured
+  build, verify the game shows its configuration message.
 - Load the catalog, filter and paginate, add items up to stock limits, change
   quantities, remove items, and clear the cart. Check dialog keyboard behavior
   described in [Component guidelines](component-guidelines.md#interaction-and-accessibility).

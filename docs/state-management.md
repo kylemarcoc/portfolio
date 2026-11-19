@@ -197,12 +197,25 @@ still works for the current session. The provider updates `data-ui-theme`, the
 The portfolio and storefront use separate i18next instances. Locale resources
 and providers in each app are the source of truth for translated UI. The
 portfolio saves the selected language when storage is available and defaults to
-English. Keep theme and language controls available on its home and not-found
-routes. See [Feature structure](feature-structure.md#vite-apps) for locale files.
+English. The shared app layout provides theme and language controls on every
+registered route. See [Feature structure](feature-structure.md#vite-apps) for
+locale files.
 
 The [contact form](../apps/portfolio/src/routes/HomePage/ContactSection.tsx)
 uses React Hook Form with field rules and opens a prefilled email in the user's
 mail client.
+
+The [Tic Tac Toe game hook](../apps/portfolio/src/features/tic-tac-toe/hooks/useTicTacToeGame.ts)
+uses a reducer for game and room state and effects for Realtime subscriptions
+and browser storage. Player preferences use local storage. The active room,
+board, and match history are saved in tab-scoped session storage so the player
+can reconnect after a reload. Leaving clears the room session.
+
+The [game page](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.tsx)
+passes the URL's `room` parameter to the feature. An invite stages a room for
+explicit join confirmation. A matching saved room session can resume on
+reload. When the feature sets or clears the room code, the route replaces
+the URL while preserving other search parameters.
 
 ## Storefront
 
@@ -230,10 +243,15 @@ See the [shop page](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) and
 
 ## Sanitiser
 
-The [workflow hook](../apps/sanitiser/src/features/workflow/hooks/use-sanitiser-workflow.ts)
-owns interactive state, editable replacement drafts, and polling lifetimes. Keep
-both modes, the built-in sample document, finding search and filters, selected
-and excluded findings, rescan retention, and explicit approval before export.
+The [workflow reducer](../apps/sanitiser/src/features/workflow/workflow-reducer.ts)
+owns interactive transitions and editable replacement drafts. The
+[workflow hook](../apps/sanitiser/src/features/workflow/hooks/use-sanitiser-workflow.ts)
+dispatches those transitions and coordinates requests and polling. The
+[page preview hook](../apps/sanitiser/src/features/workflow/hooks/use-page-preview.ts)
+tracks the active page and preview revision, cancels obsolete reads, and
+revokes object URLs on cleanup. Keep both modes, the built-in sample document,
+finding search and filters, selected and excluded findings, rescan retention,
+and explicit approval before export.
 Cancel obsolete polling and ignore stale results when a workflow is reset.
 
 PostgreSQL owns session, review, and job state. Transitions lock the session row
