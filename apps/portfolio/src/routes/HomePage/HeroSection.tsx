@@ -1,6 +1,7 @@
-import { ArrowUpRight, FileText } from 'lucide-react';
+import { ArrowUpRight, FileText, Gamepad2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, RevealSection } from '@portfolio/ui';
+import { LinkButton } from '@portfolio/ui/router';
 import { profile } from '@/shared/content/portfolio-data';
 
 /** Hero introduction section with primary contact/resume actions and portrait. */
@@ -47,6 +48,14 @@ export function HeroSection({ newTabHintId }: { newTabHintId: string }) {
             <FileText aria-hidden="true" focusable="false" className="h-4 w-4" />
             {t('home.resumeLink')}
           </Link>
+          <LinkButton
+            to="/tic-tac-toe"
+            variant="secondary"
+            className="min-h-12 gap-2 rounded-ui-md border-ui-accent/40 bg-ui-accent/10 px-5 text-sm font-medium text-ui-accent hover:bg-ui-accent/15"
+          >
+            <Gamepad2 aria-hidden="true" focusable="false" className="h-4 w-4" />
+            {t('home.playGame')}
+          </LinkButton>
         </div>
       </div>
       <picture className="my-auto hidden lg:block lg:justify-self-end">

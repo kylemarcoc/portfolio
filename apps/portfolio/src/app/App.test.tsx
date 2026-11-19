@@ -159,4 +159,21 @@ describe('App shared UI integration', () => {
     });
     expect(await screen.findByText('Online na silid · Supabase Realtime')).toBeTruthy();
   });
+
+  it('navigates from the hero game button to the Tic Tac Toe page', () => {
+    window.history.replaceState({}, '', import.meta.env.BASE_URL);
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    );
+
+    const playGameLink = screen.getByRole('link', { name: 'Play a quick game' });
+    expect(playGameLink.getAttribute('href')).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
+
+    fireEvent.click(playGameLink);
+
+    expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
+    expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
+  });
 });

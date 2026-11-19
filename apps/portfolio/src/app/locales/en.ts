@@ -76,6 +76,7 @@ export const en = {
       messagePlaceholder: 'Tell me about your project, opportunity, or idea…',
       openEmailApp: 'Open email app',
       resumeLink: 'Resume (PDF)',
+      playGame: 'Play a quick game',
       opensInNewTab: 'Opens in a new tab',
       validation: {
         nameRequired: 'Enter your name.',

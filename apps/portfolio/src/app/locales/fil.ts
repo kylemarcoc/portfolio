@@ -90,6 +90,7 @@ export const fil: LocaleShape<typeof en> = {
       messagePlaceholder: 'Ikuwento ang iyong proyekto, oportunidad, o ideya…',
       openEmailApp: 'Buksan ang email app',
       resumeLink: 'Resume (PDF)',
+      playGame: 'Maglaro muna',
       opensInNewTab: 'Magbubukas sa bagong tab',
       validation: {
         nameRequired: 'Ilagay ang iyong pangalan.',
