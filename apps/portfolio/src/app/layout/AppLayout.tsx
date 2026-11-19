@@ -1,10 +1,24 @@
-import { Outlet } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AppHeader from './AppHeader';
 import AppFooter from './AppFooter';
 
 export default function AppLayout() {
   const { t } = useTranslation();
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    if (previousPathnameRef.current === pathname) return;
+    previousPathnameRef.current = pathname;
+
+    if (navigationType === 'POP' || hash) return;
+
+    const shouldReduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+  }, [pathname, hash, navigationType]);
 
   return (
     <div className="flex min-h-screen flex-col bg-ui-canvas text-ui-text">

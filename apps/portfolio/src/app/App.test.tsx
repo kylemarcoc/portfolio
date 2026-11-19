@@ -168,8 +168,9 @@ describe('App shared UI integration', () => {
     expect(await screen.findByText('Online na silid · Supabase Realtime')).toBeTruthy();
   });
 
-  it('navigates from the footer realtime demo link to the Tic Tac Toe page', () => {
+  it('navigates from the footer realtime demo link to the Tic Tac Toe page and scrolls to the top', () => {
     window.history.replaceState({}, '', import.meta.env.BASE_URL);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     render(
       <AppProviders>
         <App />
@@ -185,5 +186,42 @@ describe('App shared UI integration', () => {
     expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(demoLink.getAttribute('aria-current')).toBe('page');
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'smooth' });
+
+    vi.mocked(window.scrollTo).mockClear();
+    window.history.replaceState({}, '', import.meta.env.BASE_URL);
+    fireEvent(window, new PopStateEvent('popstate'));
+
+    expect(window.location.pathname).toBe(import.meta.env.BASE_URL);
+    expect(screen.getByRole('heading', { name: 'About me' })).toBeTruthy();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('respects reduced motion when the footer realtime demo link scrolls to the top', () => {
+    window.history.replaceState({}, '', import.meta.env.BASE_URL);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) =>
+        Object.assign(new EventTarget(), {
+          matches: query === '(prefers-reduced-motion: reduce)',
+        }),
+      ),
+    );
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    );
+
+    const demoLink = within(screen.getByRole('contentinfo')).getByRole('link', {
+      name: 'Realtime Demo · Tic Tac Toe',
+    });
+    demoLink.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    fireEvent.click(demoLink, { ctrlKey: true });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    fireEvent.click(demoLink);
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'auto' });
   });
 });
