@@ -76,7 +76,6 @@ export const en = {
       messagePlaceholder: 'Tell me about your project, opportunity, or idea…',
       openEmailApp: 'Open email app',
       resumeLink: 'Resume (PDF)',
-      playGame: 'Play a quick game',
       opensInNewTab: 'Opens in a new tab',
       validation: {
         nameRequired: 'Enter your name.',
@@ -88,12 +87,13 @@ export const en = {
     },
     footer: {
       poweredBy: 'Powered By',
+      realtimeDemo: 'Realtime Demo · Tic Tac Toe',
     },
     ticTacToe: {
-      eyebrow: 'Interactive Arcade',
+      eyebrow: 'Realtime Demo',
       title: 'Tic Tac Toe',
       description:
-        'Challenge another player online via Supabase Realtime with custom names, colors, tile effects, and live match history.',
+        'Play solo against a local AI opponent or challenge another player online via Supabase Realtime with custom names, colors, tile effects, and live match history.',
       defaults: {
         player1: 'Player 1',
         player2: 'Player 2',
@@ -243,6 +243,7 @@ export const en = {
         editProfile: {
           title: 'Edit your profile',
           description: 'Updates your name and mark color live for both players in this room.',
+          soloDescription: 'Updates your name and mark color for solo matches.',
           nameLabel: 'Player name',
           closeLabel: 'Close profile editor',
           done: 'Done',
@@ -272,6 +273,7 @@ export const en = {
         matchHistoryCaption: 'Completed Tic Tac Toe games and winners',
         matchHistoryEmpty:
           'Finish a round to record its result for this room only (nothing is saved to a database).',
+        matchHistoryEmptyLocal: 'Finish a round to record its result for this session.',
         clearHistory: 'Clear history',
         rewind: 'Rewind',
         latestMove: 'Latest',

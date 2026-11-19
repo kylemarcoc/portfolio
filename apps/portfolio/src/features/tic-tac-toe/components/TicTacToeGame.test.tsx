@@ -35,7 +35,7 @@ function createTestI18n() {
       en: {
         translation: {
           ticTacToe: {
-            eyebrow: 'Interactive Arcade',
+            eyebrow: 'Realtime Demo',
             title: 'Tic Tac Toe',
             description: 'Challenge another player online via Supabase Realtime.',
             defaults: { player1: 'Player 1', player2: 'Player 2', bot: 'Bot' },
@@ -171,6 +171,7 @@ function createTestI18n() {
               editProfile: {
                 title: 'Edit your profile',
                 description: 'Updates your name and mark color live for both players in this room.',
+                soloDescription: 'Updates your name and mark color for solo matches.',
                 nameLabel: 'Player name',
                 closeLabel: 'Close profile editor',
                 done: 'Done',
@@ -200,6 +201,7 @@ function createTestI18n() {
               matchHistoryCaption: 'Completed Tic Tac Toe games and winners',
               matchHistoryEmpty:
                 'Finish a round to record its result for this room only (nothing is saved to a database).',
+              matchHistoryEmptyLocal: 'Finish a round to record its result for this session.',
               clearHistory: 'Clear history',
               rewind: 'Rewind',
               latestMove: 'Latest',
@@ -412,7 +414,12 @@ describe('TicTacToeGame', () => {
       </I18nextProvider>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Single player' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Online' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Single player' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
     expect(screen.queryByRole('button', { name: 'Multiplayer' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'AI difficulty' })).toBeNull();
     expect(
@@ -476,6 +483,55 @@ describe('TicTacToeGame', () => {
     expect(
       screen.getByText('Supabase environment variables required for Online mode'),
     ).toBeTruthy();
+    expect(screen.queryByRole('grid', { name: 'Tic Tac Toe board' })).toBeNull();
+  });
+
+  it('supports solo play against the local AI with difficulty controls, undo, and profile editing', () => {
+    vi.useFakeTimers();
+    const transport = createMemoryOnlineTransport();
+
+    render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Single player' }));
+
+    expect(screen.getByRole('button', { name: 'Single player' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('group', { name: 'AI difficulty' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Medium' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('grid', { name: 'Tic Tac Toe board' })).toBeTruthy();
+    expect(screen.getByText('Finish a round to record its result for this session.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
+    expect(screen.getByRole('button', { name: 'Hard' }).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: /Row 1, Column 1 \(A1\), empty/ }));
+    expect(screen.getByText('Bot is thinking…')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+
+    expect(screen.getByText('2 / 9 moves')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo move' }));
+    expect(screen.getByText('0 / 9 moves')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(screen.getByText('Updates your name and mark color for solo matches.')).toBeTruthy();
+    const nameInput = screen.getByRole('textbox', { name: 'Player name' });
+    fireEvent.change(nameInput, { target: { value: 'Kyle' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText("Kyle's turn (X)")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Online' }));
+    expect(screen.getByRole('button', { name: 'Create online room' })).toBeTruthy();
     expect(screen.queryByRole('grid', { name: 'Tic Tac Toe board' })).toBeNull();
   });
 

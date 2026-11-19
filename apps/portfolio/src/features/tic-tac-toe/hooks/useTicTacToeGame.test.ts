@@ -7,6 +7,7 @@ import {
   type OnlineRoomTransport,
 } from '../api/supabase-realtime';
 import {
+  BOT_MOVE_DELAY_MS,
   ONLINE_HOST_RECONNECT_GRACE_MS,
   TIC_TAC_TOE_SESSION_STORAGE_KEY,
   TIC_TAC_TOE_STORAGE_KEY,
@@ -43,7 +44,7 @@ afterEach(() => {
 });
 
 describe('useTicTacToeGame', () => {
-  it('defaults to online mode regardless of persisted storage and ignores non-online modes', () => {
+  it('restores single-player preference when no invite is active and ignores unsupported multiplayer mode', () => {
     window.localStorage.setItem(
       TIC_TAC_TOE_STORAGE_KEY,
       JSON.stringify({ mode: 'single', difficulty: 'hard', soundEnabled: false }),
@@ -51,7 +52,8 @@ describe('useTicTacToeGame', () => {
 
     const { result } = renderHook(() => useTicTacToeGame(defaultNames));
 
-    expect(result.current.mode).toBe('online');
+    expect(result.current.mode).toBe('single');
+    expect(result.current.difficulty).toBe('hard');
     expect(result.current.isBotTurn).toBe(false);
     expect(result.current.canUndo).toBe(false);
     expect(result.current.soundEnabled).toBe(false);
@@ -59,7 +61,66 @@ describe('useTicTacToeGame', () => {
     act(() => {
       result.current.setMode('multiplayer');
     });
+    expect(result.current.mode).toBe('single');
+
+    act(() => {
+      result.current.setMode('online');
+    });
     expect(result.current.mode).toBe('online');
+  });
+
+  it('plays solo rounds against the bot AI, supports undo and difficulty changes, and records history', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useTicTacToeGame(defaultNames));
+
+    act(() => {
+      result.current.setMode('single');
+      result.current.setDifficulty('easy');
+    });
+
+    expect(result.current.mode).toBe('single');
+    expect(result.current.difficulty).toBe('easy');
+
+    act(() => {
+      result.current.selectTile(0);
+    });
+
+    expect(result.current.board[0]).toBe('X');
+    expect(result.current.isBotTurn).toBe(true);
+    expect(result.current.canUndo).toBe(true);
+
+    // Clicking while bot is thinking is ignored.
+    act(() => {
+      result.current.selectTile(1);
+    });
+    expect(result.current.board[1]).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(BOT_MOVE_DELAY_MS);
+    });
+
+    expect(result.current.isBotTurn).toBe(false);
+    expect(result.current.moveLog).toHaveLength(2);
+    expect(result.current.moveLog[1]?.mark).toBe('O');
+
+    // Undo in single-player reverts both the bot reply and player's last move.
+    act(() => {
+      result.current.undoMove();
+    });
+    expect(result.current.moveLog).toHaveLength(0);
+    expect(result.current.board.every((cell) => cell === null)).toBe(true);
+
+    // Changing difficulty resets the active board.
+    act(() => {
+      result.current.selectTile(4);
+    });
+    expect(result.current.moveLog).toHaveLength(1);
+    act(() => {
+      result.current.setDifficulty('hard');
+    });
+    expect(result.current.difficulty).toBe('hard');
+    expect(result.current.moveLog).toHaveLength(0);
+    expect(result.current.isBotTurn).toBe(false);
   });
 
   it('stages invitation room codes without auto-connecting until joinOnlineRoom is called', () => {

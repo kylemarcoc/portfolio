@@ -66,6 +66,11 @@ describe('App shared UI integration', () => {
     expect(within(header).queryByRole('navigation')).toBeNull();
     expect(within(header).getAllByRole('link')).toHaveLength(1);
     expect(within(footer).queryByRole('link', { name: 'Back to top' })).toBeNull();
+    expect(
+      within(footer)
+        .getByRole('link', { name: 'Realtime Demo · Tic Tac Toe' })
+        .getAttribute('href'),
+    ).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
     expect(within(footer).getByText('Powered By')).toBeTruthy();
     expect(within(footer).getByText(/Kyle Marco Cabiling/)).toBeTruthy();
     for (const tech of ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS']) {
@@ -93,6 +98,9 @@ describe('App shared UI integration', () => {
     expect(document.documentElement.lang).toBe('fil');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('fil');
     expect(within(footer).getByText('Pinapagana ng')).toBeTruthy();
+    expect(
+      within(footer).getByRole('link', { name: 'Realtime na Demo · Tic Tac Toe' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'View selected work' })).toBeNull();
   });
 
@@ -160,7 +168,7 @@ describe('App shared UI integration', () => {
     expect(await screen.findByText('Online na silid · Supabase Realtime')).toBeTruthy();
   });
 
-  it('navigates from the hero game button to the Tic Tac Toe page', () => {
+  it('navigates from the footer realtime demo link to the Tic Tac Toe page', () => {
     window.history.replaceState({}, '', import.meta.env.BASE_URL);
     render(
       <AppProviders>
@@ -168,12 +176,14 @@ describe('App shared UI integration', () => {
       </AppProviders>,
     );
 
-    const playGameLink = screen.getByRole('link', { name: 'Play a quick game' });
-    expect(playGameLink.getAttribute('href')).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
+    const footer = screen.getByRole('contentinfo');
+    const demoLink = within(footer).getByRole('link', { name: 'Realtime Demo · Tic Tac Toe' });
+    expect(demoLink.getAttribute('href')).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
 
-    fireEvent.click(playGameLink);
+    fireEvent.click(demoLink);
 
     expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
+    expect(demoLink.getAttribute('aria-current')).toBe('page');
   });
 });

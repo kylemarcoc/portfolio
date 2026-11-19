@@ -6,6 +6,8 @@ import {
   type OnlineRoomTransport,
 } from '../api/supabase-realtime';
 import {
+  BOT_MOVE_DELAY_MS,
+  DEFAULT_BOT_COLOR,
   DEFAULT_PLAYER1_COLOR,
   DEFAULT_PLAYER2_COLOR,
   MAX_MATCH_HISTORY_ITEMS,
@@ -34,6 +36,7 @@ import type {
   PlayerRole,
   WinResult,
 } from '../types/tic-tac-toe.types';
+import { chooseBotMove } from '../utils/bot-ai';
 import {
   createEmptyBoard,
   evaluateBoard,
@@ -300,9 +303,12 @@ function createInitialState({
     };
   }
 
+  const initialMode: GameMode =
+    initialRoomCode !== null ? 'online' : persisted.mode === 'single' ? 'single' : 'online';
+
   return {
     ...persisted,
-    mode: 'online',
+    mode: initialMode,
     matchHistory: [],
     board: createEmptyBoard(),
     moveLog: [],
@@ -469,8 +475,26 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     }
 
     case 'SET_MODE': {
-      // Online mode is the only active mode for now.
-      return state;
+      if (action.mode !== 'single' && action.mode !== 'online') {
+        return state;
+      }
+      if (action.mode === state.mode) {
+        return state;
+      }
+      return {
+        ...resetBoardFields(state),
+        mode: action.mode,
+        roundResetNonce: 0,
+        matchHistory: [],
+        online: createInitialOnlineState(
+          null,
+          'host',
+          state.online.joinNonce,
+          null,
+          'X',
+          state.online.visibility,
+        ),
+      };
     }
 
     case 'SET_DIFFICULTY': {
@@ -485,6 +509,9 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       if (state.mode === 'online' || action.role === 'player1') {
         return { ...state, player1: { ...state.player1, name: nextName } };
       }
+      if (state.mode === 'single') {
+        return { ...state, bot: { ...state.bot, name: nextName } };
+      }
       return { ...state, player2: { ...state.player2, name: nextName } };
     }
 
@@ -492,6 +519,10 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       if (state.mode === 'online' || action.role === 'player1') {
         const nextColor = normalizeHexColor(action.color, DEFAULT_PLAYER1_COLOR);
         return { ...state, player1: { ...state.player1, color: nextColor } };
+      }
+      if (state.mode === 'single') {
+        const nextColor = normalizeHexColor(action.color, DEFAULT_BOT_COLOR);
+        return { ...state, bot: { ...state.bot, color: nextColor } };
       }
       const nextColor = normalizeHexColor(action.color, DEFAULT_PLAYER2_COLOR);
       return { ...state, player2: { ...state.player2, color: nextColor } };
@@ -976,7 +1007,8 @@ export function useTicTacToeGame(
     state.moveLog.length,
     state.mode === 'online' ? state.online.startingMark : 'X',
   );
-  const isBotTurn = false;
+  const isBotTurn =
+    state.mode === 'single' && evaluation.status === 'playing' && currentTurn === 'O';
 
   const activePlayers = getActivePlayers(state, resolvedDefaults);
 
@@ -1725,10 +1757,63 @@ export function useTicTacToeGame(
     ],
   );
 
-  const setMode = useCallback((mode: GameMode) => {
-    setHighlightedCellIndex(null);
-    dispatch({ type: 'SET_MODE', mode });
-  }, []);
+  // Schedule the local AI bot's response in single-player mode.
+  useEffect(() => {
+    if (!isBotTurn) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      const current = latestRef.current;
+      if (
+        current.state.mode !== 'single' ||
+        evaluateBoard(current.state.board).status !== 'playing' ||
+        getTurnMark(current.state.moveLog.length) !== 'O'
+      ) {
+        return;
+      }
+
+      const moveIndex = chooseBotMove(current.state.board, 'O', current.state.difficulty);
+      if (moveIndex === null) {
+        return;
+      }
+
+      if (current.state.soundEnabled) {
+        const nextBoard = [...current.state.board];
+        nextBoard[moveIndex] = 'O';
+        const nextEval = evaluateBoard(nextBoard);
+        if (nextEval.status === 'won') playGameEffectSound('win');
+        else if (nextEval.status === 'draw') playGameEffectSound('draw');
+        else playGameEffectSound(getMoveSoundEvent('O'));
+      }
+
+      dispatch({
+        type: 'APPLY_MOVE',
+        index: moveIndex,
+        defaults: current.resolvedDefaults,
+        playedAt: new Date().toISOString(),
+        matchId: createMatchId(current.state.moveNonce + 1),
+      });
+    }, BOT_MOVE_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [isBotTurn, state.board, state.difficulty, state.moveNonce]);
+
+  const setMode = useCallback(
+    (mode: GameMode) => {
+      setHighlightedCellIndex(null);
+      if (mode === 'single') {
+        clearOnlineRoomSession(localClientId);
+        if (state.online.roomCode !== null || state.online.invitedRoomCode !== null) {
+          onRoomCodeChange?.(null);
+        }
+      }
+      dispatch({ type: 'SET_MODE', mode });
+    },
+    [localClientId, state.online.roomCode, state.online.invitedRoomCode, onRoomCodeChange],
+  );
 
   const setDifficulty = useCallback((difficulty: BotDifficulty) => {
     setHighlightedCellIndex(null);

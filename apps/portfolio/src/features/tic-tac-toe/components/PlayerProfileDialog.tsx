@@ -15,6 +15,7 @@ export interface PlayerProfileDialogProps {
   placeholder: string;
   color: string;
   mark: PlayerMark;
+  description?: string;
   onNameChange: (name: string) => void;
   onColorChange: (color: string) => void;
   onClose: () => void;
@@ -28,6 +29,7 @@ export function PlayerProfileDialog({
   placeholder,
   color,
   mark,
+  description,
   onNameChange,
   onColorChange,
   onClose,
@@ -84,7 +86,7 @@ export function PlayerProfileDialog({
       </div>
 
       <p id={descriptionId} className="mt-3 text-sm leading-6 text-ui-text-muted">
-        {t('ticTacToe.dialogs.editProfile.description')}
+        {description ?? t('ticTacToe.dialogs.editProfile.description')}
       </p>
 
       <div

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { DoorOpen, RotateCcw } from 'lucide-react';
+import { Bot, DoorOpen, Globe, RotateCcw, UserPen, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@portfolio/ui';
+import { Button, Card } from '@portfolio/ui';
 import type { OnlineRoomTransport } from '../api/supabase-realtime';
 import { useTicTacToeGame } from '../hooks/useTicTacToeGame';
+import type { BotDifficulty } from '../types/tic-tac-toe.types';
 import { AvailableRoomsPanel } from './AvailableRoomsPanel';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { GameBoard } from './GameBoard';
@@ -22,9 +23,11 @@ export interface TicTacToeGameProps {
 type PendingDialog =
   | { kind: 'leaveRoom'; roomCode: string }
   | { kind: 'restartRound'; roomCode: string; roundSeq: number }
-  | { kind: 'editProfile'; roomCode: string };
+  | { kind: 'editProfile'; roomCode: string | null };
 
-/** Complete online Tic Tac Toe experience with Supabase Realtime rooms, effects, and history. */
+const BOT_DIFFICULTIES: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
+
+/** Complete Tic Tac Toe experience with local AI solo play and Supabase Realtime online rooms. */
 export function TicTacToeGame({
   initialRoomCode,
   onRoomCodeChange,
@@ -46,7 +49,8 @@ export function TicTacToeGame({
     },
   );
 
-  const isInRoom = game.online.roomCode !== null;
+  const isSinglePlayer = game.mode === 'single';
+  const isInRoom = game.mode === 'online' && game.online.roomCode !== null;
   const hasBothPlayers =
     isInRoom &&
     game.online.status === 'connected' &&
@@ -54,16 +58,22 @@ export function TicTacToeGame({
     game.online.guestParticipant !== null;
 
   const localPlayerName =
-    game.online.localSeat === 'player2' ? game.player2DisplayName : game.player1DisplayName;
+    game.mode === 'online' && game.online.localSeat === 'player2'
+      ? game.player2DisplayName
+      : game.player1DisplayName;
   const localPlayerRawName =
-    game.online.localSeat === 'player2' ? game.player2Config.name : game.player1Config.name;
+    game.mode === 'online' && game.online.localSeat === 'player2'
+      ? game.player2Config.name
+      : game.player1Config.name;
   const localPlayerPlaceholder =
-    game.online.localSeat === 'player2'
+    game.mode === 'online' && game.online.localSeat === 'player2'
       ? t('ticTacToe.defaults.player2')
       : t('ticTacToe.defaults.player1');
   const localPlayerColor =
-    game.online.localSeat === 'player2' ? game.player2Config.color : game.player1Config.color;
-  const localPlayerMark = game.online.localSeat === 'player2' ? 'O' : 'X';
+    game.mode === 'online' && game.online.localSeat === 'player2'
+      ? game.player2Config.color
+      : game.player1Config.color;
+  const localPlayerMark = game.mode === 'online' && game.online.localSeat === 'player2' ? 'O' : 'X';
 
   const isLeaveRoomDialogOpen =
     pendingDialog?.kind === 'leaveRoom' &&
@@ -81,9 +91,11 @@ export function TicTacToeGame({
 
   const isEditProfileDialogOpen =
     pendingDialog?.kind === 'editProfile' &&
-    isInRoom &&
-    game.online.status !== 'error' &&
-    pendingDialog.roomCode === game.online.roomCode;
+    (isSinglePlayer
+      ? pendingDialog.roomCode === null
+      : isInRoom &&
+        game.online.status !== 'error' &&
+        pendingDialog.roomCode === game.online.roomCode);
 
   const handleRequestLeaveRoom = () => {
     if (!isInRoom || game.online.status === 'error' || game.online.roomCode === null) {
@@ -100,7 +112,7 @@ export function TicTacToeGame({
   };
 
   const handleRequestNewRound = () => {
-    if (game.status === 'playing' && game.online.roomCode !== null) {
+    if (game.status === 'playing' && game.mode === 'online' && game.online.roomCode !== null) {
       setPendingDialog({
         kind: 'restartRound',
         roomCode: game.online.roomCode,
@@ -130,6 +142,10 @@ export function TicTacToeGame({
   };
 
   const handleOpenProfileEditor = () => {
+    if (isSinglePlayer) {
+      setPendingDialog({ kind: 'editProfile', roomCode: null });
+      return;
+    }
     if (game.online.roomCode === null || game.online.status === 'error') {
       return;
     }
@@ -143,18 +159,175 @@ export function TicTacToeGame({
           <span aria-hidden="true" className="h-2 w-2 rotate-45 bg-ui-accent" />
           {t('ticTacToe.eyebrow')}
         </p>
-        <h1
-          id="tic-tac-toe-title"
-          className="font-serif text-4xl font-medium tracking-tight text-ui-text sm:text-5xl"
-        >
-          {t('ticTacToe.title')}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ui-text-muted sm:text-base">
-          {t('ticTacToe.description')}
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1
+              id="tic-tac-toe-title"
+              className="font-serif text-4xl font-medium tracking-tight text-ui-text sm:text-5xl"
+            >
+              {t('ticTacToe.title')}
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-ui-text-muted sm:text-base">
+              {t('ticTacToe.description')}
+            </p>
+          </div>
+
+          {!isInRoom && (
+            <div
+              role="group"
+              aria-label={t('ticTacToe.setup.modeGroupLabel')}
+              className="inline-flex rounded-full border border-ui-border bg-ui-surface-muted p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={game.mode === 'online'}
+                onClick={() => {
+                  setPendingDialog(null);
+                  game.setMode('online');
+                }}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus motion-reduce:transition-none ${
+                  game.mode === 'online'
+                    ? 'bg-ui-surface text-ui-text shadow-xs ring-1 ring-ui-border'
+                    : 'text-ui-text-muted hover:text-ui-text'
+                }`}
+              >
+                <Globe aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                <span>{t('ticTacToe.modes.online')}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={game.mode === 'single'}
+                onClick={() => {
+                  setPendingDialog(null);
+                  game.setMode('single');
+                }}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus motion-reduce:transition-none ${
+                  game.mode === 'single'
+                    ? 'bg-ui-surface text-ui-text shadow-xs ring-1 ring-ui-border'
+                    : 'text-ui-text-muted hover:text-ui-text'
+                }`}
+              >
+                <Bot aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                <span>{t('ticTacToe.modes.single')}</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {hasBothPlayers ? (
+      {isSinglePlayer ? (
+        <div className="space-y-4">
+          <Card
+            className="[--ui-surface-default:var(--ui-surface-muted)]"
+            style={{ marginBlock: 0 }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ui-text-muted">
+                  <Bot
+                    aria-hidden="true"
+                    focusable="false"
+                    className="h-3.5 w-3.5 text-ui-accent"
+                  />
+                  {t('ticTacToe.setup.difficultyLabel')}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t('ticTacToe.setup.difficultyLabel')}
+                  className="inline-flex rounded-full border border-ui-border bg-ui-surface p-0.5"
+                >
+                  {BOT_DIFFICULTIES.map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      aria-pressed={game.difficulty === level}
+                      onClick={() => game.setDifficulty(level)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus motion-reduce:transition-none ${
+                        game.difficulty === level
+                          ? 'bg-ui-surface-muted text-ui-text shadow-xs ring-1 ring-ui-border'
+                          : 'text-ui-text-muted hover:text-ui-text'
+                      }`}
+                    >
+                      {t(`ticTacToe.difficulty.${level}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  aria-haspopup="dialog"
+                  onClick={handleOpenProfileEditor}
+                  className="min-h-9! px-3! py-1.5! text-xs!"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border border-black/15 dark:border-white/25"
+                    style={{ backgroundColor: localPlayerColor }}
+                  />
+                  <UserPen aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                  {t('ticTacToe.board.editProfile')}
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  aria-pressed={game.soundEnabled}
+                  onClick={game.toggleSound}
+                  className="min-h-9! px-3! py-1.5! text-xs!"
+                >
+                  {game.soundEnabled ? (
+                    <Volume2 aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                  )}
+                  {game.soundEnabled ? t('ticTacToe.setup.soundOn') : t('ticTacToe.setup.soundOff')}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] lg:gap-8">
+            <GameBoard
+              mode={game.mode}
+              board={game.board}
+              moveLog={game.moveLog}
+              lastMove={game.lastMove}
+              roundResetNonce={game.roundResetNonce}
+              status={game.status}
+              winResult={game.winResult}
+              currentTurn={game.currentTurn}
+              isBotTurn={game.isBotTurn}
+              canUndo={game.canUndo}
+              canStartNewRound={game.canStartNewRound}
+              online={game.online}
+              player1Name={game.player1DisplayName}
+              player1Color={game.player1Config.color}
+              player2Name={game.player2DisplayName}
+              player2Color={game.player2Config.color}
+              highlightedCellIndex={game.highlightedCellIndex}
+              onSelectTile={game.selectTile}
+              onUndoMove={game.undoMove}
+              onNewRound={handleRequestNewRound}
+            />
+
+            <GameHistoryPanel
+              mode={game.mode}
+              status={game.status}
+              player1Name={game.player1DisplayName}
+              player1Color={game.player1Config.color}
+              player2Name={game.player2DisplayName}
+              player2Color={game.player2Config.color}
+              moveLog={game.moveLog}
+              matchHistory={game.matchHistory}
+              scoreboard={game.scoreboard}
+              onRewindToMove={game.rewindToMove}
+              onHighlightCell={game.setHighlightedCellIndex}
+              onClearMatchHistory={game.clearMatchHistory}
+            />
+          </div>
+        </div>
+      ) : hasBothPlayers ? (
         <div className="space-y-4">
           <div className="flex justify-end">
             <Button
@@ -289,6 +462,9 @@ export function TicTacToeGame({
         placeholder={localPlayerPlaceholder}
         color={localPlayerColor}
         mark={localPlayerMark}
+        description={
+          isSinglePlayer ? t('ticTacToe.dialogs.editProfile.soloDescription') : undefined
+        }
         onNameChange={handleChangeLocalName}
         onColorChange={handleChangeLocalColor}
         onClose={handleDismissDialog}

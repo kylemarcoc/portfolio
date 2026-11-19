@@ -38,7 +38,6 @@ describe('HomePage', () => {
       kpmgDates,
       portrait,
       newTabHint,
-      playGameLabel,
     } of [
       {
         language: 'en',
@@ -51,7 +50,6 @@ describe('HomePage', () => {
         kpmgDates: 'April 2026 – Present',
         portrait: 'Portrait of Kyle Marco Cabiling',
         newTabHint: 'Opens in a new tab',
-        playGameLabel: 'Play a quick game',
       },
       {
         language: 'fil',
@@ -64,15 +62,11 @@ describe('HomePage', () => {
         kpmgDates: 'Abril 2026 – Kasalukuyan',
         portrait: 'Larawan ni Kyle Marco Cabiling',
         newTabHint: 'Magbubukas sa bagong tab',
-        playGameLabel: 'Maglaro muna',
       },
     ]) {
       await act(async () => {
         await i18n.changeLanguage(language);
       });
-
-      const playGameLink = screen.getByRole('link', { name: playGameLabel });
-      expect(playGameLink.getAttribute('href')).toBe('/tic-tac-toe');
 
       const about = within(screen.getByRole('region', { name: heading }));
       expect(about.getByText(eyebrow)).toBeTruthy();
@@ -138,11 +132,7 @@ describe('HomePage', () => {
     );
     expect(resumeLink.getAttribute('target')).toBe('_blank');
     expect(resumeLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-
-    const playGameLink = within(hero).getByRole('link', { name: 'Play a quick game' });
-    expect(playGameLink.getAttribute('href')).toBe('/tic-tac-toe');
-    expect(playGameLink.hasAttribute('target')).toBe(false);
-    expect(playGameLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(within(hero).getAllByRole('link')).toHaveLength(2);
     expect(screen.getByRole('heading', { name: experiences[0].company })).toBeTruthy();
     const experienceSection = within(screen.getByRole('region', { name: 'Experience' }));
     expect(experienceSection.getAllByRole('article')).toHaveLength(experiences.length);

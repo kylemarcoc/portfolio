@@ -26,6 +26,7 @@ describe('TicTacToePage', () => {
       </I18nextProvider>,
     );
 
+    expect(screen.getByText('Realtime Demo')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(screen.getByText('Online room · Supabase Realtime')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create online room' })).toBeTruthy();
@@ -34,7 +35,8 @@ describe('TicTacToePage', () => {
     ).toBeTruthy();
     expect(screen.getByText('React 19 & TypeScript')).toBeTruthy();
     expect(screen.getByText('Supabase Realtime')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Single player' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Single player' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Online' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Multiplayer' })).toBeNull();
     expect(
       screen.queryByRole('textbox', { name: 'Join with room code or invite link' }),
@@ -49,6 +51,7 @@ describe('TicTacToePage', () => {
       await i18n.changeLanguage('fil');
     });
 
+    expect(screen.getByText('Realtime na Demo')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
     expect(screen.getByText('Online na silid · Supabase Realtime')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gumawa ng online room' })).toBeTruthy();
@@ -63,7 +66,8 @@ describe('TicTacToePage', () => {
       }),
     ).toBeTruthy();
     expect(screen.getByText('React 19 at TypeScript')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Isang manlalaro' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Isang manlalaro' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Online' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dalawang manlalaro' })).toBeNull();
     expect(screen.queryByRole('grid', { name: 'Board ng Tic Tac Toe' })).toBeNull();
   });

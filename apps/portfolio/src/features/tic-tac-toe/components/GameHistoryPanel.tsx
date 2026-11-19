@@ -243,7 +243,9 @@ export function GameHistoryPanel({
 
         {matchHistory.length === 0 ? (
           <p className="rounded-ui-md border border-dashed border-ui-border bg-ui-surface px-4 py-6 text-center text-xs leading-5 text-ui-text-muted">
-            {t('ticTacToe.history.matchHistoryEmpty')}
+            {mode === 'online'
+              ? t('ticTacToe.history.matchHistoryEmpty')
+              : t('ticTacToe.history.matchHistoryEmptyLocal')}
           </p>
         ) : (
           <div className="max-h-72 overflow-auto rounded-ui-md border border-ui-border bg-ui-surface">

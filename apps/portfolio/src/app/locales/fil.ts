@@ -90,7 +90,6 @@ export const fil: LocaleShape<typeof en> = {
       messagePlaceholder: 'Ikuwento ang iyong proyekto, oportunidad, o ideya…',
       openEmailApp: 'Buksan ang email app',
       resumeLink: 'Resume (PDF)',
-      playGame: 'Maglaro muna',
       opensInNewTab: 'Magbubukas sa bagong tab',
       validation: {
         nameRequired: 'Ilagay ang iyong pangalan.',
@@ -102,12 +101,13 @@ export const fil: LocaleShape<typeof en> = {
     },
     footer: {
       poweredBy: 'Pinapagana ng',
+      realtimeDemo: 'Realtime na Demo · Tic Tac Toe',
     },
     ticTacToe: {
-      eyebrow: 'Interactive na Laro',
+      eyebrow: 'Realtime na Demo',
       title: 'Tic Tac Toe',
       description:
-        'Makipaglaro sa ibang manlalaro online gamit ang Supabase Realtime na may custom na pangalan, kulay, tile effects, at kasaysayan ng laro.',
+        'Maglaro nang solo laban sa lokal na AI o makipaglaro sa ibang manlalaro online gamit ang Supabase Realtime na may custom na pangalan, kulay, tile effects, at kasaysayan ng laro.',
       defaults: {
         player1: 'Manlalaro 1',
         player2: 'Manlalaro 2',
@@ -262,6 +262,7 @@ export const fil: LocaleShape<typeof en> = {
           title: 'I-edit ang iyong profile',
           description:
             'Kusang ia-update ang pangalan at kulay ng tanda mo para sa parehong manlalaro sa room na ito.',
+          soloDescription: 'Ina-update ang iyong pangalan at kulay ng tanda para sa solo na laro.',
           nameLabel: 'Pangalan ng manlalaro',
           closeLabel: 'Isara ang pag-edit ng profile',
           done: 'Tapos na',
@@ -292,6 +293,8 @@ export const fil: LocaleShape<typeof en> = {
         matchHistoryCaption: 'Mga natapos na laro ng Tic Tac Toe at ang mga nanalo',
         matchHistoryEmpty:
           'Tapusin ang isang round upang maitala ang resulta para sa room lang na ito (walang naka-save sa database).',
+        matchHistoryEmptyLocal:
+          'Tapusin ang isang round upang maitala ang resulta para sa session na ito.',
         clearHistory: 'Burahin',
         rewind: 'Balikan',
         latestMove: 'Pinakabago',
