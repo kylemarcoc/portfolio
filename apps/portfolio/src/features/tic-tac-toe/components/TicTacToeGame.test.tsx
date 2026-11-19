@@ -1363,4 +1363,107 @@ describe('TicTacToeGame', () => {
     expect(observer.queryByText(`Room ${publicCode}`)).toBeNull();
     expect(observer.getByText(`Room ${privateCode}`)).toBeTruthy();
   });
+
+  it('triggers staggered tile reset effects for both players after restarting a round or clicking play again', async () => {
+    stubStartingMarkSequence(['X', 'X', 'X']);
+    const transport = createMemoryOnlineTransport();
+
+    const hostRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const host = within(hostRender.container);
+
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Create online room' }));
+      await Promise.resolve();
+    });
+    const roomCode = host.getByText(/^Room [A-Z0-9]{6}$/).textContent?.replace('Room ', '') ?? '';
+
+    const guestRender = render(
+      <I18nextProvider i18n={createTestI18n()}>
+        <TicTacToeGame initialRoomCode={roomCode} onlineTransport={transport} />
+      </I18nextProvider>,
+    );
+    const guest = within(guestRender.container);
+
+    await act(async () => {
+      fireEvent.click(guest.getByRole('button', { name: 'Join room' }));
+      await Promise.resolve();
+    });
+
+    const getBoardTiles = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>('button[data-cell-code]'));
+
+    // Initial board mount should not show reset tile effects.
+    expect(getBoardTiles(hostRender.container)).toHaveLength(9);
+    expect(hostRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(0);
+    expect(guestRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(0);
+
+    // Play one move, then confirm Restart round.
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Row 1, Column 1 (A1), empty' }));
+    });
+    fireEvent.click(host.getByRole('button', { name: 'Restart round' }));
+    const restartDialog = within(screen.getByRole('dialog', { name: 'Restart this round?' }));
+    await act(async () => {
+      fireEvent.click(restartDialog.getByRole('button', { name: 'Restart round' }));
+      await Promise.resolve();
+    });
+
+    // Both host and guest tiles receive staggered diagonal wave reset effects.
+    const hostTilesAfterRestart = getBoardTiles(hostRender.container);
+    const guestTilesAfterRestart = getBoardTiles(guestRender.container);
+    expect(
+      hostTilesAfterRestart.every((tile) => tile.getAttribute('data-reset-nonce') === '1'),
+    ).toBe(true);
+    expect(
+      guestTilesAfterRestart.every((tile) => tile.getAttribute('data-reset-nonce') === '1'),
+    ).toBe(true);
+    expect(hostRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(9);
+    expect(guestRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(9);
+    expect(hostTilesAfterRestart[0]?.style.getPropertyValue('--reset-delay')).toBe('0ms');
+    expect(hostTilesAfterRestart[4]?.style.getPropertyValue('--reset-delay')).toBe('90ms');
+    expect(hostTilesAfterRestart[8]?.style.getPropertyValue('--reset-delay')).toBe('180ms');
+
+    // Placing a move clears the reset overlay and finishes a quick win for X.
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Row 1, Column 1 (A1), empty' }));
+    });
+    expect(hostRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(0);
+    expect(guestRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(0);
+
+    await act(async () => {
+      fireEvent.click(guest.getByRole('button', { name: 'Row 2, Column 1 (A2), empty' }));
+    });
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Row 1, Column 2 (B1), empty' }));
+    });
+    await act(async () => {
+      fireEvent.click(guest.getByRole('button', { name: 'Row 2, Column 2 (B2), empty' }));
+    });
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Row 1, Column 3 (C1), empty' }));
+    });
+
+    // Clicking Play again triggers a fresh reset effect nonce for both players.
+    await act(async () => {
+      fireEvent.click(host.getByRole('button', { name: 'Play again' }));
+      await Promise.resolve();
+    });
+
+    expect(
+      getBoardTiles(hostRender.container).every(
+        (tile) => tile.getAttribute('data-reset-nonce') === '2',
+      ),
+    ).toBe(true);
+    expect(
+      getBoardTiles(guestRender.container).every(
+        (tile) => tile.getAttribute('data-reset-nonce') === '2',
+      ),
+    ).toBe(true);
+    expect(hostRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(9);
+    expect(guestRender.container.querySelectorAll('[data-reset-effect="true"]')).toHaveLength(9);
+  });
 });

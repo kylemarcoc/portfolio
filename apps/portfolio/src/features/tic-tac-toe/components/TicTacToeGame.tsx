@@ -178,6 +178,7 @@ export function TicTacToeGame({
               board={game.board}
               moveLog={game.moveLog}
               lastMove={game.lastMove}
+              roundResetNonce={game.roundResetNonce}
               status={game.status}
               winResult={game.winResult}
               currentTurn={game.currentTurn}

@@ -1,6 +1,11 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OnlineRoomHandlers, OnlineRoomTransport } from '../api/supabase-realtime';
+import {
+  createSupabaseRoomTransport,
+  type OnlineRoomHandlers,
+  type OnlineRoomTransport,
+} from '../api/supabase-realtime';
 import {
   ONLINE_HOST_RECONNECT_GRACE_MS,
   TIC_TAC_TOE_SESSION_STORAGE_KEY,
@@ -875,5 +880,230 @@ describe('useTicTacToeGame', () => {
       hostHook.result.current.leaveOnlineRoom();
     });
     expect(window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  it('calls supabase.removeChannel for both room and lobby channels when the hook unmounts', async () => {
+    const activeChannels = new Set<object>();
+    const createdChannels: Array<{ topic: string; channel: object }> = [];
+
+    const fakeSupabase = {
+      channel: vi.fn((topic: string) => {
+        const channel = {
+          on: vi.fn(() => channel),
+          subscribe: vi.fn((callback: (status: string) => void) => {
+            callback('SUBSCRIBED');
+            return channel;
+          }),
+          presenceState: vi.fn(() => ({})),
+          track: vi.fn(async () => 'ok'),
+          untrack: vi.fn(async () => 'ok'),
+          send: vi.fn(async () => 'ok'),
+        };
+        activeChannels.add(channel);
+        createdChannels.push({ topic, channel });
+        return channel;
+      }),
+      removeChannel: vi.fn(async (channel: object) => {
+        activeChannels.delete(channel);
+        return 'ok';
+      }),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const hook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+
+    // Public room creation subscribes to the room channel and advertises on the lobby channel.
+    await act(async () => {
+      hook.result.current.createOnlineRoom('public');
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(2);
+
+    await act(async () => {
+      hook.unmount();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(0);
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledTimes(createdChannels.length);
+  });
+
+  it('removes active channels on pagehide and reconnects on bfcache pageshow via useEffect', async () => {
+    const activeChannels = new Set<object>();
+    const untrackCalls: Array<ReturnType<typeof vi.fn>> = [];
+
+    const fakeSupabase = {
+      channel: vi.fn(() => {
+        const untrack = vi.fn(async () => 'ok');
+        untrackCalls.push(untrack);
+        const channel = {
+          on: vi.fn(() => channel),
+          subscribe: vi.fn((callback: (status: string) => void) => {
+            callback('SUBSCRIBED');
+            return channel;
+          }),
+          presenceState: vi.fn(() => ({})),
+          track: vi.fn(async () => 'ok'),
+          untrack,
+          send: vi.fn(async () => 'ok'),
+        };
+        activeChannels.add(channel);
+        return channel;
+      }),
+      removeChannel: vi.fn(async (channel: object) => {
+        activeChannels.delete(channel);
+        return 'ok';
+      }),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const hook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+
+    await act(async () => {
+      hook.result.current.createOnlineRoom('public');
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(2);
+    const untrackCountBeforePageHide = untrackCalls.reduce(
+      (sum, spy) => sum + spy.mock.calls.length,
+      0,
+    );
+
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(0);
+    expect(untrackCalls.reduce((sum, spy) => sum + spy.mock.calls.length, 0)).toBe(
+      untrackCountBeforePageHide,
+    );
+
+    const persistedPageShow = new Event('pageshow');
+    Object.defineProperty(persistedPageShow, 'persisted', { value: true });
+
+    await act(async () => {
+      window.dispatchEvent(persistedPageShow);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(2);
+
+    await act(async () => {
+      hook.unmount();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(0);
+  });
+
+  it('removes the room channel via useEffect cleanup on connection error and reconnects cleanly', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const activeChannels = new Set<object>();
+    let roomSubscribeCallback: ((status: string, err?: Error) => void) | undefined;
+
+    const fakeSupabase = {
+      channel: vi.fn((topic: string) => {
+        const channel = {
+          on: vi.fn(() => channel),
+          subscribe: vi.fn((callback: (status: string, err?: Error) => void) => {
+            if (topic.includes(':room:')) {
+              roomSubscribeCallback = callback;
+            }
+            callback('SUBSCRIBED');
+            return channel;
+          }),
+          presenceState: vi.fn(() => ({})),
+          track: vi.fn(async () => 'ok'),
+          untrack: vi.fn(async () => 'ok'),
+          send: vi.fn(async () => 'ok'),
+        };
+        activeChannels.add(channel);
+        return channel;
+      }),
+      removeChannel: vi.fn(async (channel: object) => {
+        activeChannels.delete(channel);
+        return 'ok';
+      }),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const hook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+
+    await act(async () => {
+      hook.result.current.createOnlineRoom('private');
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const roomCode = hook.result.current.online.roomCode;
+    expect(roomCode).toBeTruthy();
+    expect(activeChannels.size).toBe(1);
+
+    await act(async () => {
+      roomSubscribeCallback?.('CHANNEL_ERROR', new Error('socket lost'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(hook.result.current.online.status).toBe('error');
+    expect(hook.result.current.online.roomCode).toBe(roomCode);
+    expect(activeChannels.size).toBe(0);
+
+    await act(async () => {
+      hook.result.current.reconnectOnlineRoom();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(hook.result.current.online.status).toBe('waiting');
+    expect(activeChannels.size).toBe(1);
+
+    await act(async () => {
+      hook.result.current.leaveOnlineRoom();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Room channel is removed; lobby channel connects for setup browsing.
+    expect(hook.result.current.online.roomCode).toBeNull();
+    expect(activeChannels.size).toBe(1);
+
+    await act(async () => {
+      hook.unmount();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(activeChannels.size).toBe(0);
   });
 });

@@ -404,4 +404,240 @@ describe('createSupabaseRoomTransport', () => {
     await lobby?.disconnect();
     expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
   });
+
+  it('waits for an in-flight removeChannel teardown before reopening the same topic', async () => {
+    let resolveRemoveChannel: ((value: 'ok') => void) | undefined;
+    const createdChannels: Array<Record<string, ReturnType<typeof vi.fn>>> = [];
+
+    const makeChannel = () => {
+      const channel: Record<string, ReturnType<typeof vi.fn>> = {
+        on: vi.fn(() => channel),
+        subscribe: vi.fn((callback: (status: string) => void) => {
+          callback('SUBSCRIBED');
+          return channel;
+        }),
+        presenceState: vi.fn(() => ({})),
+        track: vi.fn(async () => 'ok'),
+        untrack: vi.fn(async () => 'ok'),
+        send: vi.fn(async () => 'ok'),
+      };
+      createdChannels.push(channel);
+      return channel;
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => makeChannel()),
+      removeChannel: vi.fn(
+        () =>
+          new Promise<'ok'>((resolve) => {
+            resolveRemoveChannel = resolve;
+          }),
+      ),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const first = transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+    expect(fakeSupabase.channel).toHaveBeenCalledTimes(1);
+
+    const disconnectPromise = first.disconnect();
+
+    // Immediately re-opening the same room must wait for the previous removeChannel to finish.
+    const second = transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 200,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+    expect(fakeSupabase.channel).toHaveBeenCalledTimes(1);
+
+    await Promise.resolve();
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(createdChannels[0]);
+    expect(fakeSupabase.channel).toHaveBeenCalledTimes(1);
+
+    resolveRemoveChannel?.('ok');
+    await disconnectPromise;
+    await Promise.resolve();
+
+    expect(fakeSupabase.channel).toHaveBeenCalledTimes(2);
+    expect(createdChannels).toHaveLength(2);
+
+    const secondDisconnect = second.disconnect();
+    await Promise.resolve();
+    resolveRemoveChannel?.('ok');
+    await secondDisconnect;
+  });
+
+  it('skips untrack after channel error and falls back to teardown if removeChannel times out', async () => {
+    let subscribeCb: ((status: string, err?: Error) => void) | undefined;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const fakeChannel = {
+      on: vi.fn(() => fakeChannel),
+      subscribe: vi.fn((callback: (status: string, err?: Error) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => ({})),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+      send: vi.fn(async () => 'ok'),
+      teardown: vi.fn(),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'timed out'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const connection = transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+
+    subscribeCb?.('SUBSCRIBED');
+    subscribeCb?.('CHANNEL_ERROR', new Error('socket lost'));
+
+    await connection.disconnect();
+    expect(fakeChannel.untrack).not.toHaveBeenCalled();
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(fakeChannel);
+    expect(fakeChannel.teardown).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports immediate removeChannel via disconnect({ skipUntrack: true }) without awaiting untrack', async () => {
+    const channels: Array<Record<string, ReturnType<typeof vi.fn>>> = [];
+    const makeChannel = () => {
+      const channel: Record<string, ReturnType<typeof vi.fn>> = {
+        on: vi.fn(() => channel),
+        subscribe: vi.fn((callback: (status: string) => void) => {
+          callback('SUBSCRIBED');
+          return channel;
+        }),
+        presenceState: vi.fn(() => ({})),
+        track: vi.fn(async () => 'ok'),
+        untrack: vi.fn(async () => 'ok'),
+        send: vi.fn(async () => 'ok'),
+      };
+      channels.push(channel);
+      return channel;
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => makeChannel()),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    const room = transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+    const lobby = transport.connectLobby?.({
+      clientId: 'client-1',
+      handlers: {
+        onRoomsSync: vi.fn(),
+        onStatusChange: vi.fn(),
+      },
+    });
+
+    const roomClose = room.disconnect({ skipUntrack: true });
+    const lobbyClose = lobby?.disconnect({ skipUntrack: true });
+
+    // removeChannel must be invoked synchronously on the same tick before awaiting.
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledTimes(2);
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(channels[0]);
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledWith(channels[1]);
+    expect(channels[0]?.untrack).not.toHaveBeenCalled();
+    expect(channels[1]?.untrack).not.toHaveBeenCalled();
+
+    // Repeat disconnect calls stay idempotent.
+    await Promise.all([roomClose, lobbyClose, room.disconnect(), lobby?.disconnect()]);
+    expect(fakeSupabase.removeChannel).toHaveBeenCalledTimes(2);
+  });
 });

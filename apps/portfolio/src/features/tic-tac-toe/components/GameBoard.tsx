@@ -22,6 +22,7 @@ interface GameBoardProps {
   board: BoardState;
   moveLog: readonly MoveRecord[];
   lastMove: { index: number; nonce: number } | null;
+  roundResetNonce?: number;
   status: GameStatus;
   winResult: WinResult | null;
   currentTurn: PlayerMark;
@@ -48,6 +49,7 @@ export function GameBoard({
   board,
   moveLog,
   lastMove,
+  roundResetNonce = 0,
   status,
   winResult,
   currentTurn,
@@ -169,6 +171,13 @@ export function GameBoard({
           }
       : null;
 
+  const isRoundResetting = roundResetNonce > 0 && moveLog.length === 0;
+  const resetPopClass = isRoundResetting
+    ? roundResetNonce % 2 === 1
+      ? styles.tileResetPopA
+      : styles.tileResetPopB
+    : '';
+
   return (
     <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -231,11 +240,13 @@ export function GameBoard({
             const isHighlightedFromHistory = highlightedCellIndex === index;
             const isInteractive =
               cell === null && status === 'playing' && !isBotTurn && !isBoardLockedByOnline;
+            const resetWaveStep = Math.floor(index / 3) + (index % 3);
 
             const tileStyle = {
               '--tile-color': markColor,
               '--tile-tint': hexToRgba(markColor, 0.16),
               '--tile-glow': hexToRgba(markColor, 0.38),
+              ...(isRoundResetting ? { '--reset-delay': `${resetWaveStep * 45}ms` } : {}),
               borderColor:
                 isWinningCell || isHighlightedFromHistory
                   ? markColor
@@ -273,6 +284,7 @@ export function GameBoard({
                 aria-disabled={!isInteractive}
                 data-cell-code={code}
                 data-effect-nonce={isLatestMove && lastMove ? String(lastMove.nonce) : undefined}
+                data-reset-nonce={isRoundResetting ? String(roundResetNonce) : undefined}
                 data-winning-cell={isWinningCell ? 'true' : undefined}
                 style={tileStyle}
                 onKeyDown={(event) => handleTileKeyDown(index, event)}
@@ -283,7 +295,7 @@ export function GameBoard({
                 }}
                 className={`${styles.tileButton} ${isInteractive ? styles.tileInteractive : ''} ${
                   isWinningCell ? styles.winningTile : ''
-                } ${
+                } ${resetPopClass} ${
                   isDimmedByWin ? 'opacity-55' : ''
                 } group relative flex aspect-square items-center justify-center rounded-ui-lg border-2 border-ui-border bg-ui-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus`}
               >
@@ -293,6 +305,19 @@ export function GameBoard({
                 >
                   {code}
                 </span>
+
+                {isRoundResetting && (
+                  <span
+                    key={`reset-${roundResetNonce}`}
+                    aria-hidden="true"
+                    data-reset-effect="true"
+                    className="pointer-events-none absolute inset-0"
+                  >
+                    <span className={styles.tileResetWash} />
+                    <span className={styles.tileResetRing} />
+                    <span className={styles.tileResetSheen} />
+                  </span>
+                )}
 
                 {isLatestMove && lastMove && (
                   <span

@@ -37,6 +37,10 @@ export interface OnlineRoomHandlers {
   onError: (code: OnlineConnectionErrorCode) => void;
 }
 
+export interface OnlineDisconnectOptions {
+  skipUntrack?: boolean;
+}
+
 export interface OnlineRoomConnection {
   trackPresence: (participant: OnlineParticipant) => Promise<void>;
   sendMove: (move: OnlineMoveMessage) => Promise<void>;
@@ -44,7 +48,7 @@ export interface OnlineRoomConnection {
   sendProfileUpdate: (profile: OnlineProfileMessage) => Promise<void>;
   sendSnapshot: (snapshot: OnlineSnapshotMessage) => Promise<void>;
   sendSnapshotRequest: (request: OnlineSnapshotRequestMessage) => Promise<void>;
-  disconnect: () => Promise<void>;
+  disconnect: (options?: OnlineDisconnectOptions) => Promise<void>;
 }
 
 export interface OnlineLobbyHandlers {
@@ -55,7 +59,7 @@ export interface OnlineLobbyHandlers {
 export interface OnlineLobbyConnection {
   advertiseRoom: (room: OnlineLobbyRoom) => Promise<void>;
   unadvertiseRoom: () => Promise<void>;
-  disconnect: () => Promise<void>;
+  disconnect: (options?: OnlineDisconnectOptions) => Promise<void>;
 }
 
 export interface OnlineRoomTransport {
@@ -235,11 +239,54 @@ export interface CreateSupabaseTransportOptions {
   clientFactory?: (url: string, key: string) => SupabaseClient;
 }
 
+async function removeSupabaseChannel(
+  client: SupabaseClient | null,
+  channel: RealtimeChannel,
+  options: { shouldUntrack: boolean },
+): Promise<void> {
+  if (options.shouldUntrack) {
+    try {
+      await channel.untrack();
+    } catch {
+      // Ignore cleanup untrack failures on close.
+    }
+  }
+
+  let status: unknown;
+  try {
+    status = await client?.removeChannel(channel);
+  } catch {
+    status = 'error';
+  }
+
+  if (status !== 'ok') {
+    const channelWithTeardown = channel as RealtimeChannel & { teardown?: () => void };
+    if (typeof channelWithTeardown.teardown === 'function') {
+      try {
+        channelWithTeardown.teardown();
+      } catch {
+        // Ignore cleanup teardown failures on close.
+      }
+    }
+  }
+}
+
 /** Creates a Supabase Realtime Broadcast + Presence transport for 2-player rooms. */
 export function createSupabaseRoomTransport(
   options: CreateSupabaseTransportOptions = {},
 ): OnlineRoomTransport {
   const readConfig = options.readConfig ?? (() => readSupabaseRealtimeConfig());
+  const pendingRemovals = new Map<string, Promise<void>>();
+
+  const waitForPendingRemoval = async (topic: string): Promise<void> => {
+    while (true) {
+      const pending = pendingRemovals.get(topic);
+      if (!pending) {
+        return;
+      }
+      await pending;
+    }
+  };
 
   return {
     isConfigured: () => readConfig() !== null,
@@ -259,6 +306,7 @@ export function createSupabaseRoomTransport(
         };
       }
 
+      const topic = `${ONLINE_CHANNEL_PREFIX}${roomCode}`;
       let disposed = false;
       let subscribed = false;
       let hasTrackedPresence = false;
@@ -266,13 +314,42 @@ export function createSupabaseRoomTransport(
       let latestPresence = localParticipant;
       let activeClient: SupabaseClient | null = null;
       let activeChannel: RealtimeChannel | null = null;
+      let disconnectPromise: Promise<void> | null = null;
+
+      const teardownConnection = (teardownOptions: OnlineDisconnectOptions = {}): Promise<void> => {
+        if (disconnectPromise) {
+          return disconnectPromise;
+        }
+        disposed = true;
+        const channelToClose = activeChannel;
+        const clientToClose = activeClient;
+        const shouldUntrack = !teardownOptions.skipUntrack && subscribed && hasTrackedPresence;
+        subscribed = false;
+        activeChannel = null;
+        activeClient = null;
+        if (!channelToClose) {
+          disconnectPromise = Promise.resolve();
+          return disconnectPromise;
+        }
+
+        const removalPromise = removeSupabaseChannel(clientToClose, channelToClose, {
+          shouldUntrack,
+        }).finally(() => {
+          if (pendingRemovals.get(topic) === removalPromise) {
+            pendingRemovals.delete(topic);
+          }
+        });
+        pendingRemovals.set(topic, removalPromise);
+        disconnectPromise = removalPromise;
+        return removalPromise;
+      };
 
       const attachToClient = (supabase: SupabaseClient) => {
         if (disposed) {
           return;
         }
         activeClient = supabase;
-        const channel: RealtimeChannel = supabase.channel(`${ONLINE_CHANNEL_PREFIX}${roomCode}`, {
+        const channel: RealtimeChannel = supabase.channel(topic, {
           config: {
             broadcast: { self: false, ack: true },
             presence: { key: localParticipant.clientId, enabled: true },
@@ -346,6 +423,7 @@ export function createSupabaseRoomTransport(
           }
 
           if (status === 'TIMED_OUT') {
+            subscribed = false;
             terminalErrorReported = true;
             logRealtimeError('subscription timed out', err);
             handlers.onError('timed_out');
@@ -353,6 +431,7 @@ export function createSupabaseRoomTransport(
           }
 
           if (status === 'CHANNEL_ERROR') {
+            subscribed = false;
             terminalErrorReported = true;
             logRealtimeError('channel error', err);
             handlers.onError('channel_error');
@@ -360,6 +439,7 @@ export function createSupabaseRoomTransport(
           }
 
           if (status === 'CLOSED') {
+            subscribed = false;
             if (terminalErrorReported) {
               return;
             }
@@ -369,17 +449,24 @@ export function createSupabaseRoomTransport(
         });
       };
 
-      if (options.clientFactory) {
+      if (options.clientFactory && !pendingRemovals.has(topic)) {
         attachToClient(options.clientFactory(config.url, config.publishableKey));
       } else {
-        void resolveSupabaseClient(config)
-          .then(attachToClient)
-          .catch((clientError: unknown) => {
-            logRealtimeError('client initialization failed', clientError);
-            if (!disposed) {
-              handlers.onError('channel_error');
-            }
-          });
+        void (async () => {
+          await waitForPendingRemoval(topic);
+          if (disposed) {
+            return;
+          }
+          const supabase = options.clientFactory
+            ? options.clientFactory(config.url, config.publishableKey)
+            : await resolveSupabaseClient(config);
+          attachToClient(supabase);
+        })().catch((clientError: unknown) => {
+          logRealtimeError('client initialization failed', clientError);
+          if (!disposed) {
+            handlers.onError('channel_error');
+          }
+        });
       }
 
       const safeBroadcast = async (event: string, payload: unknown) => {
@@ -424,31 +511,7 @@ export function createSupabaseRoomTransport(
         sendProfileUpdate: async (profile) => safeBroadcast('player_profile', profile),
         sendSnapshot: async (snapshot) => safeBroadcast('room_snapshot', snapshot),
         sendSnapshotRequest: async (request) => safeBroadcast('request_snapshot', request),
-        disconnect: async () => {
-          if (disposed) {
-            return;
-          }
-          disposed = true;
-          const channelToClose = activeChannel;
-          const clientToClose = activeClient;
-          activeChannel = null;
-          activeClient = null;
-          if (!channelToClose) {
-            return;
-          }
-          try {
-            if (subscribed && hasTrackedPresence) {
-              await channelToClose.untrack();
-            }
-          } catch {
-            // Ignore cleanup untrack failures on close.
-          }
-          try {
-            await clientToClose?.removeChannel(channelToClose);
-          } catch {
-            // Ignore cleanup removeChannel failures on close.
-          }
-        },
+        disconnect: (disconnectOptions) => teardownConnection(disconnectOptions),
       };
     },
 
@@ -463,21 +526,52 @@ export function createSupabaseRoomTransport(
         };
       }
 
+      const topic = ONLINE_LOBBY_CHANNEL;
       let disposed = false;
       let subscribed = false;
       let hasTracked = false;
       let pendingRoom: OnlineLobbyRoom | null = null;
       let activeClient: SupabaseClient | null = null;
       let activeChannel: RealtimeChannel | null = null;
+      let disconnectPromise: Promise<void> | null = null;
 
       handlers.onStatusChange?.('connecting');
+
+      const teardownConnection = (teardownOptions: OnlineDisconnectOptions = {}): Promise<void> => {
+        if (disconnectPromise) {
+          return disconnectPromise;
+        }
+        disposed = true;
+        pendingRoom = null;
+        const channelToClose = activeChannel;
+        const clientToClose = activeClient;
+        const shouldUntrack = !teardownOptions.skipUntrack && subscribed && hasTracked;
+        subscribed = false;
+        activeChannel = null;
+        activeClient = null;
+        if (!channelToClose) {
+          disconnectPromise = Promise.resolve();
+          return disconnectPromise;
+        }
+
+        const removalPromise = removeSupabaseChannel(clientToClose, channelToClose, {
+          shouldUntrack,
+        }).finally(() => {
+          if (pendingRemovals.get(topic) === removalPromise) {
+            pendingRemovals.delete(topic);
+          }
+        });
+        pendingRemovals.set(topic, removalPromise);
+        disconnectPromise = removalPromise;
+        return removalPromise;
+      };
 
       const attachToClient = (supabase: SupabaseClient) => {
         if (disposed) {
           return;
         }
         activeClient = supabase;
-        const channel: RealtimeChannel = supabase.channel(ONLINE_LOBBY_CHANNEL, {
+        const channel: RealtimeChannel = supabase.channel(topic, {
           config: {
             presence: { key: clientId, enabled: true },
           },
@@ -506,23 +600,31 @@ export function createSupabaseRoomTransport(
           }
 
           if (status === 'TIMED_OUT' || status === 'CHANNEL_ERROR' || status === 'CLOSED') {
+            subscribed = false;
             logRealtimeError(`lobby channel ${status.toLowerCase()}`, err);
             handlers.onStatusChange?.('error');
           }
         });
       };
 
-      if (options.clientFactory) {
+      if (options.clientFactory && !pendingRemovals.has(topic)) {
         attachToClient(options.clientFactory(config.url, config.publishableKey));
       } else {
-        void resolveSupabaseClient(config)
-          .then(attachToClient)
-          .catch((clientError: unknown) => {
-            logRealtimeError('lobby client initialization failed', clientError);
-            if (!disposed) {
-              handlers.onStatusChange?.('error');
-            }
-          });
+        void (async () => {
+          await waitForPendingRemoval(topic);
+          if (disposed) {
+            return;
+          }
+          const supabase = options.clientFactory
+            ? options.clientFactory(config.url, config.publishableKey)
+            : await resolveSupabaseClient(config);
+          attachToClient(supabase);
+        })().catch((clientError: unknown) => {
+          logRealtimeError('lobby client initialization failed', clientError);
+          if (!disposed) {
+            handlers.onStatusChange?.('error');
+          }
+        });
       }
 
       return {
@@ -550,32 +652,7 @@ export function createSupabaseRoomTransport(
             // Ignore cleanup untrack failures.
           }
         },
-        disconnect: async () => {
-          if (disposed) {
-            return;
-          }
-          disposed = true;
-          pendingRoom = null;
-          const channelToClose = activeChannel;
-          const clientToClose = activeClient;
-          activeChannel = null;
-          activeClient = null;
-          if (!channelToClose) {
-            return;
-          }
-          try {
-            if (subscribed && hasTracked) {
-              await channelToClose.untrack();
-            }
-          } catch {
-            // Ignore cleanup untrack failures on close.
-          }
-          try {
-            await clientToClose?.removeChannel(channelToClose);
-          } catch {
-            // Ignore cleanup removeChannel failures on close.
-          }
-        },
+        disconnect: (disconnectOptions) => teardownConnection(disconnectOptions),
       };
     },
   };

@@ -93,6 +93,7 @@ interface InternalGameState extends PersistedTicTacToeState {
   moveLog: readonly MoveRecord[];
   lastMove: { index: number; nonce: number } | null;
   moveNonce: number;
+  roundResetNonce: number;
   online: InternalOnlineState;
 }
 
@@ -283,6 +284,7 @@ function createInitialState({
         ? { index: lastMoveRecord.cellIndex, nonce: lastMoveRecord.id }
         : null,
       moveNonce,
+      roundResetNonce: 0,
       online: {
         ...createInitialOnlineState(
           resumedSession.roomCode,
@@ -306,6 +308,7 @@ function createInitialState({
     moveLog: [],
     lastMove: null,
     moveNonce: 0,
+    roundResetNonce: 0,
     online: createInitialOnlineState(null, initialRoomCode ? 'guest' : 'host', 0, initialRoomCode),
   };
 }
@@ -550,12 +553,16 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     }
 
     case 'NEW_ROUND': {
-      return resetBoardFields(state);
+      return {
+        ...resetBoardFields(state),
+        roundResetNonce: state.roundResetNonce + 1,
+      };
     }
 
     case 'START_ONLINE_NEW_ROUND': {
       return {
         ...resetBoardFields(state),
+        roundResetNonce: state.roundResetNonce + 1,
         online: {
           ...state.online,
           roundSeq: action.nextRoundSeq,
@@ -580,6 +587,10 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       }
       return {
         ...resetBoardFields(state),
+        roundResetNonce:
+          action.nextRoundSeq > state.online.roundSeq
+            ? state.roundResetNonce + 1
+            : state.roundResetNonce,
         online: {
           ...state.online,
           roundSeq: action.nextRoundSeq,
@@ -595,6 +606,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     case 'ONLINE_CONNECTING': {
       return {
         ...resetBoardFields(state),
+        roundResetNonce: 0,
         mode: 'online',
         matchHistory: [],
         online: createInitialOnlineState(
@@ -795,6 +807,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
       if (state.online.roomCode !== null) {
         return {
           ...resetBoardFields(state),
+          roundResetNonce: 0,
           online: createInitialOnlineState(
             null,
             'host',
@@ -818,6 +831,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     case 'ONLINE_LEAVE': {
       return {
         ...resetBoardFields(state),
+        roundResetNonce: 0,
         matchHistory: [],
         online: createInitialOnlineState(
           null,
@@ -846,6 +860,7 @@ export interface TicTacToeGameController {
   board: BoardState;
   moveLog: readonly MoveRecord[];
   lastMove: { index: number; nonce: number } | null;
+  roundResetNonce: number;
   status: GameStatus;
   winResult: WinResult | null;
   currentTurn: PlayerMark;
@@ -929,6 +944,7 @@ export function useTicTacToeGame(
   const [highlightedCellIndex, setHighlightedCellIndex] = useState<number | null>(null);
   const [rawAvailableRooms, setRawAvailableRooms] = useState<readonly OnlineLobbyRoom[]>([]);
   const [rawLobbyStatus, setRawLobbyStatus] = useState<OnlineLobbyStatus>('idle');
+  const [lobbyReconnectNonce, setLobbyReconnectNonce] = useState(0);
   const lobbyConnectionRef = useRef<OnlineLobbyConnection | null>(null);
   const roomCreatedAtRef = useRef<{ roomCode: string | null; timestamp: number }>({
     roomCode: null,
@@ -1014,6 +1030,30 @@ export function useTicTacToeGame(
       resolvedDefaults,
     };
   });
+
+  // Remove active Realtime channels on pagehide (tab close/reload) and reconnect on bfcache restore.
+  useEffect(() => {
+    const handlePageHide = () => {
+      void connectionRef.current?.disconnect({ skipUntrack: true });
+      void lobbyConnectionRef.current?.disconnect({ skipUntrack: true });
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) {
+        return;
+      }
+      if (latestRef.current.state.online.roomCode !== null) {
+        dispatch({ type: 'ONLINE_RECONNECT' });
+      }
+      setLobbyReconnectNonce((nonce) => nonce + 1);
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, []);
 
   // Sync external URL ?room= changes (such as browser Back/Forward navigation) into invite state.
   useEffect(() => {
@@ -1151,7 +1191,7 @@ export function useTicTacToeGame(
       }
       void lobbyConnection.disconnect();
     };
-  }, [needsLobbyConnection, transport, localClientId]);
+  }, [needsLobbyConnection, transport, localClientId, lobbyReconnectNonce]);
 
   // Advertise the host's public waiting room in the shared lobby and keep host profile synced.
   useEffect(() => {
@@ -1181,19 +1221,25 @@ export function useTicTacToeGame(
   }, [
     shouldAdvertisePublicRoom,
     needsLobbyConnection,
+    lobbyReconnectNonce,
     state.online.roomCode,
     activePlayers.player1.name,
     activePlayers.player1.color,
     localClientId,
   ]);
 
-  // Manage Supabase Realtime connection lifecycle cleanly across strict mode, room switches, & unmount.
+  const shouldConnectRoom =
+    state.mode === 'online' &&
+    state.online.roomCode !== null &&
+    state.online.joinNonce > 0 &&
+    state.online.status !== 'error';
+
+  // Manage Supabase Realtime connection lifecycle cleanly across strict mode, errors, room switches, & unmount.
   useEffect(() => {
     const targetRoomCode = state.online.roomCode;
     const rolePreference = state.online.rolePreference;
-    const joinNonce = state.online.joinNonce;
 
-    if (state.mode !== 'online' || !targetRoomCode || joinNonce === 0) {
+    if (!shouldConnectRoom || !targetRoomCode) {
       if (presenceTrackTimerRef.current !== null) {
         window.clearTimeout(presenceTrackTimerRef.current);
         presenceTrackTimerRef.current = null;
@@ -1226,6 +1272,15 @@ export function useTicTacToeGame(
         window.clearTimeout(hostReconnectTimer);
         hostReconnectTimer = null;
       }
+    };
+    const reportConnectionError = (errorCode: OnlineConnectionErrorCode) => {
+      if (disposed) {
+        return;
+      }
+      disposed = true;
+      clearGuestVerifyTimer();
+      clearHostReconnectTimer();
+      dispatch({ type: 'ONLINE_ERROR', errorCode });
     };
     prevOpponentIdRef.current = null;
     const recentProfiles = new Map<string, { name: string; color: string; receivedAt: number }>();
@@ -1281,11 +1336,7 @@ export function useTicTacToeGame(
             guestVerifyTimer = window.setTimeout(() => {
               guestVerifyTimer = null;
               if (disposed || guestAdmitted) return;
-              void connection.disconnect();
-              if (connectionRef.current === connection) {
-                connectionRef.current = null;
-              }
-              dispatch({ type: 'ONLINE_ERROR', errorCode: 'timed_out' });
+              reportConnectionError('timed_out');
             }, 5000);
           }
         },
@@ -1299,20 +1350,12 @@ export function useTicTacToeGame(
 
             if (!guestAdmitted) {
               if (existingPeers.length >= 2) {
-                void connection.disconnect();
-                if (connectionRef.current === connection) {
-                  connectionRef.current = null;
-                }
-                dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_full' });
+                reportConnectionError('room_full');
                 return;
               }
 
               if (!hasActiveHost) {
-                void connection.disconnect();
-                if (connectionRef.current === connection) {
-                  connectionRef.current = null;
-                }
-                dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_not_found' });
+                reportConnectionError('room_not_found');
                 return;
               }
 
@@ -1349,11 +1392,7 @@ export function useTicTacToeGame(
                 hostReconnectTimer = window.setTimeout(() => {
                   hostReconnectTimer = null;
                   if (disposed) return;
-                  void connection.disconnect();
-                  if (connectionRef.current === connection) {
-                    connectionRef.current = null;
-                  }
-                  dispatch({ type: 'ONLINE_ERROR', errorCode: 'disconnected' });
+                  reportConnectionError('disconnected');
                 }, ONLINE_HOST_RECONNECT_GRACE_MS);
               }
               return;
@@ -1364,11 +1403,7 @@ export function useTicTacToeGame(
 
           const assignment = resolveSeatAssignments(participants, localClientId);
           if (assignment.isRoomFull) {
-            void connection.disconnect();
-            if (connectionRef.current === connection) {
-              connectionRef.current = null;
-            }
-            dispatch({ type: 'ONLINE_ERROR', errorCode: 'room_full' });
+            reportConnectionError('room_full');
             return;
           }
 
@@ -1489,10 +1524,7 @@ export function useTicTacToeGame(
           });
         },
         onError: (errorCode) => {
-          if (disposed) return;
-          clearGuestVerifyTimer();
-          clearHostReconnectTimer();
-          dispatch({ type: 'ONLINE_ERROR', errorCode });
+          reportConnectionError(errorCode);
         },
       },
     });
@@ -1524,7 +1556,7 @@ export function useTicTacToeGame(
       void connection.disconnect();
     };
   }, [
-    state.mode,
+    shouldConnectRoom,
     state.online.roomCode,
     state.online.rolePreference,
     state.online.joinNonce,
@@ -1867,6 +1899,7 @@ export function useTicTacToeGame(
     board: state.board,
     moveLog: state.moveLog,
     lastMove: state.lastMove,
+    roundResetNonce: state.roundResetNonce,
     status: evaluation.status,
     winResult: evaluation.winResult,
     currentTurn,
