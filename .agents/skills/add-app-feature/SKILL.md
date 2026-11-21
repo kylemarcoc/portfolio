@@ -101,5 +101,6 @@ Report concisely in this order:
 ## Skill boundaries
 
 - Use **this skill** (`add-app-feature`) to design, implement, wire, and test a new feature or capability in an existing app.
+- Use `create-workspace-app` to scaffold a new app workspace under `apps/` or promote/clone an existing feature into its own standalone app.
 - Use `refactor-app-architecture` to reorganize existing code for architectural conformance without adding new product capabilities.
 - Use `sync-architecture-docs` when documentation under `docs/` needs synchronization after structural or public contract changes.
