@@ -80,25 +80,39 @@ chains and cycles. See
 
 For Next.js App Router apps with server-backed operations:
 
+- **Next.js 16 async request APIs:** `await` `params`, `searchParams`,
+  `cookies()`, and `headers()` in Server Components, layouts, metadata helpers,
+  and Route Handlers. Start independent server reads concurrently with
+  `Promise.all` instead of chaining sequential awaits.
 - **Server Actions (`'use server'`):** Validate inputs with the workspace's
-  runtime schema library (such as Zod), run server-side authorization before
-  reading or mutating data, and return a consistent structured envelope (for
-  example, `{ ok: true, data } | { ok: false, error, status }`).
+  runtime schema library (such as Zod `safeParse`), run server-side
+  authorization before reading or mutating data, call targeted `revalidatePath`
+  or `revalidateTag` only when cached routes depend on the mutation, and return
+  a consistent structured envelope (for example,
+  `{ ok: true, data } | { ok: false, error, status }`).
 - **HTTP Route Handlers (`src/app/api/**/route.ts`):** Keep route files thin
   and delegate domain operations to the owning feature. Export
   `runtime = 'nodejs'` and `dynamic = 'force-dynamic'` for Node-backed or
   authenticated endpoints, return structured JSON (`{ error }` with an explicit
   HTTP status on failure), and send `Cache-Control: no-store` on private
   responses.
+- **Database and storage clients (`@supabase/supabase-js`):** Isolate client
+  creation by trust zone—keep browser clients on public publishable keys for
+  public realtime or RLS-protected paths, and keep service-role clients behind
+  `import 'server-only';` with explicit application-level ownership checks.
+  Select explicit columns instead of `select('*')` on sensitive or wide tables.
 - **Direct binary/storage transfers:** Authorize short-lived signed upload and
   download URLs on the server, validate the returned signed URL against the
   expected HTTPS storage origin and path in the browser before transferring
   bytes, and verify uploaded file size and format on the server before
   processing.
-- **Background jobs:** Persist durable job rows before dispatching job events,
-  keep private payloads out of event payloads, reuse pending jobs safely on
-  retry after dispatch failures, and make job completion idempotent against the
-  current record revision.
+- **Background jobs (`inngest`):** Persist durable job rows before dispatching
+  job events, keep event payloads minimal and free of private document bytes or
+  secrets (pass opaque IDs instead), reuse pending jobs safely on retry after
+  dispatch failures, wrap each discrete external or database operation in an
+  atomic `step.run('stable-id', ...)` call so memoized retries skip completed
+  steps cleanly, and guard writes with idempotency keys or record revision
+  checks.
 - **Realtime adapters:** Isolate browser realtime channel lifecycle inside a
   feature adapter (`api/`), validate incoming Presence/Broadcast messages from
   `unknown` with focused guards before delivering them to hooks, serialize
@@ -109,13 +123,18 @@ For Next.js App Router apps with server-backed operations:
 
 Read external JSON as `unknown`. Validate required fields before mapping or
 using them, especially when a response controls a workflow or file transfer.
-Use the workspace's runtime schema library (such as Zod) for structured server
-boundaries and complex forms, and focused type guards for small contracts where
-appropriate. Infer types from an existing schema when it owns the contract.
-Validate at the trusted server entry point even if client-side checks guide the
-UI. After a boundary has validated a value, pass its typed result to consumers.
-Treat invalid JSON and invalid response shapes as failures and keep the
-feature's last confirmed data or draft where helpful. See
+Use the workspace's runtime schema library (such as Zod v4) for structured
+server boundaries and complex forms, and focused type guards for small contracts
+where appropriate. With Zod v4, prefer `safeParse` at user and API boundaries to
+handle validation failures explicitly without exception-driven control flow, use
+top-level format validators (`z.email()`, `z.uuid()`, `z.url()`—noting `z.uuid()`
+enforces strict RFC UUIDs while `z.guid()` matches looser formats) with the
+unified `error` option, and keep default unknown-key stripping rather than
+`.passthrough()` on untrusted payloads. Infer types from an existing schema
+when it owns the contract. Validate at the trusted server entry point even if
+client-side checks guide the UI. After a boundary has validated a value, pass
+its typed result to consumers. Treat invalid JSON and invalid response shapes as
+failures and keep the feature's last confirmed data or draft where helpful. See
 [Zod parsing](https://zod.dev/basics).
 
 For example, a feature adapter can parse a finalized document response before

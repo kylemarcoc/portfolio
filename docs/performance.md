@@ -14,6 +14,8 @@ change targets the work that causes the delay.
 | Slow initial render with much unused JavaScript   | Inspect the entry graph and defer a large secondary route or feature                                                                   | Initial JavaScript bytes, parse and execution time, LCP, and first use of the deferred feature |
 | Slow interaction with repeated React updates      | Scope the state or subscription and remove redundant synchronization. Memoize an expensive calculation or subtree if it remains costly | React commit durations and browser interaction timing before and after                         |
 | Slow scrolling or filtering in a large collection | Limit records fetched or rendered. Virtualize when the interaction needs continuous scrolling                                          | DOM size, scripting and layout time, scroll behavior, and keyboard focus                       |
+| Slow filtering, joining, or repeated lookups      | Replace nested array scans (`O(n·m)` / `O(n²)`) with a `Map` or `Set` index (`O(n + m)`)                                               | Scripting time on representative collection sizes before and after                             |
+| Expensive UI updates block typing or tab toggle   | Mark non-urgent updates with `useTransition` or `useDeferredValue`, or preserve hidden stateful panels with `<Activity mode="hidden">` | Input latency (INP), main-thread long tasks, and toggle responsiveness before and after        |
 | Repeated requests or long request chains          | Reuse cached results, run independent reads concurrently, and cancel superseded reads                                                  | Request count, transferred bytes, and time to usable data                                      |
 | Late or shifting primary content                  | Identify the LCP element or shift source. Reserve space and prioritize the critical resource                                           | LCP phases, layout shifts, and image or font requests at relevant widths                       |
 | Slow server job, preview, or file export          | Time upload, job wait and execution, and file transfer separately                                                                      | Stage durations on the same representative fixture and environment                             |
@@ -74,13 +76,28 @@ export function FilterableList({ items, query }: { items: readonly ResultItem[];
 }
 ```
 
-The workspace builds currently run without React Compiler. If an app adopts
-it, verify the build integration and third-party compatibility, including the
-shared virtualizers. Compare traces before adding or removing manual
-memoization. The compiler can memoize components, values, and functions in
-code it compiles. Keep any required stable-identity contract explicit. See
-[React Compiler](https://react.dev/learn/react-compiler/introduction) and
-the [Next.js configuration option](https://nextjs.org/docs/app/api-reference/config/next-config-js/reactCompiler).
+For expensive UI updates that compete with typing or other urgent input, mark
+the non-urgent state update with `useTransition` (including async transition
+actions) or defer the derived value with `useDeferredValue`. For frequently
+toggled stateful panels (such as tabs, drawers, or secondary panes) in apps on
+React 19.2+, evaluate `<Activity mode="visible" | "hidden">` to preserve state
+and DOM while unmounting Effects and deprioritizing background updates instead
+of remounting from scratch. Keep shared components in `packages/ui` compatible
+with the package's `react` peer range (`^19.0.0`) unless that floor is raised.
+See [`useTransition`](https://react.dev/reference/react/useTransition),
+[`useDeferredValue`](https://react.dev/reference/react/useDeferredValue), and
+[`Activity`](https://react.dev/reference/react/Activity).
+
+React Compiler 1.0 is stable, while the workspace builds currently run without
+it. Keep render functions and hooks strictly pure (following the Rules of React)
+so components stay compiler-ready, and measure before adding manual
+memoization. If an app enables React Compiler, adopt it incrementally (using
+`"use memo"` or `"use no memo"` escapes where legacy constraints exist), verify
+build integration and third-party compatibility including the shared
+virtualizers, and compare traces before removing manual memoization. Keep any
+required stable-identity contract explicit. See
+[React Compiler](https://react.dev/learn/react-compiler/introduction) and the
+[Next.js configuration option](https://nextjs.org/docs/app/api-reference/config/next-config-js/reactCompiler).
 
 ### Images, fonts, and motion
 
@@ -103,7 +120,12 @@ the [Next.js configuration option](https://nextjs.org/docs/app/api-reference/con
   a critical font used on that page. See
   [font loading practices](https://web.dev/articles/font-best-practices).
 - Preserve layout dimensions, responsive behavior, and the shared
-  [reduced-motion behavior](../packages/ui/README.md#motion-utilities).
+  [reduced-motion behavior](../packages/ui/README.md#motion-utilities). Apps on
+  React 19.3+ may opt into
+  [`<ViewTransition>`](https://react.dev/reference/react/ViewTransition)
+  (triggered by `startTransition`, `useDeferredValue`, or `Suspense`) for
+  declarative layout or route animations while honoring `prefers-reduced-motion`
+  and preserving instant fallbacks.
 
 ## Lazy loading
 
@@ -150,13 +172,15 @@ losing unsaved work. See
 ### Next.js App Router apps
 
 Keep routes and layouts in the framework's segment structure and keep
-`'use client'` boundaries narrow. Let Next.js split routes automatically. Use
-`loading.tsx` or targeted `Suspense` for a segment waiting on server content,
-and `error.tsx` where segment recovery is needed. Use `next/dynamic` for a
-measured optional Client Component and a dynamic `import()` for a heavy library
-needed only by an action or background job. Place dynamic component imports
-inside a Client Component when splitting client code, and keep heavy server
-engines strictly behind `import 'server-only';`. See
+`'use client'` boundaries narrow. Start independent server reads concurrently
+with `Promise.all` instead of chaining sequential `await` calls, and let Next.js
+split routes automatically. Use `loading.tsx` or targeted `Suspense` for a
+segment waiting on server content, and `error.tsx` where segment recovery is
+needed. Use `next/dynamic` for a measured optional Client Component and a
+dynamic `import()` for a heavy library needed only by an action or background
+job. Place dynamic component imports inside a Client Component when splitting
+client code, and keep heavy server engines strictly behind
+`import 'server-only';`. See
 [Next.js lazy loading](https://nextjs.org/docs/app/guides/lazy-loading),
 [loading UI](https://nextjs.org/docs/app/api-reference/file-conventions/loading),
 [error UI](https://nextjs.org/docs/app/api-reference/file-conventions/error),
@@ -198,15 +222,83 @@ export function ResultList({ items, label }: { items: readonly Result[]; label: 
 Give the scroll container a bounded size. Use stable row IDs for identity
 when items reorder or resize. Estimate row heights and measure variable rows.
 The shared list attaches TanStack's `measureElement` with a `data-index` to
-each rendered row. Check size changes after image loads, viewport changes, and
-text wrapping. Tune overscan after checking fast scrolls for gaps and excess
-DOM. Preserve list or table semantics, logical positions, and keyboard access
-when rows unmount. Keep focus on a mounted target, or scroll the target into
-view before moving focus. Verify selection, focus, and screen-reader context
-after filtering or scrolling. See the
+each rendered row. Keep `estimateSize` and `getItemKey` lightweight and stable,
+keep each virtualized row renderer free of unindexed `O(n)` scans or heavy
+inline allocations (pre-index supporting metadata in a `Map` or `Set`), and
+avoid resetting measurements unless row heights actually change. Check size
+changes after image loads, viewport changes, and text wrapping. Tune overscan
+after checking fast scrolls for gaps and excess DOM. Preserve list or table
+semantics, logical positions, and keyboard access when rows unmount. Keep focus
+on a mounted target, or scroll the target into view before moving focus. Verify
+selection, focus, and screen-reader context after filtering or scrolling. See
+the
 [shared list](../packages/ui/src/components/Virtualized/VirtualizedList/VirtualizedList.tsx),
 [TanStack Virtual API](https://tanstack.com/virtual/latest/docs/api/virtualizer),
 and [accessibility guidance](component-guidelines.md#interaction-and-accessibility).
+
+## Data structures and algorithmic complexity
+
+Keep small, bounded collections simple: plain array scans are readable and fast
+enough when a list has few items and runs infrequently. Index into a `Map` or
+`Set` when repeated lookups, joins, deduplication, or membership checks run
+inside loops, virtualized row renderers, interactive filters, or larger
+datasets.
+
+| Structure                       | Lookup / membership                                              | Insert / delete                                                                     | Iteration                        | Best fit and guardrails                                                                                                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Array` (`T[]`, `readonly T[]`) | `O(1)` by index; `O(n)` by value (`find`, `includes`, `indexOf`) | `O(1)` amortized at end (`push`/`pop`); `O(n)` at start/middle (`shift`, `unshift`) | `O(n)`                           | Ordered sequences, rendered lists, JSON payloads, and small collections. Avoid scanning an array inside another loop.                                                                            |
+| Plain object (`Record<K, V>`)   | `O(1)` average by string or symbol key                           | `O(1)` average (frequent dynamic `delete` can deoptimize object shapes)             | `O(n)` (`Object.keys`/`entries`) | Fixed schemas, static lookup tables, and JSON-serializable state. For dynamic or untrusted keys, guard against prototype keys (`__proto__`, `constructor`) with `Object.hasOwn` or prefer `Map`. |
+| `Map<K, V>`                     | `O(1)` average (`get`, `has`)                                    | `O(1)` average (`set`, `delete`); `O(1)` `.size`                                    | `O(n)` in insertion order        | Dynamic key-value indices, frequent additions or deletions, non-string keys, and untrusted string keys without prototype collisions. Not directly JSON-serializable.                             |
+| `Set<T>`                        | `O(1)` average (`has`)                                           | `O(1)` average (`add`, `delete`); `O(1)` `.size`                                    | `O(n)` in insertion order        | Membership checks, allowlists, selection sets, and deduplication (`new Set(items)`).                                                                                                             |
+
+- **Eliminate accidental `O(n·m)` and `O(n²)` passes:** Pre-index lookup
+  targets into a `Map` or `Set` once (`O(m)`), then scan the outer collection in
+  `O(n)` for `O(n + m)` total time. Avoid spreading arrays inside `reduce`
+  (`[...acc, item]`) or calling `shift`/`unshift` inside loops, which turn
+  linear passes into `O(n²)`.
+- **Keep authoritative state serializable; derive indices:** Store plain arrays
+  or records in React state, URL parameters, query caches, and JSON payloads.
+  Derive a `Map` or `Set` lookup index during render, or cache it in `useMemo`
+  when profiling or collection size warrants memoization. See
+  [State management](state-management.md#choosing-a-state-owner).
+- **Handle dynamic and untrusted keys safely:** Prefer `Map` (or check with
+  `Object.hasOwn`) when keys come from external or user-controlled data so
+  inherited `Object.prototype` properties cannot collide with domain keys. See
+  [Security](security.md#xss-prevention-and-input-validation).
+- **Skip premature micro-optimization:** Do not trade clarity for extra index
+  structures on tiny fixed collections (such as navigation items or a handful of
+  options) unless scale or a trace shows measurable cost.
+
+This example replaces nested `.includes()` and `.find()` scans (`O(n·m)`) with
+pre-indexed `Set` and `Map` lookups (`O(n + m)`):
+
+```ts
+type RecordItem = { id: string; categoryId: string; label: string };
+type Category = { id: string; name: string };
+
+export function indexSelectedLabels(
+  items: readonly RecordItem[],
+  categories: readonly Category[],
+  selectedIds: readonly string[],
+) {
+  const categoryNameById = new Map(categories.map((category) => [category.id, category.name]));
+  const selectedIdSet = new Set(selectedIds);
+
+  return items
+    .filter((item) => selectedIdSet.has(item.id))
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      categoryName: categoryNameById.get(item.categoryId) ?? 'Uncategorized',
+    }));
+}
+```
+
+See MDN's references for
+[`Map`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map),
+[`Set`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set),
+and
+[`Object.hasOwn`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn).
 
 ## Network and processing
 
@@ -235,13 +327,15 @@ bundle module report or source map with a compatible analyzer.
 
 Tree shaking prunes unused exports when the bundler can determine they are
 safe to drop. Code splitting defers when reachable code is downloaded and
-executed. Prefer ESM and supported selective imports, including the shared
-UI's public subpaths, and check the emitted result. Preserve intentional CSS
-side effects and keep compatibility polyfills only where the supported browsers
-need them. Inspect [package-lock.json](../package-lock.json) for duplicate
-large dependencies and prefer an existing small helper to a heavy dependency
-for a trivial operation. See
-[Coding standards](coding-standards.md#dependencies-and-review) and the
+executed. Prefer ESM and supported selective imports—including the shared UI's
+public subpaths and direct named imports such as
+`import { Check } from 'lucide-react'` rather than namespace imports—and avoid
+wide re-export barrels on hot entry paths, then check the emitted result.
+Preserve intentional CSS side effects and keep compatibility polyfills only
+where the supported browsers need them. Inspect
+[package-lock.json](../package-lock.json) for duplicate large dependencies and
+prefer an existing small helper to a heavy dependency for a trivial operation.
+See [Coding standards](coding-standards.md#dependencies-and-review) and the
 [UI package manifest](../packages/ui/package.json).
 
 Vite 8 uses Rolldown for production bundling. Custom chunk settings use
@@ -289,7 +383,9 @@ and [INP diagnostics](https://web.dev/articles/optimize-inp).
    [release checks](testing-strategy.md#release-checks).
 3. Capture repeated cold-load and warm-navigation runs separately. Use Chrome
    DevTools Performance and Network for browser tasks, waterfalls, layout, and
-   paint. Use Lighthouse for repeatable load diagnostics. Use React DevTools
+   paint—including React Performance Tracks (React 19.2+) to inspect React
+   scheduler priorities, transitions, and component renders directly in browser
+   traces. Use Lighthouse for repeatable load diagnostics. Use React DevTools
    Profiler to identify components and update sources. If a production React
    build omits profiling, use a separate profiling build or development trace
    for attribution and recheck overall timing on the normal production build.
@@ -331,15 +427,16 @@ condition. Validate runtime behavior separately using the
 
 ## Common anti-patterns
 
-| Avoid                                                                              | Prefer                                                                            |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Adding `memo`, `useMemo`, or `useCallback` throughout a tree                       | Find the triggering update and measure the expensive work.                        |
-| Eagerly loading every route or splitting each small component                      | Keep critical paths together and defer substantial work when it helps.            |
-| Rendering thousands of nodes or doing expensive synchronous work on each keystroke | Bound the result set and profile data preparation and rendering separately.       |
-| Importing a large package for a small operation                                    | Reuse a supported focused import or a small existing implementation.              |
-| Duplicate reads, blanket refetches, and chained independent requests               | Reuse keys, invalidate narrowly, and start independent work together.             |
-| Full-size critical images with delayed discovery or shifting layout                | Size assets to their use, prioritize the measured LCP request, and reserve space. |
-| Reporting gains without matched measurements                                       | Capture the baseline and compare repeated runs under the same conditions.         |
+| Avoid                                                                              | Prefer                                                                                          |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Adding `memo`, `useMemo`, or `useCallback` throughout a tree                       | Find the triggering update and measure the expensive work.                                      |
+| Eagerly loading every route or splitting each small component                      | Keep critical paths together and defer substantial work when it helps.                          |
+| Rendering thousands of nodes or doing expensive synchronous work on each keystroke | Bound the result set and profile data preparation and rendering separately.                     |
+| Nested array scans (`find`/`includes` in loops) or `reduce` array copies (`O(n²)`) | Pre-index lookups with a `Map` or `Set` (`O(n + m)`) and build results in a single linear pass. |
+| Importing a large package for a small operation                                    | Reuse a supported focused import or a small existing implementation.                            |
+| Duplicate reads, blanket refetches, and chained independent requests               | Reuse keys, invalidate narrowly, and start independent work together.                           |
+| Full-size critical images with delayed discovery or shifting layout                | Size assets to their use, prioritize the measured LCP request, and reserve space.               |
+| Reporting gains without matched measurements                                       | Capture the baseline and compare repeated runs under the same conditions.                       |
 
 ## Incremental adoption
 

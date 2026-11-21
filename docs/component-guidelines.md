@@ -82,10 +82,12 @@ out of shared UI. See
   `defaultChecked`. Keep that ownership stable for the field's lifetime.
   See [React input props](https://react.dev/reference/react-dom/components/input).
 - The UI package supports React 19. A function component can receive `ref` as
-  a prop and pass it to the underlying element. Preserve the element a public
-  ref points to and expose refs for concrete needs such as focus or form
-  registration. Keep an established `forwardRef` wrapper where compatibility
-  requires it. See [React 19 ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop).
+  a prop and pass it to the underlying element. Return a cleanup function from a
+  ref callback when detaching observers or event listeners instead of branching
+  on `null`. Preserve the element a public ref points to and expose refs for
+  concrete needs such as focus or form registration. Keep an established
+  `forwardRef` wrapper where compatibility requires it. See
+  [React 19 ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop).
 
 This illustrative feature field uses the shared native input and makes the
 two ownership modes explicit. Callers supply a localized label:
@@ -153,8 +155,15 @@ export function SearchField({
   use can share its semantics, props, and behavior without feature copy,
   providers, or business rules.
 - Keep local state with its consumers. Compute derived values during render
-  and use effects for synchronization with external systems. See
+  and use effects strictly for synchronization with external systems. In apps on
+  React 19.2+, use `useEffectEvent` for non-reactive callbacks read inside
+  Effects instead of widening or suppressing dependency lists. Render
+  `<Context value={...}>` directly rather than `<Context.Provider>`, and use
+  `use(Context)` only when conditional context reads clarify control flow. See
   [State management](state-management.md#choosing-a-state-owner).
+- In Next.js App Router apps, keep components Server Components by default and
+  push `'use client'` boundaries down to interactive leaves, passing only
+  serializable props across the server/client boundary.
 - Extract a custom hook when stateful behavior has a clear interface or needs
   to be reused. A hook can own headless behavior such as a keyboard interaction
   shared by different presentations. Keep one-off handlers and small render
@@ -190,11 +199,16 @@ stylesheet integration, and individual component contracts.
   `--ui-*` variables and utilities such as `bg-ui-surface` and `gap-ui-4`
   for colors, spacing, and typography. Keep palette values in shared UI and
   page and feature styles within the owning app.
-- Map typed variants to complete class names or component CSS classes. Keep the
-  mapping with the component and share it only across primitives that use the
-  same design. Reuse nearby style helpers and follow the existing CSS Modules
-  pattern for scoped selectors, animations, or coordinated interaction
-  states. See [Tailwind source detection](https://tailwindcss.com/docs/detecting-classes-in-source-files)
+- Map typed variants to complete static class names or component CSS classes—do
+  not construct dynamic Tailwind utility names via string interpolation (such as
+  `` `bg-${color}-500` ``), which prevents Tailwind CSS v4 source detection from
+  emitting the class. Keep the mapping with the component and share it only
+  across primitives that use the same design. Reuse nearby style helpers and
+  follow the existing CSS Modules pattern for scoped selectors, animations, or
+  coordinated interaction states. For `lucide-react` icons, use direct named
+  imports (never namespace imports like `import * as Icons`) and mark decorative
+  icons with `aria-hidden="true"`. See
+  [Tailwind source detection](https://tailwindcss.com/docs/detecting-classes-in-source-files)
   and [theme variables](https://tailwindcss.com/docs/theme).
 - When exposing `className`, document which element receives it. Merge it with
   required base classes and use it for caller layout or supported overrides.
@@ -230,6 +244,11 @@ stylesheet integration, and individual component contracts.
 - Keep layouts, language controls, and theme controls usable at narrow viewport
   widths. Preserve reduced-motion behavior. `RevealSection` keeps content
   visible when reduced motion is requested or observation APIs are unavailable.
+- In localized apps using `i18next` and `react-i18next`, keep translation keys
+  static rather than building key names dynamically, use interpolation
+  parameters instead of concatenating translated fragments, translate accessible
+  names, ARIA labels, and validation errors alongside visible copy, and update
+  every configured locale resource together.
 
 ## Storybook, testing, and performance
 

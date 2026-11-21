@@ -161,7 +161,7 @@ for public paths, release steps, and standalone sanitiser hosting.
 | [State management](./docs/state-management.md)         | Local, client, server, form, and URL state           |
 | [API design](./docs/api-design.md)                     | API clients, queries, mutations, errors, and jobs    |
 | [Component guidelines](./docs/component-guidelines.md) | Reusable UI, hooks, accessibility, and Storybook     |
-| [Performance](./docs/performance.md)                   | Profiling, rendering, loading, and processing limits |
+| [Performance](./docs/performance.md)                   | Profiling, complexity, rendering, and loading limits |
 | [Testing strategy](./docs/testing-strategy.md)         | Test coverage, local checks, CI, and release checks  |
 | [Security](./docs/security.md)                         | Authorization, credentials, and data handling        |
 

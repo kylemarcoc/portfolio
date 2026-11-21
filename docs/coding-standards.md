@@ -15,10 +15,15 @@
   null and missing values with a guard or a supported default. An unavoidable
   type or non-null assertion needs a nearby explanation of the invariant that
   makes it safe.
+- Prefer `satisfies` to validate object literals without widening literal types,
+  use `as const` and `readonly` (including `ReadonlySet` and `ReadonlyMap`) for
+  immutable contracts, and enforce exhaustive `switch` narrowing (`never`) on
+  discriminated unions.
 - Validate external data before using it as a domain type. Use a runtime schema
-  (such as Zod where installed) or a focused type guard at the boundary that
-  owns the input. Server Actions, Route Handlers, and complex forms should
-  validate inputs with a schema library when adopted. See
+  (such as Zod v4 where installed, preferring `safeParse` and top-level format
+  validators like `z.email()`, `z.uuid()`, and `z.url()`) or a focused type
+  guard at the boundary that owns the input. Server Actions, Route Handlers, and
+  complex forms should validate inputs with a schema library when adopted. See
   [API design](api-design.md) and
   [State management](state-management.md#form-state) for validation contracts.
 
@@ -87,17 +92,22 @@ import { OrderHistory } from '@/features/order-history';
 
 ## React
 
-- Prefer function components and hooks. Keep each component focused on a single
-  UI responsibility and compose through props and children. See
-  [Component guidelines](component-guidelines.md) for reuse and hook
-  extraction.
+- Prefer function components and hooks. Keep render functions and hooks strictly
+  pure (compiler-ready): never mutate props, state, or hook arguments during
+  render, and avoid reading or writing `ref.current` during render. Keep each
+  component focused on a single UI responsibility and compose through props and
+  children. See [Component guidelines](component-guidelines.md) for reuse and
+  hook extraction.
 - Call hooks such as `useState` and custom hooks at the top level of a
   component or custom hook, before conditional returns. Keep hooks outside
   loops, conditions, and callbacks.
 - Keep one source of truth and calculate derived values during render. Put
-  interaction-driven work in event handlers and use `useEffect` to synchronize
-  with external systems. Follow [State management](state-management.md) for
-  state ownership.
+  interaction-driven work in event handlers or React 19 Actions, and use
+  `useEffect` strictly to synchronize with external systems. In apps on React
+  19.2+, extract non-reactive callbacks read inside an Effect with
+  `useEffectEvent` instead of suppressing effect dependencies or triggering
+  unnecessary re-subscriptions. Follow [State management](state-management.md)
+  for state ownership.
 - Add memoization for measured render cost or when a consumer needs stable
   identity. Give rendered collections stable keys from the items, such as
   `key={item.id}`. See [Performance](performance.md) for measurement and
@@ -105,9 +115,14 @@ import { OrderHistory } from '@/features/order-history';
 - Prefer JSX for elements, including intrinsic tags selected through a
   capitalized variable. Use `createElement` when JSX cannot express the
   operation.
-- Components target React 19 and accept `ref` as a prop. Check the workspace
-  manifest and lockfile before using a newer API. Shared components must work
-  with the `react` peer range in the [UI manifest](../packages/ui/package.json).
+- Components target React 19: accept `ref` as a prop (avoid new `forwardRef`
+  wrappers), return cleanup functions from ref callbacks when detaching
+  observers or listeners, and render `<Context value={...}>` directly instead
+  of `<Context.Provider>`. Check the workspace manifest and lockfile before
+  using React 19.2+ or 19.3+ APIs (`useEffectEvent`, `<Activity>`,
+  `<ViewTransition>`). Shared components in `packages/ui` must stay within the
+  `react` peer range (`^19.0.0`) declared in the
+  [UI manifest](../packages/ui/package.json) unless that floor is raised.
 - Keep all workspaces on one React version. Only upgrade React when requested.
   Upgrade it across workspaces together and check compatibility with
   `react-dom`, Next.js, Storybook, and Testing Library.
@@ -129,6 +144,13 @@ import { OrderHistory } from '@/features/order-history';
   Reuse reducers, selectors, validators, and helpers that already express the
   same behavior. Extract a helper when its name makes a distinct operation
   easier to understand or when there is a concrete reuse case.
+- Choose collections for intent and key safety: use `Array` for ordered
+  sequences, plain objects for fixed serializable records, `Set` for membership
+  and uniqueness, and `Map` for dynamic, non-string, or untrusted keys (avoiding
+  prototype key collisions). Use `ReadonlySet` and `ReadonlyMap` for read-only
+  contracts. See
+  [Performance](performance.md#data-structures-and-algorithmic-complexity) for
+  `O(1)` vs `O(n)` tradeoffs and indexing hot paths.
 - Handle failures explicitly. Narrow caught values before reading their fields,
   and recover with a documented fallback or pass the failure to the owning
   error handler. Remove dead code and unused imports or dependencies in the

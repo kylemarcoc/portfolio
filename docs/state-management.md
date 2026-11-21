@@ -29,17 +29,18 @@ requires it.
 
 ## Choosing a state owner
 
-| Approach                  | Best fit                                                                                           | Avoid for / guardrails                                                                       | Recommended placement                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Derived value             | Totals, filtered lists, and flags computed from authoritative state or props                       | Storing redundant copies in state or syncing via `useEffect`                                 | Inline during render, pure helper, or selector                            |
-| `useState`                | Simple component-local UI state: toggles, inputs, disclosures, modals                              | Multi-step state machines or interdependent transitions                                      | Owning component or closest common parent                                 |
-| `useReducer`              | Complex local or feature-scoped state with multiple actions, transitions, or business rules        | Remote API caching or trivial single-boolean toggles                                         | Feature hook or colocated `*-reducer.ts` module                           |
-| React Context             | Dependency injection and relatively stable subtree values (theme, locale, scoped `useReducer`)     | High-frequency client updates or acting as a server-state cache                              | `app/providers/` (app-wide) or `features/<feature>/` (subtree)            |
-| Zustand                   | Shared client state across distant components or features when props and Context become cumbersome | Duplicating server responses, committed URL params, or local-only UI state                   | `features/<feature>/store/` by default; `shared/store/` if cross-feature  |
-| TanStack Query v5         | Default for client-side server state: fetching, caching, mutations, pagination, invalidation       | Pure UI toggles or duplicating cached data in Zustand or Redux                               | `features/<feature>/api/` + `features/<feature>/hooks/`; `app/providers/` |
-| React Hook Form + Zod     | Complex forms, multi-field validation, schema contracts, dirty/submitting state                    | Simple one-field controls where plain React state suffices; never skip server validation     | Owning route or `features/<feature>/components/` + `schemas/`             |
-| URL search parameters     | Shareable, bookmarkable state: search queries, filters, sorting, pagination, invite codes          | Sensitive data, secrets, or unsubmitted keystroke drafts                                     | Route boundary (`useSearchParams` or Next.js page `searchParams`)         |
-| Redux Toolkit & RTK Query | Retain where existing architecture or complex global state justifies it; RTK Query for Redux apps  | Introducing by default, overlapping with Zustand, or caching the same data in TanStack & RTK | Feature slices (`features/<feature>/`); root store wiring in `app/store/` |
+| Approach                                             | Best fit                                                                                           | Avoid for / guardrails                                                                            | Recommended placement                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Derived value                                        | Totals, filtered lists, and flags computed from authoritative state or props                       | Storing redundant copies in state or syncing via `useEffect`                                      | Inline during render, pure helper, or selector                            |
+| `useState`                                           | Simple component-local UI state: toggles, inputs, disclosures, modals                              | Multi-step state machines or interdependent transitions                                           | Owning component or closest common parent                                 |
+| `useReducer`                                         | Complex local or feature-scoped state with multiple actions, transitions, or business rules        | Remote API caching or trivial single-boolean toggles                                              | Feature hook or colocated `*-reducer.ts` module                           |
+| React 19 Actions (`useActionState`, `useOptimistic`) | Async form submissions, Server Actions, and local mutation or optimistic pending state             | Caching remote reads (use TanStack Query) or complex multi-field validation (use React Hook Form) | Owning form component or feature hook                                     |
+| React Context                                        | Dependency injection and relatively stable subtree values (theme, locale, scoped `useReducer`)     | High-frequency client updates or acting as a server-state cache                                   | `app/providers/` (app-wide) or `features/<feature>/` (subtree)            |
+| Zustand                                              | Shared client state across distant components or features when props and Context become cumbersome | Duplicating server responses, committed URL params, or local-only UI state                        | `features/<feature>/store/` by default; `shared/store/` if cross-feature  |
+| TanStack Query v5                                    | Default for client-side server state: fetching, caching, mutations, pagination, invalidation       | Pure UI toggles or duplicating cached data in Zustand or Redux                                    | `features/<feature>/api/` + `features/<feature>/hooks/`; `app/providers/` |
+| React Hook Form + Zod                                | Complex forms, multi-field validation, schema contracts, dirty/submitting state                    | Simple one-field controls where plain React state suffices; never skip server validation          | Owning route or `features/<feature>/components/` + `schemas/`             |
+| URL search parameters                                | Shareable, bookmarkable state: search queries, filters, sorting, pagination, invite codes          | Sensitive data, secrets, or unsubmitted keystroke drafts                                          | Route boundary (`useSearchParams` or Next.js page `searchParams`)         |
+| Redux Toolkit & RTK Query                            | Retain where existing architecture or complex global state justifies it; RTK Query for Redux apps  | Introducing by default, overlapping with Zustand, or caching the same data in TanStack & RTK      | Feature slices (`features/<feature>/`); root store wiring in `app/store/` |
 
 ## Local and shared client state
 
@@ -147,6 +148,48 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
     case 'reset':
       return initialSelectionState;
   }
+}
+```
+
+### Async actions and optimistic updates (React 19)
+
+For straightforward form submissions, Next.js Server Actions, and local async
+mutations that do not require React Hook Form or a TanStack Query cache, prefer
+React 19 Actions (`useActionState`, `useFormStatus` for nested submit controls,
+or async `startTransition`) over hand-rolled `isSubmitting` and
+`try/catch/finally` state machines. Pair `useOptimistic` with an Action or
+`startTransition` when immediate UI feedback helps and the optimistic value
+should reconcile or roll back automatically once the transition settles. Keep
+working implementations in place and continue using React Hook Form for complex
+multi-field client forms. See
+[`useActionState`](https://react.dev/reference/react/useActionState) and
+[`useOptimistic`](https://react.dev/reference/react/useOptimistic).
+
+```tsx
+import { useActionState } from 'react';
+import { Button } from '@portfolio/ui';
+
+type SaveResult = { error: string | null };
+
+export function RenameControl({ onSave }: { onSave: (name: string) => Promise<SaveResult> }) {
+  const [result, submitAction, isPending] = useActionState<SaveResult, FormData>(
+    async (_previous, formData) => {
+      const name = String(formData.get('name') ?? '').trim();
+      if (!name) return { error: 'Enter a name.' };
+      return onSave(name);
+    },
+    { error: null },
+  );
+
+  return (
+    <form action={submitAction}>
+      <input name="name" aria-invalid={Boolean(result.error)} />
+      <Button type="submit" loading={isPending}>
+        Save
+      </Button>
+      {result.error && <p role="alert">{result.error}</p>}
+    </form>
+  );
 }
 ```
 
@@ -277,12 +320,18 @@ React Hook Form field rules, and single controlled inputs can stay on
 owning workspace only when a complex form justifies pairing them. Always
 validate again on the server for persisted writes.
 
-Provide typed `defaultValues`. Reset on deliberate discard or record change,
-and reset to the confirmed values after a successful save when the form remains
-open. Protect dirty input from background refresh. Use `isSubmitting` with an
-awaited handler to prevent duplicate submissions and map server errors back to
-the form. Preserve values on failure. Persist only an explicitly required
-draft. See [React Hook Form reset](https://react-hook-form.com/docs/useform/reset),
+Provide typed `defaultValues`. With React Hook Form, prefer uncontrolled field
+registration (`register`) by default to minimize keystroke re-renders, use
+`Controller` or `useController` only for controlled custom inputs that do not
+expose a native ref, and prefer scoped `useWatch({ control, name })` over
+top-level `watch()` so live-dependent UI re-renders only the subscribing
+component. Reset on deliberate discard or record change, and reset to the
+confirmed values after a successful save when the form remains open. Protect
+dirty input from background refresh. Use `handleSubmit` and `isSubmitting` with
+an awaited handler to prevent duplicate submissions and map server validation
+errors back to fields with `setError`. Preserve values on failure. Persist only
+an explicitly required draft. See
+[React Hook Form reset](https://react-hook-form.com/docs/useform/reset),
 [Zod basics](https://zod.dev/basics), and
 [Component guidelines](component-guidelines.md#interaction-and-accessibility).
 
@@ -323,9 +372,12 @@ edits and push for navigation steps users should revisit with Back. Keep
 unsubmitted search drafts local and avoid mirroring committed URL values in
 Zustand or Redux.
 
-Use React Router's `useSearchParams` in Vite. In Next.js, read page
-`searchParams` on the server or `useSearchParams` from `next/navigation` in a
-Client Component and update through navigation. See
+Use React Router's `useSearchParams` in Vite, preferring the functional updater
+`setSearchParams((prev) => ...)` to avoid stale parameter snapshots while
+preserving the configured `basename`. In Next.js 16, `await` page `searchParams`
+on the server (or unwrap a passed promise with `use()` in a Client Component)
+or read `useSearchParams` from `next/navigation` in a Client Component and
+update through navigation. See
 [React Router search parameters](https://reactrouter.com/api/hooks/useSearchParams)
 and [Next.js search parameters](https://nextjs.org/docs/app/api-reference/functions/use-search-params).
 
@@ -340,11 +392,16 @@ export function useCatalogFilter() {
   const filter: CatalogFilter = value === 'available' || value === 'unavailable' ? value : 'all';
 
   function setFilter(nextFilter: CatalogFilter) {
-    const nextParams = new URLSearchParams(params);
-    if (nextFilter === 'all') nextParams.delete('filter');
-    else nextParams.set('filter', nextFilter);
-    nextParams.delete('page');
-    setParams(nextParams);
+    setParams(
+      (prev) => {
+        const nextParams = new URLSearchParams(prev);
+        if (nextFilter === 'all') nextParams.delete('filter');
+        else nextParams.set('filter', nextFilter);
+        nextParams.delete('page');
+        return nextParams;
+      },
+      { replace: true },
+    );
   }
 
   return { filter, setFilter };

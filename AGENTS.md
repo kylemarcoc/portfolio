@@ -45,7 +45,7 @@ describe monorepo-wide conventions and identify which rules tooling enforces.
 | State ownership defaults: local, client, server, form, or URL state | [State management](docs/state-management.md)         |
 | API clients, queries, mutations, errors, or jobs                    | [API design](docs/api-design.md)                     |
 | Components, hooks, styling, accessibility, or Storybook             | [Component guidelines](docs/component-guidelines.md) |
-| Profiling, rendering, bundles, or processing costs                  | [Performance](docs/performance.md)                   |
+| Profiling, data structures, rendering, bundles, or processing costs | [Performance](docs/performance.md)                   |
 | Test design, validation, CI, or release checks                      | [Testing strategy](docs/testing-strategy.md)         |
 | Authentication, credentials, private data, or trust boundaries      | [Security](docs/security.md)                         |
 
