@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-ui-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic Tac Toe — Realtime Demo</title>
+    <meta
+      name="description"
+      content="Play Tic Tac Toe solo against a local AI opponent or challenge another player online via Supabase Realtime."
+    />
+    <meta name="theme-color" content="#f6f8f7" />
+    <script>
+      (function () {
+        var theme = 'light';
+        try {
+          var saved = window.localStorage.getItem('portfolio-theme');
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved;
+          } else if (
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+          ) {
+            theme = 'dark';
+          }
+        } catch (e) {
+          if (
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+          ) {
+            theme = 'dark';
+          }
+        }
+        var root = document.documentElement;
+        root.classList.toggle('dark', theme === 'dark');
+        root.dataset.uiTheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#0b0f0d' : '#f6f8f7');
+        }
+      })();
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Tic Tac Toe — Realtime Demo" />
+    <meta
+      property="og:description"
+      content="Solo AI play and online multiplayer Tic Tac Toe powered by Supabase Realtime."
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

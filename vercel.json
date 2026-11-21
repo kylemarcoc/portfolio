@@ -51,6 +51,27 @@
           "handle": "filesystem"
         }
       ]
+    },
+    "tic-tac-toe": {
+      "root": "apps/tic-tac-toe",
+      "framework": "vite",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "routes": [
+        {
+          "src": "/portfolio/tic-tac-toe/(.*)",
+          "dest": "/$1",
+          "continue": true
+        },
+        {
+          "handle": "filesystem"
+        },
+        {
+          "src": "/.*",
+          "dest": "/index.html"
+        }
+      ]
     }
   },
   "redirects": [
@@ -84,6 +105,20 @@
       "source": "/portfolio/storybook/:path(.*)",
       "destination": {
         "service": "storybook",
+        "path": "/:path"
+      }
+    },
+    {
+      "source": "/portfolio/tic-tac-toe/",
+      "destination": {
+        "service": "tic-tac-toe",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/portfolio/tic-tac-toe/:path(.*)",
+      "destination": {
+        "service": "tic-tac-toe",
         "path": "/:path"
       }
     },

@@ -70,7 +70,7 @@ describe('App shared UI integration', () => {
       within(footer)
         .getByRole('link', { name: 'Realtime Demo · Tic Tac Toe' })
         .getAttribute('href'),
-    ).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
+    ).toBe(`${import.meta.env.BASE_URL}tic-tac-toe/`);
     expect(within(footer).getByText('Powered By')).toBeTruthy();
     expect(within(footer).getByText(/Kyle Marco Cabiling/)).toBeTruthy();
     for (const tech of ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS']) {
@@ -144,84 +144,5 @@ describe('App shared UI integration', () => {
 
     fireEvent.click(homeLink);
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-  });
-
-  it('renders the Tic Tac Toe route while preserving theme and language', async () => {
-    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}tic-tac-toe`);
-    window.localStorage.setItem('portfolio-theme', 'light');
-    render(
-      <AppProviders>
-        <App />
-      </AppProviders>,
-    );
-
-    const header = screen.getByRole('banner');
-    expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
-    expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
-
-    fireEvent.click(within(header).getByRole('button', { name: 'Switch to dark mode' }));
-    expect(document.documentElement.dataset.uiTheme).toBe('dark');
-
-    fireEvent.change(within(header).getByRole('combobox', { name: 'Language' }), {
-      target: { value: 'fil' },
-    });
-    expect(await screen.findByText('Online na silid · Supabase Realtime')).toBeTruthy();
-  });
-
-  it('navigates from the footer realtime demo link to the Tic Tac Toe page and scrolls to the top', () => {
-    window.history.replaceState({}, '', import.meta.env.BASE_URL);
-    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-    render(
-      <AppProviders>
-        <App />
-      </AppProviders>,
-    );
-
-    const footer = screen.getByRole('contentinfo');
-    const demoLink = within(footer).getByRole('link', { name: 'Realtime Demo · Tic Tac Toe' });
-    expect(demoLink.getAttribute('href')).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
-
-    fireEvent.click(demoLink);
-
-    expect(window.location.pathname).toBe(`${import.meta.env.BASE_URL}tic-tac-toe`);
-    expect(screen.getByRole('heading', { level: 1, name: 'Tic Tac Toe' })).toBeTruthy();
-    expect(demoLink.getAttribute('aria-current')).toBe('page');
-    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'smooth' });
-
-    vi.mocked(window.scrollTo).mockClear();
-    window.history.replaceState({}, '', import.meta.env.BASE_URL);
-    fireEvent(window, new PopStateEvent('popstate'));
-
-    expect(window.location.pathname).toBe(import.meta.env.BASE_URL);
-    expect(screen.getByRole('heading', { name: 'About me' })).toBeTruthy();
-    expect(window.scrollTo).not.toHaveBeenCalled();
-  });
-
-  it('respects reduced motion when the footer realtime demo link scrolls to the top', () => {
-    window.history.replaceState({}, '', import.meta.env.BASE_URL);
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) =>
-        Object.assign(new EventTarget(), {
-          matches: query === '(prefers-reduced-motion: reduce)',
-        }),
-      ),
-    );
-    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-    render(
-      <AppProviders>
-        <App />
-      </AppProviders>,
-    );
-
-    const demoLink = within(screen.getByRole('contentinfo')).getByRole('link', {
-      name: 'Realtime Demo · Tic Tac Toe',
-    });
-    demoLink.addEventListener('click', (event) => event.preventDefault(), { once: true });
-    fireEvent.click(demoLink, { ctrlKey: true });
-    expect(window.scrollTo).not.toHaveBeenCalled();
-
-    fireEvent.click(demoLink);
-    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'auto' });
   });
 });

@@ -1,0 +1,9 @@
+{
+  "extends": "@portfolio/tsconfig/base.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

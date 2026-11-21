@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@portfolio/ui": "*",
-    "@supabase/supabase-js": "^2.119.0",
     "i18next": "^26.7.2",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",

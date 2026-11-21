@@ -246,7 +246,7 @@ function createTestI18n() {
                   detail: 'Cryptographically random room codes and turns.',
                 },
                 routerI18n: {
-                  name: 'React Router & i18next',
+                  name: 'URL API & i18next',
                   detail: 'Shareable ?room= invite links and localization.',
                 },
               },

@@ -49,9 +49,6 @@ export default function AppHeader() {
               <NavLink to="/" end className={navLinkClassName}>
                 {t('navigation.home')}
               </NavLink>
-              <NavLink to="/tic-tac-toe" className={navLinkClassName}>
-                {t('navigation.ticTacToe')}
-              </NavLink>
             </nav> */}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">

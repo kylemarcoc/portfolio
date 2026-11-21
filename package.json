@@ -13,17 +13,21 @@
     "dev:portfolio": "turbo run dev --filter=@portfolio/site",
     "dev:storybook": "turbo run dev --filter=@portfolio/storybook",
     "dev:sanitiser": "turbo run dev --filter=@portfolio/sanitiser",
+    "dev:tic-tac-toe": "turbo run dev --filter=@portfolio/tic-tac-toe",
     "build": "turbo run build",
     "build:portfolio": "turbo run build --filter=@portfolio/site",
     "build:storybook": "turbo run build --filter=@portfolio/storybook",
     "build:sanitiser": "turbo run build --filter=@portfolio/sanitiser",
+    "build:tic-tac-toe": "turbo run build --filter=@portfolio/tic-tac-toe",
     "typecheck": "turbo run typecheck",
     "lint": "oxlint .",
     "test": "turbo run test",
     "test:portfolio": "turbo run test --filter=@portfolio/site",
+    "test:tic-tac-toe": "turbo run test --filter=@portfolio/tic-tac-toe",
     "format": "prettier --write .",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore",
-    "preview": "turbo run preview --filter=@portfolio/site"
+    "preview": "turbo run preview --filter=@portfolio/site",
+    "preview:tic-tac-toe": "turbo run preview --filter=@portfolio/tic-tac-toe"
   },
   "devDependencies": {
     "oxlint": "^1.88.0",

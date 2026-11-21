@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
-import { Footer } from '@portfolio/ui';
+import { Footer, Link } from '@portfolio/ui';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { profile } from '@/shared/content/portfolio-data';
 
 const technologies = ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS'];
+const TIC_TAC_TOE_URL = `${import.meta.env.BASE_URL}tic-tac-toe/`;
 
 export default function AppFooter() {
   const { t } = useTranslation();
@@ -16,18 +16,12 @@ export default function AppFooter() {
             {profile.firstName} {profile.lastName} <span aria-hidden="true">·</span>{' '}
             {t('portfolio.profile.footerRole')}
           </span>
-          <NavLink
-            to="/tic-tac-toe"
-            className={({ isActive }) =>
-              `inline-flex w-fit items-center gap-1.5 font-medium no-underline! transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus ${
-                isActive
-                  ? 'text-ui-accent!'
-                  : 'text-ui-text-muted! hover:text-ui-text! hover:underline!'
-              }`
-            }
+          <Link
+            href={TIC_TAC_TOE_URL}
+            className="inline-flex w-fit items-center gap-1.5 font-medium text-ui-text-muted! no-underline! transition-colors motion-reduce:transition-none hover:text-ui-text! hover:underline! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus"
           >
             {t('footer.realtimeDemo')}
-          </NavLink>
+          </Link>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-ui-text-muted">
           <span>{t('footer.poweredBy')}</span>
