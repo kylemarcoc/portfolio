@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  ArrowUpRight,
   Check,
   CodeXml,
   Copy,
@@ -151,19 +152,19 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
       <h2 id="contact-title" className="sr-only">
         {t('home.contactTitle')}
       </h2>
-      <div className="grid gap-10 lg:grid-cols-[minmax(16rem,0.78fr)_minmax(0,1.22fr)] lg:items-center lg:gap-16">
+      <div className="grid gap-10 lg:grid-cols-[minmax(16rem,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-16">
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ui-accent">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ui-accent">
             {t('home.contactEyebrow')}
           </p>
-          <h3 className="font-serif text-4xl font-medium leading-[1.05] tracking-tight text-ui-text sm:text-5xl">
+          <h3 className="mt-1 font-sans text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-ui-text sm:text-3xl">
             {t('home.contactHeadline')}
           </h3>
-          <p className="mt-5 max-w-lg leading-7 text-ui-text-muted">
+          <p className="mt-4 max-w-md leading-7 text-ui-text-muted">
             {t('home.contactDescription')}
           </p>
 
-          <div className="mt-8 space-y-3">
+          <div className="mt-8 space-y-2 border-t border-ui-border/80 pt-6">
             {contactCards.map((card) => {
               const ContactIcon = CONTACT_ICONS[card.id] ?? CodeXml;
               const isExternal = card.href.startsWith('https://');
@@ -175,33 +176,40 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   target={isExternal ? '_blank' : undefined}
                   rel={isExternal ? 'noreferrer' : undefined}
                   aria-describedby={isExternal ? newTabHintId : undefined}
-                  className="group flex w-fit max-w-full items-center gap-3 rounded-ui-md p-2 text-ui-text! no-underline! hover:text-ui-text! focus-visible:outline-offset-2!"
+                  className="group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text! no-underline! transition-colors hover:border-ui-border/80 hover:bg-ui-surface/80 hover:text-ui-text! focus-visible:outline-offset-2! motion-reduce:transition-none"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
                     {card.id === 'linkedin' ? (
-                      <span aria-hidden="true" className="font-semibold tracking-tight">
+                      <span aria-hidden="true" className="text-sm font-semibold tracking-tight">
                         in
                       </span>
                     ) : (
-                      <ContactIcon aria-hidden="true" focusable="false" className="h-5 w-5" />
+                      <ContactIcon aria-hidden="true" focusable="false" className="h-4 w-4" />
                     )}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm text-ui-text-muted">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-medium uppercase tracking-[0.1em] text-ui-text-muted">
                       {t(`portfolio.contact.${card.id}`)}
                       <span className="sr-only">:</span>
                     </span>{' '}
-                    <span className="block break-all font-medium text-ui-text group-hover:text-ui-accent">
+                    <span className="mt-0.5 block break-all text-sm font-medium text-ui-text group-hover:text-ui-accent">
                       {card.value}
                     </span>
                   </span>
+                  {isExternal && (
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      focusable="false"
+                      className="h-4 w-4 shrink-0 text-ui-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ui-accent motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                    />
+                  )}
                 </Link>
               );
             })}
           </div>
         </div>
 
-        <Card style={{ marginBlock: 0 }}>
+        <Card className="border-ui-border! ring-0! shadow-ui-card" style={{ marginBlock: 0 }}>
           <div className="mb-6 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent">
               <MessageSquareText aria-hidden="true" focusable="false" className="h-5 w-5" />

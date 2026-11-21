@@ -17,14 +17,14 @@ export function EmployerLink({
       target="_blank"
       rel="noreferrer"
       aria-describedby={describedBy}
-      className="w-fit font-medium text-ui-accent! decoration-ui-accent hover:text-ui-action-hover! hover:decoration-ui-action dark:hover:text-ui-text! dark:hover:decoration-ui-text focus-visible:outline-offset-4!"
+      className="w-fit font-medium text-ui-accent! decoration-ui-accent/70 hover:text-ui-accent-hover! hover:decoration-ui-accent-hover! focus-visible:outline-offset-4!"
     >
       {children}
     </Link>
   );
 }
 
-/** Section header pairing an uppercase eyebrow with an accented serif title. */
+/** Section header pairing a subtle label and heading. */
 export function SectionHeading({
   eyebrow,
   title,
@@ -35,19 +35,14 @@ export function SectionHeading({
   id?: string;
 }) {
   return (
-    <div className="mb-10 flex items-end gap-5 border-b border-ui-border pb-5 sm:mb-12">
-      <span aria-hidden="true" className="mb-2 h-8 w-1 shrink-0 bg-ui-accent" />
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ui-accent">
-          {eyebrow}
-        </p>
-        <h2
-          id={id}
-          className="font-serif text-4xl font-medium tracking-tight text-ui-text sm:text-5xl"
-        >
-          {title}
-        </h2>
-      </div>
+    <div className="mb-8 border-b border-ui-border/70 pb-4 sm:mb-10">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ui-accent">{eyebrow}</p>
+      <h2
+        id={id}
+        className="mt-1 font-sans text-2xl font-semibold tracking-[-0.02em] text-ui-text sm:text-3xl"
+      >
+        {title}
+      </h2>
     </div>
   );
 }

@@ -42,11 +42,11 @@ describe('HomePage', () => {
     } of [
       {
         language: 'en',
-        heading: 'About me',
+        heading: 'About',
         eyebrow: 'Profile',
         current: 'Currently at KPMG (RG Manabat & Co.) as a Senior Frontend Developer.',
         previous:
-          'Previously, I was a Frontend Developer at FELIX (ZZ Connect, Inc.), and an Application Systems Engineer at FUJITSU (WeServ Systems International, Inc.).',
+          'Previously a Frontend Developer at FELIX (ZZ Connect, Inc.) and an Application Systems Engineer at FUJITSU (WeServ Systems International, Inc.).',
         educationLocation: 'Baybay City, Leyte, Philippines',
         kpmgDates: 'April 2026 – Present',
         portrait: 'Portrait of Kyle Marco Cabiling',
@@ -54,11 +54,11 @@ describe('HomePage', () => {
       },
       {
         language: 'fil',
-        heading: 'Tungkol sa akin',
+        heading: 'Tungkol',
         eyebrow: 'Pagpapakilala',
-        current: 'Kasalukuyang nasa KPMG (RG Manabat & Co.) bilang Senior na Frontend Developer.',
+        current: 'Kasalukuyang nasa KPMG (RG Manabat & Co.) bilang Senior Frontend Developer.',
         previous:
-          'Dati akong Frontend Developer sa FELIX (ZZ Connect, Inc.), at Application Systems Engineer sa FUJITSU (WeServ Systems International, Inc.).',
+          'Dati akong Frontend Developer sa FELIX (ZZ Connect, Inc.) at Application Systems Engineer sa FUJITSU (WeServ Systems International, Inc.).',
         educationLocation: 'Baybay City, Leyte, Pilipinas',
         kpmgDates: 'Abril 2026 – Kasalukuyan',
         portrait: 'Larawan ni Kyle Marco Cabiling',
@@ -122,7 +122,7 @@ describe('HomePage', () => {
       screen.getByRole('heading', { name: `${profile.firstName} ${profile.lastName}` }),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Projects' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'About me' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'About' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Experience' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Contact' })).toBeTruthy();
 
@@ -156,7 +156,7 @@ describe('HomePage', () => {
   it('preserves contact destinations, external targets, and keyboard focus', () => {
     renderHomePage();
 
-    const emailAction = screen.getByRole('link', { name: 'Email me' });
+    const emailAction = screen.getByRole('link', { name: 'Email' });
     expect(emailAction.getAttribute('href')).toBe(`mailto:${profile.email}`);
     expect(emailAction.hasAttribute('target')).toBe(false);
 
@@ -187,7 +187,7 @@ describe('HomePage', () => {
     const parameters = new URLSearchParams(query);
 
     expect(recipient).toBe(`mailto:${profile.email}`);
-    expect(parameters.get('subject')).toBe('Job opportunity — Ana & Bob');
+    expect(parameters.get('subject')).toBe('Role inquiry — Ana & Bob');
     expect(parameters.get('body')).toBe(
       "Name: Ana & Bob\nEmail: ana+team@example.com\n\nI'm interested in working together.\nCan we talk?",
     );
@@ -207,7 +207,7 @@ describe('HomePage', () => {
       profile.email,
     );
     const collaborationParams = new URLSearchParams(collaborationUrl.split('?')[1]);
-    expect(collaborationParams.get('subject')).toBe('Project collaboration — Kyle');
+    expect(collaborationParams.get('subject')).toBe('Project inquiry — Kyle');
     expect(collaborationParams.get('body')).toBe(
       'Name: Kyle\nEmail: kyle@example.com\n\nHello there',
     );
@@ -223,7 +223,7 @@ describe('HomePage', () => {
       profile.email,
     );
     const otherParams = new URLSearchParams(otherUrl.split('?')[1]);
-    expect(otherParams.get('subject')).toBe('Something else — Kyle');
+    expect(otherParams.get('subject')).toBe('General inquiry — Kyle');
 
     const fallbackDraft = buildContactDraft(
       {
@@ -235,9 +235,9 @@ describe('HomePage', () => {
       (key) => i18n.t(key),
       profile.email,
     );
-    expect(fallbackDraft.subject).toBe('Project collaboration — Kyle');
+    expect(fallbackDraft.subject).toBe('Project inquiry — Kyle');
     expect(fallbackDraft.clipboardText).toBe(
-      `To: ${profile.email}\nSubject: Project collaboration — Kyle\n\nName: Kyle\nEmail: kyle@example.com\n\nHello`,
+      `To: ${profile.email}\nSubject: Project inquiry — Kyle\n\nName: Kyle\nEmail: kyle@example.com\n\nHello`,
     );
   });
 
@@ -254,7 +254,7 @@ describe('HomePage', () => {
     const messageInput = screen.getByLabelText(/Message/) as HTMLTextAreaElement;
     const submitButton = screen.getByRole('button', { name: 'Open email app' });
 
-    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
 
     fireEvent.change(nameInput, { target: { value: '   ' } });
     fireEvent.change(emailInput, { target: { value: '   ' } });
@@ -304,30 +304,30 @@ describe('HomePage', () => {
     const submittedUrl = assign.mock.calls[0][0] as string;
     const submittedParams = new URLSearchParams(submittedUrl.split('?')[1]);
     expect(submittedUrl.startsWith(`mailto:${profile.email}?`)).toBe(true);
-    expect(submittedParams.get('subject')).toBe('Job opportunity — Ana Cruz');
+    expect(submittedParams.get('subject')).toBe('Role inquiry — Ana Cruz');
     expect(submittedParams.get('body')).toBe(
       'Name: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.',
     );
 
     const statusRegion = screen.getByRole('status');
     expect(statusRegion.textContent).toContain(
-      `Your email draft for ${profile.email} is ready. If your email app did not open, copy the message below.`,
+      `Draft ready for ${profile.email}. Copy it below if your email app did not open.`,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText).toHaveBeenCalledWith(
-      `To: ${profile.email}\nSubject: Job opportunity — Ana Cruz\n\nName: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.`,
+      `To: ${profile.email}\nSubject: Role inquiry — Ana Cruz\n\nName: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.`,
     );
-    expect(await screen.findByText('Message copied to clipboard.')).toBeTruthy();
+    expect(await screen.findByText('Copied to clipboard.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear form' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(nameInput.value).toBe('');
     expect(emailInput.value).toBe('');
     expect(subjectSelect.value).toBe('collaboration');
     expect(messageInput.value).toBe('');
-    expect(screen.queryByRole('button', { name: 'Copy message' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy draft' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 
   it('handles clipboard failure and translates contact form feedback in Filipino', async () => {
@@ -350,14 +350,12 @@ describe('HomePage', () => {
 
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('status').textContent).toContain(
-      `Handa na ang iyong email draft para sa ${profile.email}.`,
+      `Handa na ang draft para sa ${profile.email}.`,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Kopyahin ang mensahe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kopyahin ang draft' }));
     expect(
-      await screen.findByText(
-        `Hindi awtomatikong makopya. Maaari kang mag-email nang direkta sa ${profile.email}.`,
-      ),
+      await screen.findByText(`Hindi makopya. Mag-email nang direkta sa ${profile.email}.`),
     ).toBeTruthy();
   });
 

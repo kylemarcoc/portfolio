@@ -34,10 +34,10 @@ export default function HomePage() {
       <span id={newTabHintId} className="sr-only">
         {t('home.opensInNewTab')}
       </span>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="motion-drift absolute -left-48 -top-52 h-[32rem] w-[32rem] rounded-full bg-ui-accent/20 blur-3xl" />
-        <div className="motion-drift [animation-delay:-9s] absolute -right-52 top-[35%] h-[38rem] w-[38rem] rounded-full bg-ui-accent/10 blur-3xl" />
-      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,color-mix(in_oklab,var(--ui-accent)_10%,transparent),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,color-mix(in_oklab,var(--ui-accent)_9%,transparent),transparent_72%)]"
+      />
       <HeroSection newTabHintId={newTabHintId} />
       <AboutSection newTabHintId={newTabHintId} formatMonthYear={formatMonthYear} />
       <ExperienceSection formatMonthYear={formatMonthYear} />

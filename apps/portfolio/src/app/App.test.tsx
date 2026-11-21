@@ -54,7 +54,7 @@ describe('App shared UI integration', () => {
 
     const header = screen.getByRole('banner');
     const main = screen.getByRole('main');
-    const page = screen.getByRole('region', { name: 'About me' });
+    const page = screen.getByRole('region', { name: 'About' });
     const footer = screen.getByRole('contentinfo');
     expect(main.contains(page)).toBe(true);
     expect(main.contains(header)).toBe(false);
@@ -175,5 +175,57 @@ describe('App shared UI integration', () => {
     } finally {
       Element.prototype.scrollIntoView = originalScrollIntoView;
     }
+  });
+
+  it('hands off the hero title into the header brand as the header meets it on scroll', () => {
+    window.history.replaceState({}, '', import.meta.env.BASE_URL);
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    let heroTop = 220;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.tagName === 'HEADER') {
+        return new DOMRect(0, 0, 1280, 68);
+      }
+      if (this.id === 'hero-title') {
+        return new DOMRect(0, heroTop, 600, 140);
+      }
+      return new DOMRect(0, 0, 0, 0);
+    });
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    );
+
+    const homeLink = within(screen.getByRole('banner')).getByRole('link', {
+      name: 'Kyle Marco Cabiling, home',
+    });
+    const heroHeading = screen.getByRole('heading', { level: 1, name: 'Kyle Marco Cabiling' });
+    const heroText = heroHeading.querySelector('span');
+    expect(homeLink.getAttribute('data-brand-state')).toBe('hidden');
+    expect(heroText?.getAttribute('data-dock-state')).toBe('idle');
+
+    heroTop = 68;
+    fireEvent.scroll(window);
+    expect(homeLink.getAttribute('data-brand-state')).toBe('visible');
+    expect(heroText?.getAttribute('data-dock-state')).toBe('docking');
+    expect(heroText?.style.transform).toContain('scale(');
+
+    heroTop = 0;
+    fireEvent.scroll(window);
+    expect(heroText?.getAttribute('data-dock-state')).toBe('docked');
+    expect(Number(heroText?.style.opacity)).toBe(0);
+
+    heroTop = 180;
+    fireEvent.scroll(window);
+    expect(homeLink.getAttribute('data-brand-state')).toBe('hidden');
+    expect(heroText?.getAttribute('data-dock-state')).toBe('idle');
+    expect(heroText?.style.opacity).toBe('');
   });
 });

@@ -39,44 +39,50 @@ export const en = {
       pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',
       since2017: 'Since 2017',
+      facts: {
+        experienceLabel: 'Experience',
+        experienceValue: '9+ years · 7+ React & TypeScript',
+        currentLabel: 'Current',
+        currentValue: 'KPMG · Makati, PH',
+        focusLabel: 'Focus',
+        focusValue: 'Frontend architecture & testing',
+      },
       currentExperience: 'Currently at <company>{{company}}</company> as a <role>{{role}}</role>.',
       previousExperience:
-        'Previously, I was a {{felixRole}} at <felix>{{felixCompany}}</felix>, and an {{fujitsuRole}} at <fujitsu>{{fujitsuCompany}}</fujitsu>.',
+        'Previously a {{felixRole}} at <felix>{{felixCompany}}</felix> and an {{fujitsuRole}} at <fujitsu>{{fujitsuCompany}}</fujitsu>.',
       portraitAlt: 'Portrait of {{name}}',
-      contact: 'Email me',
+      contact: 'Email',
       aboutEyebrow: 'Profile',
-      aboutTitle: 'About me',
-      experienceEyebrow: 'Where I’ve worked',
+      aboutTitle: 'About',
+      experienceEyebrow: 'Work history',
       experienceTitle: 'Experience',
       aboutDescription:
-        'Senior Frontend Developer with 9+ years of software development experience, including 7+ years building React and TypeScript applications. I developed proof-of-concept solutions at KPMG that supported a project win and a separate funding approval. Previously, I served as one of four team leads on a banking project for a Japanese client, guiding 5 to 8 developers while contributing code. My experience spans frontend performance, testing, and production delivery.',
+        'Senior Frontend Developer with 9+ years in software development, including 7+ years building React and TypeScript applications. At KPMG, I built proofs of concept that helped win a client project and secure funding for another. Previously, I was one of four team leads on a Japanese banking project, guiding 5 to 8 developers while contributing production code. My work focuses on frontend performance, automated testing, and production delivery.',
       education: 'Education',
-      expertise: 'Technical expertise',
+      expertise: 'Technical skills',
       technologies: 'Technologies',
       contactTitle: 'Contact',
-      contactEyebrow: 'Message me',
-      contactHeadline: 'Have a project, opportunity, or idea in mind?',
-      contactDescription:
-        "I'd love to hear from you. Send me a message and I'll get back to you as soon as possible.",
+      contactEyebrow: 'Inquiries',
+      contactHeadline: 'Get in touch',
+      contactDescription: 'Reach out directly by email or use the form below.',
       sendMessage: 'Send a message',
-      messageDeliveryHint: 'Your email app will open with your message ready to send.',
+      messageDeliveryHint: 'Opens a prefilled draft in your email app.',
       name: 'Name',
       email: 'Email',
       subject: 'Subject',
       message: 'Message',
       namePlaceholder: 'Your name',
-      emailPlaceholder: 'Your email',
-      subjectCollaboration: 'Project collaboration',
-      subjectOpportunity: 'Job opportunity',
-      subjectOther: 'Something else',
-      messagePlaceholder: 'Tell me about your project, opportunity, or idea…',
+      emailPlaceholder: 'name@example.com',
+      subjectCollaboration: 'Project inquiry',
+      subjectOpportunity: 'Role inquiry',
+      subjectOther: 'General inquiry',
+      messagePlaceholder: 'Write your message…',
       openEmailApp: 'Open email app',
-      clearForm: 'Clear form',
-      copyMessage: 'Copy message',
-      messageCopied: 'Message copied to clipboard.',
-      copyFailed: 'Could not copy automatically. You can email {{email}} directly.',
-      draftReady:
-        'Your email draft for {{email}} is ready. If your email app did not open, copy the message below.',
+      clearForm: 'Clear',
+      copyMessage: 'Copy draft',
+      messageCopied: 'Copied to clipboard.',
+      copyFailed: 'Clipboard access failed. Email {{email}} directly.',
+      draftReady: 'Draft ready for {{email}}. Copy it below if your email app did not open.',
       draftTo: 'To',
       resumeLink: 'Resume (PDF)',
       opensInNewTab: 'Opens in a new tab',
@@ -107,15 +113,15 @@ export const en = {
           location: 'Hybrid · Makati City, Philippines',
           highlights: {
             prototypeConversion:
-              'Converted a Lovable prototype into a React and TypeScript proof of concept using TanStack Query, Zustand, and Tailwind CSS. Developed prompts and migration workflows for the conversion. The proof of concept helped secure the project.',
+              'Rebuilt a Lovable prototype into a React and TypeScript proof of concept using TanStack Query, Zustand, and Tailwind CSS, defining migration prompts and workflows that helped win the engagement.',
             documentReview:
-              'Built landing, upload, analysis, findings review, and export interfaces for a document review proof of concept. Added automatic text highlighting, selection-based editing of findings, and anonymization and redaction on export. The concept was approved for funding, with development ongoing.',
+              'Built the upload, analysis, review, and export flows for a document review proof of concept with text highlighting, inline finding edits, and export redaction; approved for funding and continued development.',
             documentScanner:
-              'Implemented frontend document queueing with TanStack Query and Zustand. Fixed a React Hook Form issue that blocked new uploads after an error and improved validation messages on the engagement form.',
+              'Added frontend document queueing with TanStack Query and Zustand, fixed a React Hook Form bug that blocked retries after upload errors, and clarified engagement form validation.',
             auditWorkflow:
-              'Built editable, prefilled client forms, workflow pages, and stepper navigation for an audit process. Added Recharts visualizations and reusable Storybook components.',
+              'Developed prefilled client forms, multi-step audit workflows, Recharts visualizations, and reusable Storybook components.',
             codeReviewsAndTesting:
-              'Review code from teammates, troubleshoot state management and debugging issues, and build interfaces with Material UI and Redux Toolkit. Write tests using Jest and React Testing Library.',
+              'Build Material UI and Redux Toolkit interfaces, review pull requests, debug state issues, and maintain Jest and React Testing Library coverage.',
           },
         },
         felix: {
@@ -123,17 +129,17 @@ export const en = {
           location: 'Remote',
           highlights: {
             dropdownOptimization:
-              'Improved responsiveness for dropdown lists of 5,000 records by rendering only visible rows with react-virtualized.',
+              'Virtualized 5,000-record dropdown lists with react-virtualized so only visible rows render.',
             tenderRequests:
-              'Built and released a feature that lets organizations request revised quotes, pricing, documents, and clarifications from selected vendors after an RFQ closes. Updated legacy CodeIgniter code to support the release.',
+              'Shipped post-RFQ vendor request workflows for revised quotes, pricing, documents, and clarifications, including supporting updates to legacy CodeIgniter services.',
             uiAndFeatures:
-              'Delivered responsive React and TypeScript features from Figma designs, including user and panel management connected to REST APIs. Implemented the login page with Auth0.',
+              'Implemented responsive React and TypeScript features from Figma specs, including REST-backed user and panel management and Auth0 login.',
             microfrontend:
-              'Created a shared Tailwind CSS configuration across legacy frontend, Storybook, and microfrontend repositories. Contributed new features to the microfrontend application.',
+              'Unified Tailwind CSS configuration across legacy frontend, Storybook, and microfrontend repositories, and shipped features in the microfrontend app.',
             qualityAndOnboarding:
-              'Diagnosed performance issues using React Profiler and Redux DevTools, wrote Jest and React Testing Library tests, reviewed code, and onboarded a developer to repository practices.',
+              'Profiled rendering and state bottlenecks with React Profiler and Redux DevTools, wrote Jest and React Testing Library tests, reviewed code, and onboarded a teammate.',
             deliveryAndLegacy:
-              'Delivered changes from estimation through CI/CD and production release. Supported Laravel and CodeIgniter systems, including data migration and troubleshooting.',
+              'Owned delivery from estimation through CI/CD release and maintained Laravel and CodeIgniter systems, including data migrations and bug fixes.',
           },
         },
         fujitsu: {
@@ -141,11 +147,11 @@ export const en = {
           location: 'Cebu City, Philippines',
           highlights: {
             bankingProject:
-              'Progressed from a four-person React and TypeScript banking team to one of four team leads. Guided 5 to 8 developers while continuing to code, and supported reviews, testing, knowledge transfer, and training on React Hooks, Redux, and component lifecycle.',
+              'Grew from a four-person React and TypeScript banking team into one of four team leads, guiding 5–8 developers while shipping code and running reviews, testing, and React/Redux training.',
             bankingPrototype:
-              'Served as the main frontend developer for a React and TypeScript banking proof of concept using Redux-Saga. Trained new team members as the project expanded following the win.',
+              'Lead frontend developer for a React, TypeScript, and Redux-Saga banking proof of concept, then trained incoming engineers as the project scaled.',
             earlierWork:
-              'Documented a legacy VB.NET application and completed one year of manual software testing.',
+              'Documented a legacy VB.NET application and spent one year conducting manual software testing.',
           },
         },
       },

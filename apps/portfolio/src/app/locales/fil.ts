@@ -51,45 +51,52 @@ export const fil: LocaleShape<typeof en> = {
       pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',
       since2017: 'Mula 2017',
+      facts: {
+        experienceLabel: 'Karanasan',
+        experienceValue: '9+ taon · 7+ React at TypeScript',
+        currentLabel: 'Kasalukuyan',
+        currentValue: 'KPMG · Makati, PH',
+        focusLabel: 'Tuon',
+        focusValue: 'Frontend architecture at testing',
+      },
       currentExperience:
         'Kasalukuyang nasa <company>{{company}}</company> bilang <role>{{role}}</role>.',
       previousExperience:
-        'Dati akong {{felixRole}} sa <felix>{{felixCompany}}</felix>, at {{fujitsuRole}} sa <fujitsu>{{fujitsuCompany}}</fujitsu>.',
+        'Dati akong {{felixRole}} sa <felix>{{felixCompany}}</felix> at {{fujitsuRole}} sa <fujitsu>{{fujitsuCompany}}</fujitsu>.',
       portraitAlt: 'Larawan ni {{name}}',
-      contact: 'Mag-email sa akin',
+      contact: 'Email',
       aboutEyebrow: 'Pagpapakilala',
-      aboutTitle: 'Tungkol sa akin',
-      experienceEyebrow: 'Mga naging trabaho',
+      aboutTitle: 'Tungkol',
+      experienceEyebrow: 'Kasaysayan ng trabaho',
       experienceTitle: 'Karanasan',
       aboutDescription:
-        'Senior Frontend Developer na may mahigit 9 na taong karanasan sa software development, kabilang ang mahigit 7 taon sa pagbuo ng mga React at TypeScript application. Gumawa ako ng mga proof of concept sa KPMG na nakatulong upang makuha ang isang proyekto at maaprubahan ang pondo para sa isa pa. Dati akong isa sa apat na team lead sa isang banking project para sa kliyenteng Hapones, na gumabay sa 5 hanggang 8 developer habang patuloy na nagsusulat ng code. Kabilang sa aking karanasan ang frontend performance, testing, at paghahatid sa production.',
+        'Senior Frontend Developer na may mahigit 9 na taong karanasan sa software development, kabilang ang mahigit 7 taon sa pagbuo ng mga React at TypeScript application. Sa KPMG, bumuo ako ng mga proof of concept na nakatulong upang makuha ang isang proyekto at maaprubahan ang pondo para sa isa pa. Dati akong isa sa apat na team lead sa isang banking project para sa kliyenteng Hapones, na gumabay sa 5 hanggang 8 developer habang nagsusulat ng production code. Nakatuon ang trabaho ko sa frontend performance, automated testing, at paghahatid sa production.',
       education: 'Edukasyon',
-      expertise: 'Kasanayang teknikal',
+      expertise: 'Mga kasanayang teknikal',
       technologies: 'Mga teknolohiya',
-      contactTitle: 'Makipag-ugnayan',
-      contactEyebrow: 'Magpadala ng mensahe',
-      contactHeadline: 'May proyekto, oportunidad, o ideya ka ba?',
-      contactDescription:
-        'Gusto kong marinig ang tungkol dito. Magpadala ng mensahe at sasagot ako sa lalong madaling panahon.',
+      contactTitle: 'Kontak',
+      contactEyebrow: 'Mga katanungan',
+      contactHeadline: 'Makipag-ugnayan',
+      contactDescription: 'Mag-email nang direkta o gamitin ang form sa ibaba.',
       sendMessage: 'Magpadala ng mensahe',
-      messageDeliveryHint: 'Bubuksan ang email app mo kasama ang mensaheng handa nang ipadala.',
+      messageDeliveryHint: 'Magbubukas ng handang draft sa iyong email app.',
       name: 'Pangalan',
       email: 'Email',
       subject: 'Paksa',
       message: 'Mensahe',
       namePlaceholder: 'Iyong pangalan',
-      emailPlaceholder: 'Iyong email',
-      subjectCollaboration: 'Pakikipagtulungan sa proyekto',
-      subjectOpportunity: 'Oportunidad sa trabaho',
-      subjectOther: 'Iba pa',
-      messagePlaceholder: 'Ikuwento ang iyong proyekto, oportunidad, o ideya…',
+      emailPlaceholder: 'pangalan@example.com',
+      subjectCollaboration: 'Katanungan sa proyekto',
+      subjectOpportunity: 'Katanungan sa posisyon',
+      subjectOther: 'Pangkalahatang katanungan',
+      messagePlaceholder: 'Isulat ang iyong mensahe…',
       openEmailApp: 'Buksan ang email app',
-      clearForm: 'Burahin ang form',
-      copyMessage: 'Kopyahin ang mensahe',
-      messageCopied: 'Nakopya na ang mensahe sa clipboard.',
-      copyFailed: 'Hindi awtomatikong makopya. Maaari kang mag-email nang direkta sa {{email}}.',
+      clearForm: 'Burahin',
+      copyMessage: 'Kopyahin ang draft',
+      messageCopied: 'Nakopya sa clipboard.',
+      copyFailed: 'Hindi makopya. Mag-email nang direkta sa {{email}}.',
       draftReady:
-        'Handa na ang iyong email draft para sa {{email}}. Kung hindi bumukas ang email app mo, kopyahin ang mensahe sa ibaba.',
+        'Handa na ang draft para sa {{email}}. Kopyahin ito sa ibaba kung hindi bumukas ang email app mo.',
       draftTo: 'Para kay',
       resumeLink: 'Resume (PDF)',
       opensInNewTab: 'Magbubukas sa bagong tab',
@@ -110,25 +117,25 @@ export const fil: LocaleShape<typeof en> = {
     },
     portfolio: {
       profile: {
-        role: 'Senior na Frontend Developer | React at TypeScript',
+        role: 'Senior Frontend Developer | React at TypeScript',
         footerRole: 'Frontend Developer',
       },
       present: 'Kasalukuyan',
       experience: {
         kpmg: {
-          role: 'Senior na Frontend Developer',
+          role: 'Senior Frontend Developer',
           location: 'Hybrid · Makati City, Pilipinas',
           highlights: {
             prototypeConversion:
-              'Ginawang React at TypeScript proof of concept ang isang Lovable prototype gamit ang TanStack Query, Zustand, at Tailwind CSS. Gumawa ng mga prompt at migration workflow para sa conversion. Nakatulong ang proof of concept upang makuha ang proyekto.',
+              'Muling binuo ang isang Lovable prototype bilang React at TypeScript proof of concept gamit ang TanStack Query, Zustand, at Tailwind CSS, kasama ang mga migration prompt at workflow na nakatulong upang makuha ang proyekto.',
             documentReview:
-              'Binuo ang mga interface para sa landing, upload, analysis, pagsusuri ng findings, at export ng isang document review proof of concept. Nagdagdag ng awtomatikong pag-highlight ng teksto, pag-edit ng findings batay sa seleksyon, at anonymization at redaction sa export. Naaprubahan ang pondo para sa konsepto at nagpapatuloy ang development.',
+              'Binuo ang mga flow para sa upload, analysis, pagsusuri, at export ng isang document review proof of concept na may text highlighting, inline na pag-edit ng findings, at redaction sa export; naaprubahan para sa pondo at patuloy na development.',
             documentScanner:
-              'Nagpatupad ng pila ng mga dokumento sa frontend gamit ang TanStack Query at Zustand. Inayos ang isyu sa React Hook Form na humaharang sa mga bagong upload pagkatapos ng error at pinahusay ang mga validation message sa engagement form.',
+              'Nagdagdag ng frontend document queueing gamit ang TanStack Query at Zustand, nag-ayos ng bug sa React Hook Form na humaharang sa muling pag-upload pagkatapos ng error, at ginawang mas malinaw ang validation sa engagement form.',
             auditWorkflow:
-              'Bumuo ng mga nae-edit at may paunang datos na client form, mga workflow page, at stepper navigation para sa proseso ng audit. Nagdagdag ng mga Recharts visualization at reusable na Storybook component.',
+              'Bumuo ng mga prefilled client form, multi-step na audit workflow, mga Recharts visualization, at reusable na Storybook component.',
             codeReviewsAndTesting:
-              'Nagsusuri ng code ng mga kasamahan, nag-aayos ng mga isyu sa state management at debugging, at bumubuo ng mga interface gamit ang Material UI at Redux Toolkit. Nagsusulat ng mga test gamit ang Jest at React Testing Library.',
+              'Bumubuo ng mga interface gamit ang Material UI at Redux Toolkit, nagsusuri ng mga pull request, nag-aayos ng mga isyu sa state, at nagpapanatili ng mga test gamit ang Jest at React Testing Library.',
           },
         },
         felix: {
@@ -136,17 +143,17 @@ export const fil: LocaleShape<typeof en> = {
           location: 'Remote',
           highlights: {
             dropdownOptimization:
-              'Pinahusay ang pagtugon ng mga dropdown na may 5,000 record sa pamamagitan ng pag-render lamang ng mga nakikitang row gamit ang react-virtualized.',
+              'Ginamit ang react-virtualized sa mga dropdown na may 5,000 record upang mga nakikitang row lamang ang ma-render.',
             tenderRequests:
-              'Bumuo at nag-release ng feature para makahiling ang mga organisasyon ng binagong quote, presyo, dokumento, at paglilinaw mula sa mga napiling vendor matapos magsara ang RFQ. In-update ang legacy na CodeIgniter code para suportahan ang release.',
+              'Naglabas ng post-RFQ vendor request workflow para sa binagong quote, presyo, dokumento, at paglilinaw, kasama ang kaukulang update sa legacy CodeIgniter code.',
             uiAndFeatures:
-              'Naghatid ng mga responsive na React at TypeScript feature mula sa mga disenyo sa Figma, kabilang ang pamamahala ng user at panel na nakakonekta sa REST API. Binuo ang login page gamit ang Auth0.',
+              'Nagpatupad ng mga responsive na React at TypeScript feature mula sa Figma, kabilang ang user at panel management na nakakonekta sa REST API at Auth0 login.',
             microfrontend:
-              'Gumawa ng shared na Tailwind CSS configuration para sa mga repository ng legacy frontend, Storybook, at microfrontend. Nagdagdag ng mga bagong feature sa microfrontend application.',
+              'Pinag-isa ang Tailwind CSS configuration sa mga repository ng legacy frontend, Storybook, at microfrontend, at nagdagdag ng mga feature sa microfrontend app.',
             qualityAndOnboarding:
-              'Sinuri ang mga isyu sa performance gamit ang React Profiler at Redux DevTools, nagsulat ng mga test gamit ang Jest at React Testing Library, nagsuri ng code, at gumabay sa isang developer sa mga gawain sa repository.',
+              'Sinuri ang mga bottleneck sa rendering at state gamit ang React Profiler at Redux DevTools, nagsulat ng mga test sa Jest at React Testing Library, nagsuri ng code, at nag-onboard ng bagong developer.',
             deliveryAndLegacy:
-              'Naghatid ng mga pagbabago mula sa estimation hanggang CI/CD at production release. Sumuporta sa mga Laravel at CodeIgniter system, kabilang ang data migration at troubleshooting.',
+              'Namahala sa paghahatid mula sa estimation hanggang CI/CD release at nagpanatili ng mga Laravel at CodeIgniter system, kabilang ang data migration at pag-aayos ng bug.',
           },
         },
         fujitsu: {
@@ -154,11 +161,11 @@ export const fil: LocaleShape<typeof en> = {
           location: 'Cebu City, Pilipinas',
           highlights: {
             bankingProject:
-              'Mula sa React at TypeScript banking team na may apat na miyembro, naging isa sa apat na team lead. Gumabay sa 5 hanggang 8 developer habang patuloy na nagsusulat ng code, at tumulong sa review, testing, paglilipat ng kaalaman, at pagsasanay sa React Hooks, Redux, at component lifecycle.',
+              'Mula sa apat na miyembrong React at TypeScript banking team, naging isa sa apat na team lead na gumabay sa 5–8 developer habang nagsusulat ng code at nagsasagawa ng review, testing, at pagsasanay sa React at Redux.',
             bankingPrototype:
-              'Naging pangunahing frontend developer para sa isang React at TypeScript banking proof of concept gamit ang Redux-Saga. Nagsanay ng mga bagong miyembro habang lumalawak ang proyekto matapos itong makuha.',
+              'Pangunahing frontend developer para sa isang React, TypeScript, at Redux-Saga banking proof of concept, at nagsanay ng mga bagong engineer habang lumalaki ang proyekto.',
             earlierWork:
-              'Gumawa ng dokumentasyon para sa isang legacy na VB.NET application at nagsagawa ng isang taong manual software testing.',
+              'Gumawa ng dokumentasyon para sa isang legacy VB.NET application at nagsagawa ng isang taong manual software testing.',
           },
         },
       },

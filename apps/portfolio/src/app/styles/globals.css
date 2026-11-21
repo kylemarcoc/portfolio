@@ -3,3 +3,10 @@
 @import '@portfolio/ui/base.css' layer(base);
 
 @source '../../../../../packages/ui/src/components';
+
+@layer base {
+  ::selection {
+    background-color: color-mix(in oklab, var(--ui-accent) 22%, transparent);
+    color: var(--ui-text-default);
+  }
+}

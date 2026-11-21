@@ -17,7 +17,7 @@ export default function NotFoundPage() {
     <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 lg:px-8">
       <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 text-center shadow-ui-card">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-ui-accent">404</p>
-        <h1 className="mt-3 font-serif text-3xl font-semibold text-ui-text sm:text-4xl">
+        <h1 className="mt-3 font-sans text-3xl font-semibold tracking-[-0.025em] text-ui-text sm:text-4xl">
           {t('notFound.title')}
         </h1>
         <p className="mt-4 text-ui-text-muted">{t('notFound.description')}</p>

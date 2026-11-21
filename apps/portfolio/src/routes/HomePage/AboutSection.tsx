@@ -18,19 +18,19 @@ export function AboutSection({
     <RevealSection
       id="about"
       aria-labelledby="about-title"
-      className="scroll-mt-24 grid gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24"
+      className="scroll-mt-24 grid gap-12 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-20"
     >
-      <div className="[--ui-text-default:var(--ui-text-muted)]">
+      <div>
         <SectionHeading
           eyebrow={t('home.aboutEyebrow')}
           title={t('home.aboutTitle')}
           id="about-title"
         />
-        <div className="space-y-6">
-          <Text as="p" className="leading-8!">
+        <div className="max-w-prose space-y-5">
+          <Text as="p" className="leading-8! text-ui-text-muted!">
             {t('home.aboutDescription')}
           </Text>
-          <Text as="p" className="leading-8!">
+          <Text as="p" className="leading-8! text-ui-text-muted!">
             <Trans
               t={t}
               i18nKey="home.currentExperience"
@@ -38,10 +38,13 @@ export function AboutSection({
                 company: currentExperience.company,
                 role: t(`portfolio.experience.${currentExperience.id}.role`),
               }}
-              components={{ company: <strong />, role: <strong /> }}
+              components={{
+                company: <strong className="font-medium text-ui-text" />,
+                role: <strong className="font-medium text-ui-text" />,
+              }}
             />
           </Text>
-          <Text as="p" className="leading-8!">
+          <Text as="p" className="leading-8! text-ui-text-muted!">
             <Trans
               t={t}
               i18nKey="home.previousExperience"
@@ -66,8 +69,8 @@ export function AboutSection({
             />
           </Text>
         </div>
-        <div className="mt-10 border-t border-ui-border pt-5">
-          <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
+        <div className="mt-10 border-t border-ui-border/80 pt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ui-text-muted">
             {t('home.education')}
           </h3>
           {education.map((item) => (
@@ -82,23 +85,23 @@ export function AboutSection({
           ))}
         </div>
       </div>
-      <div>
-        <h3 className="mb-5 text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
+      <div className="lg:pt-2">
+        <h3 className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-ui-text-muted">
           {t('home.expertise')}
         </h3>
-        <div className="divide-y divide-ui-border border-y border-ui-border">
+        <div className="divide-y divide-ui-border/80 border-y border-ui-border/80">
           {skillGroups.map((group) => (
             <div
               key={group.id}
-              className="grid gap-3 py-5 sm:grid-cols-[minmax(10rem,0.7fr)_1.3fr] sm:gap-6"
+              className="grid gap-2.5 py-4 sm:grid-cols-[minmax(9.5rem,0.65fr)_1.35fr] sm:gap-6"
             >
               <h4 className="text-sm font-medium text-ui-text">
                 {t(`portfolio.skills.${group.id}`)}
               </h4>
-              <ul className="flex flex-wrap gap-x-4 gap-y-2">
+              <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5">
                 {group.skills.map((skill) => (
-                  <li key={skill} className="text-sm leading-6 text-ui-text-muted">
-                    <span aria-hidden="true" className="mr-2 text-ui-accent">
+                  <li key={skill} className="text-sm leading-6 text-ui-text/85">
+                    <span aria-hidden="true" className="mr-1.5 text-ui-accent/55">
                       /
                     </span>
                     {skill}
