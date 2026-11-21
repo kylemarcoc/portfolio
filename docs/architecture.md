@@ -8,7 +8,7 @@ supported Node version and the locked npm version. CI uses Node 22.
 
 | Location            | Workspace              | Responsibility                                          |
 | ------------------- | ---------------------- | ------------------------------------------------------- |
-| `apps/portfolio`    | `@portfolio/site`      | Personal portfolio and online Tic Tac Toe               |
+| `apps/portfolio`    | `@portfolio/site`      | Personal portfolio and Tic Tac Toe                      |
 | `apps/sanitiser`    | `@portfolio/sanitiser` | Next.js UI and Node API for temporary PDF sanitisation  |
 | `apps/storybook`    | `@portfolio/storybook` | Shared component documentation and previews             |
 | `packages/ui`       | `@portfolio/ui`        | Reusable components, tokens, styles, tests, and stories |
@@ -112,10 +112,11 @@ See [Feature structure](feature-structure.md) for folder conventions,
   passed to tasks in strict mode and included in cache keys. `STORYBOOK_BASE_PATH`
   selects Storybook's asset base. `VERCEL` is also a build input because it affects
   Storybook's default base.
-- Tic Tac Toe reads its public Supabase configuration at portfolio build time.
-  The committed Turbo build inputs and Pages workflow omit those variables.
-  The Vercel portfolio service calls its workspace build directly and can
-  receive those values as build environment variables.
+- Tic Tac Toe's online mode reads its public Supabase configuration at portfolio
+  build time (solo AI play requires no Supabase configuration). The committed
+  Turbo build inputs and Pages workflow omit those variables. The Vercel
+  portfolio service calls its workspace build directly and can receive those
+  values as build environment variables.
   [Portfolio environment configuration](../README.md#environment-configuration)
 - Keep runtime secrets on the server. See [Security](security.md#secrets-and-deployment)
   for configuration boundaries and [Testing strategy](testing-strategy.md#choosing-checks)

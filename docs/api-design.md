@@ -309,15 +309,18 @@ and [workflow client tests](../apps/sanitiser/src/features/workflow/client.test.
 The portfolio's contact form opens a prefilled email using a `mailto:` link.
 See [Portfolio state](state-management.md#portfolio).
 
-Tic Tac Toe connects directly from the browser through its
+Tic Tac Toe's solo AI mode runs locally with no network calls. Its online mode
+connects directly from the browser through its
 [Supabase Realtime adapter](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.ts).
 Lobby Presence lists public rooms while the host is waiting for another player.
 Room Presence tracks connected players, and Broadcast sends moves, new rounds,
 profile updates, and state snapshots. The adapter parses incoming Presence
 and Broadcast payloads with the feature's
 [protocol guards](../apps/portfolio/src/features/tic-tac-toe/utils/online-protocol.ts)
-before handing them to the game hook. The hook owns room and lobby connection
-lifetimes. See [State management](state-management.md#portfolio) and
+before handing them to the game hook, and serializes pending channel removals
+per topic before reattaching. The hook owns room and lobby connection
+lifetimes, disconnecting on `pagehide` and reconnecting on bfcache restore
+(`pageshow`). See [State management](state-management.md#portfolio) and
 [Security](security.md#portfolio-realtime).
 
 ## Sanitiser

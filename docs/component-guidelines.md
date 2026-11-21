@@ -307,11 +307,13 @@ See the [lockfile](../package-lock.json) and
 
 ## Portfolio layout
 
-[AppLayout](../apps/portfolio/src/app/layout/AppLayout.tsx) renders `AppHeader`
-before the route outlet and `AppFooter` after it using shared landmarks. The
-header shows the profile name as a home link and provides theme and language
-controls on every registered route. The footer shows the
-profile and a translated “Powered By” label with React, React Hook Form,
+[AppLayout](../apps/portfolio/src/app/layout/AppLayout.tsx) renders a
+skip-to-content link, `AppHeader` before the route outlet, and `AppFooter`
+after it using shared landmarks, and scrolls to the top on non-`POP` pathname
+changes without a hash while respecting `prefers-reduced-motion`. The header
+shows the profile name as a home link and provides theme and language controls
+on every registered route. The footer shows the profile, a link to
+`/tic-tac-toe`, and a translated “Powered By” label with React, React Hook Form,
 TypeScript, Vite, and Tailwind CSS badges.
 
 [PageContainer](../apps/portfolio/src/shared/components/PageContainer.tsx)

@@ -395,10 +395,12 @@ uses React Hook Form with field rules and opens a prefilled email in the user's
 mail client.
 
 The [Tic Tac Toe game hook](../apps/portfolio/src/features/tic-tac-toe/hooks/useTicTacToeGame.ts)
-uses a reducer for game and room state and effects for Realtime subscriptions
-and browser storage. Player preferences use local storage. The active room,
-board, and match history are saved in tab-scoped session storage so the player
-can reconnect after a reload. Leaving clears the room session.
+uses a reducer for solo AI and online room state and effects for Realtime
+subscriptions and browser storage. Selected mode (`online` or `single`), bot
+difficulty, sound, and player preferences use local storage. The active online
+room, board, and match history are saved in tab-scoped session storage so the
+player can reconnect after a reload. Leaving or switching modes clears the room
+session.
 
 The [game page](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.tsx)
 passes the URL's `room` parameter to the feature. An invite stages a room for

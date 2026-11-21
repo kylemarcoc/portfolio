@@ -5,7 +5,8 @@ catalog.
 
 - **Portfolio** presents Kyle Marco Cabiling's experience, skills, education,
   résumé, and contact options, with light and dark themes. It also includes
-  online Tic Tac Toe powered by Supabase Realtime.
+  Tic Tac Toe with solo AI play and online multiplayer powered by Supabase
+  Realtime.
 - **Sanitiser** lets users review findings in PDFs and export redacted or
   anonymised copies. Documents and sessions are temporary. Automatic detection
   can miss sensitive details, so review the full document before export.
@@ -55,14 +56,16 @@ Storybook if either selects a different port.
 
 ### Environment configuration
 
-Portfolio and Storybook run locally without an environment file.
-To connect the portfolio's Tic Tac Toe game to Supabase Realtime, copy
+Portfolio and Storybook run locally without an environment file, and Tic Tac
+Toe's solo AI mode works without external configuration. To connect Tic Tac
+Toe's online multiplayer to Supabase Realtime, copy
 [its environment template](./apps/portfolio/.env.example) to
 `apps/portfolio/.env.local` and set the public `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_PUBLISHABLE_KEY` values (`VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
 from Supabase Connect snippets is also supported). Open
-`/portfolio/tic-tac-toe` to create or join a room. See
-[Architecture](./docs/architecture.md#build-configuration) for deployed builds.
+`/portfolio/tic-tac-toe` to play solo against AI or create and join online
+rooms. See [Architecture](./docs/architecture.md#build-configuration) for
+deployed builds.
 
 Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base, and `VERCEL=1`
 selects `/portfolio/storybook/` when `STORYBOOK_BASE_PATH` is unset.

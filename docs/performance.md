@@ -292,9 +292,9 @@ and [INP diagnostics](https://web.dev/articles/optimize-inp).
 2. Build the baseline and candidate with the same lockfile unless the change
    targets dependencies. Use the same browser version, device or viewport,
    CPU and network settings, fixtures, cache state, and deployment base.
-   Preview the Vite production outputs or start the sanitiser's production
-   build with the required services. Use equivalent data for live service
-   measurements. See [build and preview scripts](../README.md#checks-and-builds)
+   Preview the portfolio's Vite production output or start the sanitiser's
+   production build with the required services. Use equivalent data for live
+   service measurements. See [build and preview scripts](../README.md#checks-and-builds)
    and [release checks](testing-strategy.md#release-checks).
 3. Capture repeated cold-load and warm-navigation runs separately. Use
    Chrome DevTools Performance and Network for browser tasks, waterfalls,
@@ -367,6 +367,6 @@ Adopt improvements in the owning feature, route, or shared package and retain
 existing public contracts, mobile layouts, keyboard behavior, and reduced
 motion. Use the installed tools first. Budget values, monitored routes,
 field collection, and compiler adoption remain future decisions that depend
-on baseline evidence. The eager entry paths and local pagination can remain
-where measurements support them. See [Feature structure](feature-structure.md)
+on baseline evidence. The eager entry paths can remain where measurements
+support them. See [Feature structure](feature-structure.md)
 and [Architecture](architecture.md#exceptions-and-incremental-adoption).

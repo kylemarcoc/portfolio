@@ -384,10 +384,11 @@ Check the built site at its deployed base. Record any checks you could not compl
   portfolio sections hidden during these checks.
 - Switch English/Filipino in the portfolio. Verify the portfolio theme toggle
   and persisted preference, and inspect narrow and wide layouts.
-- Open and reload `/portfolio/tic-tac-toe`. In a build with Supabase Realtime
-  configured, use two browser contexts to check public room discovery, invite
-  joins, move and profile updates, and reconnect on reload. In an unconfigured
-  build, verify the game shows its configuration message.
+- Open and reload `/portfolio/tic-tac-toe`. Verify solo AI play and difficulty
+  switching work locally. In a build with Supabase Realtime configured, use two
+  browser contexts to check public room discovery, invite joins, move and
+  profile updates, and reconnect on reload. In an unconfigured build, verify
+  online mode shows its configuration message while solo AI remains playable.
 - Check dialog keyboard behavior described in
   [Component guidelines](component-guidelines.md#interaction-and-accessibility).
 - In the sanitiser runtime, complete both modes, use the built-in sample, review
@@ -397,8 +398,8 @@ Check the built site at its deployed base. Record any checks you could not compl
 - Open an unknown URL and verify the portfolio fallback. Unbuilt nested
   Storybook URLs are subject to the [site-level fallback](architecture.md#routing-and-deployment).
 
-The Vite preview servers validate their own app builds. Run the sanitiser with its
-configured Supabase and Inngest services. Production cross-app links stay on the
-same origin. To check the combined artifact locally, serve the staged files in
-a `portfolio/` folder beneath the static host's document root and configure
+The Vite preview server validates the portfolio build. Run the sanitiser with
+its configured Supabase and Inngest services. Production cross-app links stay on
+the same origin. To check the combined artifact locally, serve the staged files
+in a `portfolio/` folder beneath the static host's document root and configure
 the site's custom 404 behavior.

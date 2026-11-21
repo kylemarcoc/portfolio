@@ -1,6 +1,6 @@
 # Shared UI
 
-This private, source-first workspace contains reusable React components, theme tokens, tests, and colocated Storybook stories. The Vite apps compile its TypeScript and CSS directly; no UI build or watcher is required.
+This private, source-first workspace contains reusable React components, theme tokens, tests, and colocated Storybook stories. Consuming apps and Storybook compile its TypeScript and CSS directly (the Next.js sanitiser via `transpilePackages`); no UI build or watcher is required.
 
 ## Entry points
 
