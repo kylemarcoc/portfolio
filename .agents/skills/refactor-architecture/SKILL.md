@@ -82,7 +82,10 @@ Report in this order:
 
 - Use `enhance-feature` for isolated feature or component cleanup, UX/edge-state hardening, styling/accessibility polish, or internal refinements without architectural boundary effects.
 - Use `create-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
+- Use `create-ui-component` to design, implement, test, and catalog a net-new shared UI primitive in `packages/ui` and Storybook.
 - Use `create-app` to scaffold a new app workspace under `apps/` or extract/clone an existing feature into its own standalone app.
 - Use **this skill** (`refactor-architecture`) when source-code ownership, feature/app layering, cross-module dependencies, or implementation conformance with `docs/` must change.
+- Use `audit-performance` for evidence-based bundle, rendering, complexity, and Core Web Vitals audits or optimizations.
+- Use `audit-accessibility` for WCAG 2.2, keyboard/focus, ARIA, contrast, and reduced-motion audits or remediation.
 - Use `audit-security` for security audits and sensitive trust-boundary remediation.
 - Use `sync-docs` for documentation-only updates.

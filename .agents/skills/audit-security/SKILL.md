@@ -92,7 +92,10 @@ Report concisely in this order:
 
 - Use **this skill** (`audit-security`) to audit or harden application trust boundaries, auth/session enforcement, input/URL/file validation, storage/redaction hygiene, response headers, and CI/CD workflow permissions.
 - Use `triage-dependabot` for GitHub Dependabot alerts, `npm audit` findings, transitive dependency overrides, and lockfile remediation.
+- Use `audit-performance` for production bundle, rendering, complexity, virtualization, and Core Web Vitals audits or optimizations.
+- Use `audit-accessibility` for WCAG 2.2, semantic HTML, keyboard/focus, ARIA, contrast, and reduced-motion audits or remediation.
+- Use `verify-release` for pre-release CI parity, GitHub Pages staging reproduction, `vercel.json` routing checks, and workspace release checklists.
 - Use `enhance-feature` for routine feature or component improvements without security-policy changes.
 - Use `refactor-architecture` for behavior-preserving structural, ownership, or layering refactors.
-- Use `create-feature` or `create-app` for building new capabilities or scaffolding new workspaces.
+- Use `create-feature`, `create-ui-component`, or `create-app` for building new capabilities, shared UI primitives, or scaffolding new workspaces.
 - Use `sync-docs` when `docs/security.md` or workspace READMEs need documentation synchronization after verified changes.

@@ -97,7 +97,11 @@ Report in this order:
 
 - Use **this skill** (`enhance-feature`) to refine, harden, clean up, or incrementally enhance an existing feature or React component (including `packages/ui` primitives) within its current workspace boundaries.
 - Use `create-feature` to design, implement, and wire a brand-new user-facing feature, route, or capability in an existing app.
+- Use `create-ui-component` to design, implement, test, and catalog a net-new shared UI primitive in `packages/ui` and Storybook.
 - Use `refactor-architecture` when source-code ownership, feature/app layering, or cross-module dependency boundaries must change.
 - Use `create-app` to scaffold a new app workspace or extract/clone an existing feature into its own standalone app.
+- Use `audit-performance` for dedicated production-build profiling, bundle/complexity audits, and evidence-based performance optimizations.
+- Use `audit-accessibility` for dedicated WCAG 2.2, keyboard/focus, ARIA, contrast, and reduced-motion audits or remediation.
 - Use `audit-security` when auditing or hardening trust boundaries, auth/session policies, storage/redaction rules, headers, or CI workflows.
+- Use `verify-release` for pre-release CI parity, GitHub Pages staging, `vercel.json` routing, and workspace release checklists.
 - Use `sync-docs` when `docs/` or workspace READMEs need synchronization after public contract or workflow changes.

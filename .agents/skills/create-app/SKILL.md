@@ -103,7 +103,9 @@ Follow [Monorepo wiring and validation](./references/monorepo-wiring-and-validat
 
 - Use **this skill** (`create-app`) to scaffold a new app workspace under `apps/` or to extract/clone an existing feature into its own standalone app.
 - Use `create-feature` to build or extend a feature inside an existing app workspace.
+- Use `create-ui-component` to create a net-new shared UI primitive in `packages/ui` and Storybook.
 - Use `enhance-feature` to refine, harden, or clean up an existing feature or component within its current workspace boundaries.
 - Use `refactor-architecture` to reorganize code within an existing app without creating a new workspace or capability.
 - Use `audit-security` to audit or harden application trust boundaries, headers, or deployment/CI security.
+- Use `verify-release` to validate production builds, GitHub Pages staging, `vercel.json` routing, and workspace release checklists.
 - Use `sync-docs` when `README.md`, workspace READMEs, or monorepo-wide `docs/` need synchronization after structural or tooling changes.

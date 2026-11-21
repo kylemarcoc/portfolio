@@ -101,8 +101,11 @@ Report concisely in this order:
 ## Skill boundaries
 
 - Use **this skill** (`create-feature`) to design, implement, wire, and test a new feature or capability in an existing app.
+- Use `create-ui-component` to design, implement, test, and catalog a net-new shared UI primitive directly in `packages/ui` and Storybook.
 - Use `enhance-feature` to refine, harden, or incrementally enhance an existing feature or component within its current boundaries.
 - Use `create-app` to scaffold a new app workspace under `apps/` or promote/clone an existing feature into its own standalone app.
 - Use `refactor-architecture` to reorganize existing code for architectural conformance without adding new product capabilities.
+- Use `audit-performance` for evidence-based bundle, rendering, complexity, and Core Web Vitals audits or optimizations.
+- Use `audit-accessibility` for WCAG 2.2, keyboard/focus, ARIA, contrast, and reduced-motion audits or remediation.
 - Use `audit-security` to audit or harden application trust boundaries, auth/storage policies, headers, or CI workflows.
 - Use `sync-docs` when documentation under `docs/` or workspace READMEs needs synchronization after structural or public contract changes.
