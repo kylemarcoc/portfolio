@@ -7,11 +7,34 @@ object storage; Inngest invokes retryable analysis/export jobs and scheduled
 cleanup on the app's Node.js endpoint. No local database, persistent filesystem,
 worker thread, or always-running process is required.
 
-## Workflow and ownership
+## Workflow, API contracts, and ownership
 
 The browser holds an anonymous session's opaque bearer token in memory. Server
-Actions validate inputs and authorize each operation. The server stores only its
-hash. Sessions expire after one hour of inactivity.
+Actions ([src/features/workflow/actions.ts](src/features/workflow/actions.ts))
+handle session creation, document or session removal, analysis, review updates,
+approval, and job polling; they validate inputs with shared Zod 4 schemas,
+authorize each operation through an in-process `Request` adapter shared with the
+HTTP handlers, and return `{ ok: true, data }` or `{ ok: false, error, status }`.
+The server stores only the token's hash, compares it in constant time, and
+extends the one-hour idle deadline on successful authorization.
+
+The Node.js HTTP routes under `src/app/api/` mount at `/portfolio/sanitiser/api/`:
+
+| Method and path relative to the API root           | Contract                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| `POST v1/sessions/{sessionId}/documents`           | Prepare a signed, insert-only upload, then finalize the uploaded PDF |
+| `GET v1/sessions/{sessionId}/pages/{pageNumber}`   | Return a short-lived signed URL for an available page preview        |
+| `GET v1/sessions/{sessionId}/export?jobId={jobId}` | Return a short-lived signed URL for the current approved export      |
+| `GET`, `POST`, `PUT inngest`                       | Serve the signed Inngest webhook                                     |
+
+Session routes require bearer authorization, return JSON (including `{ error }`
+with an explicit HTTP status on failure), and set `Cache-Control: no-store` via
+[http-responses.ts](src/lib/http-responses.ts). The browser client
+([client.ts](src/features/workflow/client.ts)) translates HTTP and action
+failures to `SanitiserApiError`, validates session/job/page IDs and
+file-transfer JSON payloads with Zod, checks signed Storage URLs against the
+server-provided `SUPABASE_URL` private storage origin and session path, and
+transfers bytes with `credentials: 'omit'` and `referrerPolicy: 'no-referrer'`.
 
 Uploads use three requests: authorize a signed, insert-only upload URL; send the
 PDF directly to private Supabase Storage; finalize using the session token. The
@@ -21,13 +44,24 @@ server issues a 60-second signed download URL; the browser fetches the bytes
 directly from Storage without sending the session token there. Previously issued
 download URLs remain capabilities until they expire or the object is removed.
 
+Client UI state is owned by
+[workflow-reducer.ts](src/features/workflow/workflow-reducer.ts) (transitions
+and editable replacement drafts),
+[use-sanitiser-workflow.ts](src/features/workflow/hooks/use-sanitiser-workflow.ts)
+(action dispatch, polling, and cancellation on reset/expiry), and
+[use-page-preview.ts](src/features/workflow/hooks/use-page-preview.ts) (active
+page/revision tracking, `AbortSignal` cancellation across both preview requests,
+and object URL revocation on cleanup). The app is English-only and sets
+`data-ui-theme="light"` in `src/app/layout.tsx`.
+
 Both anonymisation and redaction preserve the sample PDF, findings filters,
 editable replacements, selected/excluded states, rescan retention, and explicit
 approval. A PostgreSQL function locks the owning session for every state
 transition, so stale reviews cannot overwrite an approval. Jobs are persisted
 before events are sent; retrying after a send failure reuses the same pending job.
 Job completion is idempotent and checks the current document and revision.
-Superseded exports cannot obtain new download URLs.
+Superseded exports cannot obtain new download URLs. PDF contents and findings
+stay out of Inngest event payloads, logs, and telemetry.
 
 Clear-session revokes access first and deletes existing objects. Inngest cleanup
 runs every five minutes and retries failures. Expired session records remain as
@@ -180,3 +214,23 @@ This is a portfolio demo with anonymous capability sessions, not login accounts.
 It does not include public-service abuse controls. Account creation, provider
 configuration, secrets, SQL initialization, and live deployment remain operator
 steps; they are not performed by a local build.
+
+## Known follow-ups and testing notes
+
+- **Built-app end-to-end verification:** The workflow suite
+  ([workflow.test.ts](src/features/workflow/workflow.test.ts)) exercises actions
+  and handlers directly with test doubles for Storage and event delivery. Verify
+  the built preview and export HTTP routes, credential handling, cross-session
+  denial, and cleanup against an isolated deployment before broader use.
+- **Per-file PGlite isolation:** `workflow.test.ts` opens one PGlite database
+  per file and resets selected mocks per test while rows and the in-memory
+  storage map can persist across cases. Isolate cleanup/scan tests with fresh
+  fixtures or explicit state resets when adding cases.
+- **Dense findings rendering:** `review-step.tsx` and
+  `review-findings-panel.tsx` mount all filtered finding rows and recompute the
+  summary on search updates. Profile typing and scrolling on a dense
+  representative document before considering virtualization.
+- **Abuse limits and response headers:** Before broader public use, configure
+  measured rate/quota limits on session creation, uploads, and job scheduling,
+  and audit host-level security headers (CSP, HSTS, `frame-ancestors`) or
+  dedicated origin isolation.

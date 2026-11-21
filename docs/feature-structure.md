@@ -15,8 +15,9 @@ workspace and dependency rules.
 | `shared/`   | Optional app-local code (including cross-feature client stores) independent of any business feature. |
 
 Vite composes pages in `routes/`. Next.js composes pages and mounts HTTP
-adapters in `app/`. Keep translations in the owning app's locale resources.
-Use `@portfolio/ui` public exports for UI shared across workspaces.
+adapters in `app/`. Keep translations in the owning app's locale resources
+(keeping English-only apps English-only). Use `@portfolio/ui` public exports
+for UI shared across workspaces.
 
 ### Feature folders and naming
 
@@ -37,9 +38,10 @@ live beside its consumer or in a clearly named file at the feature root.
 | `index.ts`        | Explicit public exports for supported consumers outside the feature.             |
 
 Use kebab-case for feature folders and API and utility `.ts` filenames. Use
-`PascalCase.tsx` for component files, `useSomething.ts` for hook files, and
-PascalCase for type and interface names. The sanitiser keeps its kebab-case
-feature filenames and Next.js conventions. See [Coding standards](coding-standards.md#naming).
+`PascalCase.tsx` for component files and `useSomething.ts` for hook files in
+Vite apps, and preserve kebab-case feature filenames where a Next.js workspace
+adopts them. Exported component and hook identifiers use `PascalCase` and
+`useCamelCase` across all stacks. See [Coding standards](coding-standards.md#naming).
 
 ### Boundaries and public APIs
 
@@ -67,14 +69,14 @@ feature filenames and Next.js conventions. See [Coding standards](coding-standar
   reuse is concrete. See [Component guidelines](component-guidelines.md).
 - Colocate hooks with the feature that owns the behavior. Put request and
   response handling in its API adapter, let hooks connect operations to React,
-  and let components present the resulting state. Keep business rules with
-  one owning feature and reuse its public contract when needed. Move
+  and let components present the resulting state. Keep business rules with one
+  owning feature and reuse its public contract when needed. Move
   domain-independent hooks to `shared/` when another feature needs them. See
   [API design](api-design.md).
 - Keep state close to its consumers, starting with `useState`, `useReducer`,
   and scoped Context before introducing a store. When wider ownership is
-  justified, colocate feature Zustand stores in `features/<feature>/store/`
-  (or `shared/store/` for genuinely cross-feature, feature-independent client
+  justified, colocate feature Zustand stores in `features/<feature>/store/` (or
+  `shared/store/` for genuinely cross-feature, feature-independent client
   state) and keep cached server state in TanStack Query (or RTK Query in
   Redux-centric apps). See
   [State management](state-management.md#choosing-a-state-owner).
@@ -111,8 +113,8 @@ features/order-history/
 ```
 
 A larger capability may have separate operations, runtime schemas, and
-contracts shared by several modules. This example shows how it fits into a
-Vite workspace that also has app-local shared code.
+contracts shared by several modules. This example shows how it fits into a Vite
+workspace that also has app-local shared code.
 
 ```text
 src/
@@ -144,48 +146,40 @@ src/
     └── utils/
 ```
 
-## Current repository patterns
+## Stack conventions
 
-### Vite apps
+### Vite + React apps
 
-- `src/app/` owns routing, layout, providers, app styles, and i18next setup.
-  The portfolio owns its English and Filipino locale files in
-  `src/app/locales/`. Update both locales together when changing UI copy.
-- `src/routes/` holds page components and their tests. The portfolio
-  [router](../apps/portfolio/src/app/router/index.tsx) registers home,
-  Tic Tac Toe, and a catch-all route. Keep inactive pages and hidden sections
-  inactive during refactors.
-- The portfolio's
-  [Tic Tac Toe page](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.tsx)
-  handles the `room` search parameter and renders the game through its
-  [feature entry point](../apps/portfolio/src/features/tic-tac-toe/index.ts).
-  The feature owns the game UI, rules, room state, Realtime adapter, and tests.
-- The portfolio's `src/shared/` holds the page container in `components/`,
-  [portfolio-data.ts](../apps/portfolio/src/shared/content/portfolio-data.ts)
-  in `content/`, and language and storage helpers in `lib/`. App wiring and
-  route consumers import from shared modules directly.
+- `src/app/` owns routing, layout, providers, global styles, and optional
+  localization setup (such as `i18next` and `src/app/locales/`). When an app
+  configures multiple locales, update every locale resource together whenever
+  UI copy, accessible labels, or validation messages change.
+- `src/routes/` holds page components and their colocated tests. Small,
+  single-route sections stay beside their route until an independent workflow
+  or a second route consumer justifies extracting `src/features/<feature>/`.
+- `src/shared/` holds app-local shared UI, content, helpers, or client stores
+  that have no dependency on `app/`, `routes/`, or `features/`.
 
-### Next.js app
+### Next.js App Router apps
 
-The sanitiser's [Server Component page](../apps/sanitiser/src/app/page.tsx)
-composes the interactive workflow. Its public `index.ts` serves server callers
-and exports UI and server operations. Browser code uses client-safe modules
-and reaches server operations through Server Actions or HTTP routes. Keep
-private reads and persistence on the server.
+Keep Server Component pages and Route Handlers thin; delegate domain logic and
+server persistence to `src/features/<feature>/` and `src/server/`. When a
+feature's `index.ts` exports server-only modules alongside UI, reserve that
+barrel for server callers and expose a separate client-safe entry point if
+external browser code needs imports.
 
-| Location                               | Responsibility                                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `src/app/`                             | Routes, layouts, styles, thin pages, and HTTP adapters under `api/`                          |
-| `src/features/workflow/`               | Feature UI in `components/`, interactive state in `hooks/`, browser transport in `client.ts` |
-| `actions.ts`, `schemas.ts`, `types.ts` | Server Actions, validation, and feature contracts at the workflow root                       |
-| `queries.ts`, `service.ts`, `data.ts`  | Server-only reads, workflow operations, and persistence                                      |
-| `jobs.ts` in the feature               | Analysis, export, and scheduled session cleanup                                              |
-| `src/server/`                          | Supabase, token verification, Inngest, and the PDF integration                               |
-| `src/lib/`                             | App-local helpers, including response helpers and the sample PDF generator                   |
+| Location                               | Responsibility                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/app/`                             | Routes, layouts, styles, thin pages, and HTTP route handlers under `api/`                        |
+| `src/features/<feature>/`              | Feature UI in `components/`, interactive state in `hooks/`, browser transport in `client.ts`     |
+| `actions.ts`, `schemas.ts`, `types.ts` | Server Actions, runtime validation schemas, and feature contracts at the feature root or folders |
+| `queries.ts`, `service.ts`, `data.ts`  | Server-only reads, domain operations, and persistence (`import 'server-only';`)                  |
+| `jobs.ts` (when applicable)            | Background job definitions and scheduled cleanup                                                 |
+| `src/server/`                          | Server-only infrastructure clients, auth verification, job clients, and native/Node integrations |
+| `src/lib/`                             | App-local shared helpers (such as response builders and formatting utilities)                    |
 
-Follow the [API design](api-design.md#sanitiser) for the workflow and the
-[sanitiser README](../apps/sanitiser/README.md) for runtime setup. The sanitiser
-is English-only.
+Follow [API design](api-design.md) for server/client contracts and each app's
+`README.md` for workspace-specific runtime setup.
 
 ### Shared UI
 
@@ -196,15 +190,15 @@ in the consuming workspace. See [Component guidelines](component-guidelines.md).
 
 ## Incremental adoption
 
-- Keep small, route-specific behavior beside its route, as the portfolio does.
-  Extract a feature when it gains an independent workflow or another route
-  needs it. Move related code and tests together in focused changes, keeping
-  routes, public imports, and observable behavior stable.
-- Adopt the folder and naming defaults as features grow. Existing layouts such
-  as the sanitiser's root-level `schemas.ts` and `types.ts` can stay while
-  their responsibilities remain clear.
-- Follow the portfolio's `src/shared/` convention when introducing app-local
-  shared code elsewhere. If browser code outside the sanitiser workflow needs
-  a public entry point, expose a client-safe one. See
+- Keep small, route-specific behavior beside its route. Extract a feature when
+  it gains an independent workflow or another route needs it. Move related code
+  and tests together in focused changes, keeping routes, public imports, and
+  observable behavior stable.
+- Adopt the folder and naming defaults as features grow. Compact layouts such
+  as feature-root `schemas.ts` and `types.ts` can stay while their
+  responsibilities remain clear.
+- Use `src/shared/` when introducing feature-independent app-local code with a
+  second consumer. In Next.js apps, expose a client-safe entry point whenever
+  browser code outside a feature needs to import from it. See
   [Architecture](architecture.md#exceptions-and-incremental-adoption) for
   boundary enforcement and exceptions.

@@ -61,15 +61,14 @@ npx --no-install prettier --check <changed-files>
 
 ### Single-app feature change
 
-| Workspace              | Targeted checks                                                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@portfolio/site`      | `npm run lint` · `npm run test:portfolio` · `npm run typecheck --workspace=@portfolio/site` · `npm run build:portfolio`                             |
-| `@portfolio/sanitiser` | `npm run lint` · `npm run test --workspace=@portfolio/sanitiser` · `npm run typecheck --workspace=@portfolio/sanitiser` · `npm run build:sanitiser` |
-
-To run a single test file during iteration:
+Discover `<workspace-name>` from `apps/<app>/package.json`:
 
 ```sh
+npm run lint
 npm run test --workspace=<workspace-name> -- <workspace-relative-test-path>
+npm run test --workspace=<workspace-name>
+npm run typecheck --workspace=<workspace-name>
+npm run build --workspace=<workspace-name>
 ```
 
 ### Shared UI (`packages/ui`), public exports, or multi-app change
@@ -84,4 +83,4 @@ npm run typecheck
 npm run build
 ```
 
-When Storybook base behavior or GitHub Pages staging is affected, also verify the Pages Storybook build (`STORYBOOK_BASE_PATH=/portfolio/storybook/` + `npm run build:storybook`, then clear the env var) and inspect the rendered app/stories in a browser when feasible.
+When Storybook base behavior or GitHub Pages staging is affected, also verify the Pages Storybook build using the `STORYBOOK_BASE_PATH` configured in `.github/workflows/deploy.yml` (then clear the env var) and inspect the rendered app/stories in a browser when feasible.

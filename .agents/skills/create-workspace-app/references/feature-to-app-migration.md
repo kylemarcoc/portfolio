@@ -1,6 +1,6 @@
 # Feature-to-App Migration Playbook
 
-Use this playbook for **Mode B** — creating a new standalone workspace under `apps/<name>` based on an existing feature in another app (for example, `apps/portfolio/src/features/<feature>/`).
+Use this playbook for **Mode B** — creating a new standalone workspace under `apps/<name>` based on an existing feature in another app (for example, `apps/<source>/src/features/<feature>/`).
 
 **Core principle**: Decouple scaffolding from migration. First create a **bare, contract-driven app** using [Vite app scaffold](./vite-app-scaffold.md) or [Next.js app scaffold](./nextjs-app-scaffold.md), then pull in **only** the target feature and the exact opt-in capabilities it depends on. Never copy the source app's full shell, unrelated routes, global CSS, or legacy quirks.
 
@@ -31,9 +31,9 @@ Inspect the source feature and every consumer referencing it, recording a concre
      - Promote it to `packages/ui` (`@portfolio/ui`) **only** if it is genuinely domain-independent UI with concrete cross-app reuse (following `packages/ui/README.md` with colocated tests and Storybook stories).
 3. **Providers and app shell**: Check whether the feature relies on `ThemeProvider`, `ToastProvider`, `I18nextProvider`, `QueryClientProvider`, or router context (`useSearchParams`, `useInRouterContext`). Activate only the matching opt-in capabilities in the new app.
 4. **Translations / copy**:
-   - Identify every translation key referenced by the feature (e.g., `useTranslation()` keys in `apps/portfolio/src/app/locales/en.ts` and `fil.ts`).
-   - Decide with the user whether the new app keeps bilingual `en`/`fil` locales or simplifies to English-only copy.
-   - In **Extract & Move**, remove feature-only keys from **both** `en.ts` and `fil.ts` in `apps/portfolio` together so locales remain in sync.
+   - Identify every translation key referenced by the feature (for example, `useTranslation()` keys in the source app's locale resources under `src/app/locales/`).
+   - Decide with the user whether the new app keeps localized resources or simplifies to English-only copy.
+   - In **Extract & Move**, remove feature-only keys from **every** configured locale file in `apps/<source>` together so locales remain in sync.
 5. **Environment variables and secrets**: Inventory `VITE_*`, `NEXT_PUBLIC_*`, or server env vars read by the feature. Create `apps/<name>/.env.example` for them, and remove feature-only entries from the source app's `.env.example` in Extract & Move mode.
 6. **Public assets and styles**: Move or copy only icons, images, audio, or CSS Modules used by the feature. Verify Tailwind `@source` and `@portfolio/ui` motion/theme tokens work without inheriting the source app's custom stylesheet rules.
 7. **Workspace dependencies**: Identify packages in `apps/<source>/package.json` needed by the feature (for example, `@supabase/supabase-js`, `lucide-react`, `zod`). Add them to `apps/<name>/package.json` using the same locked ranges. In Extract & Move mode, remove a dependency from `apps/<source>/package.json` **only** after verifying no other file in `apps/<source>` imports it.
@@ -45,7 +45,7 @@ When the new app uses a different stack than the source feature (for example, pr
 
 - **Navigation & URL state**: Replace `react-router-dom` hooks (`useSearchParams`, `useNavigate`, `LinkButton`) with `next/navigation` (`useSearchParams`, `useRouter`), `next/link`, or Server Component `searchParams`.
 - **Client vs. server boundaries**: Add `'use client'` to interactive feature components and hooks; move secret-bearing or persistent operations into `src/server/` (`import 'server-only';`), Route Handlers, or Server Actions validated with Zod 4.
-- **Naming & tests**: Match the target stack's conventions (Next.js kebab-case feature filenames if adopting `apps/sanitiser` style; add `// @vitest-environment jsdom` to component/hook test files when Vitest defaults to Node).
+- **Naming & tests**: Match the target stack's conventions (such as Next.js kebab-case feature filenames; add `// @vitest-environment jsdom` to component/hook test files when Vitest defaults to Node).
 
 ## 4. Execute and verify both workspaces
 

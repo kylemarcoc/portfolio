@@ -3,14 +3,16 @@
 An npm-workspaces monorepo with two independently built apps and a Storybook
 catalog.
 
-- **Portfolio** presents Kyle Marco Cabiling's experience, skills, education,
-  résumé, and contact options, with light and dark themes. It also includes
-  Tic Tac Toe with solo AI play and online multiplayer powered by Supabase
-  Realtime.
-- **Sanitiser** lets users review findings in PDFs and export redacted or
-  anonymised copies. Documents and sessions are temporary. Automatic detection
-  can miss sensitive details, so review the full document before export.
-- **Storybook** previews shared components and their states in isolation.
+- **Portfolio** ([workspace README](./apps/portfolio/README.md)) presents Kyle
+  Marco Cabiling's experience, skills, education, résumé, and contact options,
+  with light and dark themes. It also includes Tic Tac Toe with solo AI play and
+  online multiplayer powered by Supabase Realtime.
+- **Sanitiser** ([workspace README](./apps/sanitiser/README.md)) lets users
+  review findings in PDFs and export redacted or anonymised copies. Documents
+  and sessions are temporary. Automatic detection can miss sensitive details, so
+  review the full document before export.
+- **Storybook** previews shared [`@portfolio/ui`](./packages/ui/README.md)
+  components and their states in isolation.
 
 ## Technology stack
 
@@ -96,12 +98,14 @@ docs/                   repository guides
 Apps consume shared UI through [`@portfolio/ui`](./packages/ui/README.md) and
 keep app code in the owning workspace. Use an app-local `src/shared/` layer
 when multiple parts of one app need the same feature-independent code. See
-[Architecture](./docs/architecture.md#current-architecture) and
-[Feature structure](./docs/feature-structure.md#current-repository-patterns).
+[Architecture](./docs/architecture.md#application-layers-and-dependency-rules)
+and [Feature structure](./docs/feature-structure.md#stack-conventions).
 
-For portfolio content changes, start with
-[portfolio-data.ts](./apps/portfolio/src/shared/content/portfolio-data.ts) and the
-[locale files](./apps/portfolio/src/app/locales/).
+For app-specific rules, contracts, and release checks, see the
+[portfolio README](./apps/portfolio/README.md) and
+[sanitiser README](./apps/sanitiser/README.md). For portfolio content changes,
+start with [portfolio-data.ts](./apps/portfolio/src/shared/content/portfolio-data.ts)
+and the [locale files](./apps/portfolio/src/app/locales/).
 
 ## Checks and builds
 

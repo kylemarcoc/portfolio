@@ -19,12 +19,13 @@ requires it.
   changed code. Do not migrate working implementations solely to match this
   guide.
 
-> **Installed vs. optional dependencies.** Workspaces currently include React 19
-> (`useState`, `useReducer`, Context), plus `react-hook-form` and
-> `react-router-dom` in `apps/portfolio`, and `zod` 4 and Next.js App Router in
-> `apps/sanitiser`. `@tanstack/react-query`, `zustand`, `@hookform/resolvers`,
-> and `@reduxjs/toolkit` are **not** currently installed in any workspace. Add a
-> library to the owning workspace only when a concrete requirement justifies it.
+> **Installed vs. optional dependencies.** Inspect the target workspace's
+> `package.json` and the root [package-lock.json](../package-lock.json) before
+> choosing a library. React 19 primitives (`useState`, `useReducer`, Context)
+> are available everywhere; optional packages such as `@tanstack/react-query`,
+> `zustand`, `react-hook-form`, `zod`, `@hookform/resolvers`, or
+> `@reduxjs/toolkit` should be added to the owning workspace only when a
+> concrete requirement justifies them.
 
 ## Choosing a state owner
 
@@ -37,7 +38,7 @@ requires it.
 | Zustand                   | Shared client state across distant components or features when props and Context become cumbersome | Duplicating server responses, committed URL params, or local-only UI state                   | `features/<feature>/store/` by default; `shared/store/` if cross-feature  |
 | TanStack Query v5         | Default for client-side server state: fetching, caching, mutations, pagination, invalidation       | Pure UI toggles or duplicating cached data in Zustand or Redux                               | `features/<feature>/api/` + `features/<feature>/hooks/`; `app/providers/` |
 | React Hook Form + Zod     | Complex forms, multi-field validation, schema contracts, dirty/submitting state                    | Simple one-field controls where plain React state suffices; never skip server validation     | Owning route or `features/<feature>/components/` + `schemas/`             |
-| URL search parameters     | Shareable, bookmarkable state: search queries, filters, sorting, pagination, room invites          | Sensitive data, secrets, or unsubmitted keystroke drafts                                     | Route boundary (`useSearchParams` or Next.js page `searchParams`)         |
+| URL search parameters     | Shareable, bookmarkable state: search queries, filters, sorting, pagination, invite codes          | Sensitive data, secrets, or unsubmitted keystroke drafts                                     | Route boundary (`useSearchParams` or Next.js page `searchParams`)         |
 | Redux Toolkit & RTK Query | Retain where existing architecture or complex global state justifies it; RTK Query for Redux apps  | Introducing by default, overlapping with Zustand, or caching the same data in TanStack & RTK | Feature slices (`features/<feature>/`); root store wiring in `app/store/` |
 
 ## Local and shared client state
@@ -47,30 +48,30 @@ requires it.
   to the closest common parent when sibling components share a value.
 - **`useReducer` for complex transitions.** Prefer `useReducer` when local or
   feature-scoped state involves multiple actions, interdependent fields,
-  invariants, or transition rules worth unit-testing in isolation (as in the
-  portfolio's `useTicTacToeGame` and the sanitiser's `workflowReducer`). Keep
+  invariants, or transition rules worth unit-testing in isolation. Keep
   reducers pure and deterministic, use typed discriminated actions, and put
   network or storage side effects in the owning hook or adapter.
 - **React Context for dependency injection and stable subtree values.** Use
   Context for low-frequency shared concerns such as theme (`ThemeProvider`),
   localization, or injecting test/runtime adapters. Combine Context with
   `useReducer` when several descendants in a feature subtree need shared state
-  and dispatch without prop drilling. Scope providers closely to their consumers
-  and memoize provided values so unrelated updates do not re-render the subtree.
+  and dispatch without prop drilling. Scope providers closely to their
+  consumers and memoize provided values so unrelated updates do not re-render
+  the subtree.
 - **Zustand only when justified.** Introduce **Zustand** when client state must
-  be shared across distant components or features, or survive route transitions,
-  and props or Context would be unnecessarily cumbersome. Add `zustand` to the
-  owning workspace only when adopting it. Give actions descriptive names and
-  typed inputs, keep transitions pure, and include an explicit `reset` action
-  for session cleanup and test teardown. See the
+  be shared across distant components or features, or survive route
+  transitions, and props or Context would be unnecessarily cumbersome. Add
+  `zustand` to the owning workspace only when adopting it. Give actions
+  descriptive names and typed inputs, keep transitions pure, and include an
+  explicit `reset` action for session cleanup and test teardown. See the
   [Zustand TypeScript guide](https://zustand.docs.pmnd.rs/guides/typescript).
-- **Redux Toolkit (retain when justified, do not introduce by default).** Do not
-  add `@reduxjs/toolkit` to workspaces that do not already require it. Retain
-  Redux Toolkit where an existing architecture or genuinely complex global state
-  workflow justifies its structured slices, middleware, and DevTools. When
-  retained, avoid overlapping responsibilities with Zustand for the same client
-  domain and never duplicate cached server data from TanStack Query into Redux
-  slices.
+- **Redux Toolkit (retain when justified, do not introduce by default).** Do
+  not add `@reduxjs/toolkit` to workspaces that do not already require it.
+  Retain Redux Toolkit where an existing architecture or genuinely complex
+  global state workflow justifies its structured slices, middleware, and
+  DevTools. When retained, avoid overlapping responsibilities with Zustand for
+  the same client domain and never duplicate cached server data from TanStack
+  Query into Redux slices.
 
 ### Local UI state (`useState`)
 
@@ -198,17 +199,18 @@ export const useSelectedPanel = () => useWorkspaceUiStore((state) => state.selec
 
 ## Server state
 
-Prefer **TanStack Query v5** as the default for cached client-side server state,
-API fetching, mutations, pagination, and cache invalidation. Add
-`@tanstack/react-query` to the owning workspace only when adopting it; existing
-apps currently use Server Actions, HTTP routes, and workflow polling in the
-sanitiser, and Supabase Realtime channels in the portfolio's Tic Tac Toe
-feature. Keep one authoritative cache for each remote resource. See
-[API design](api-design.md) for transport and error contracts.
+Prefer **TanStack Query v5** as the default for cached client-side server
+state, API fetching, mutations, pagination, and cache invalidation. Add
+`@tanstack/react-query` to the owning workspace only when adopting it; apps
+whose server interactions are uncached Server Actions, polling loops, or
+realtime channels can keep those patterns when they fit the workflow. Keep one
+authoritative cache for each remote resource. See [API design](api-design.md)
+for transport and error contracts.
 
 In Redux-centric applications that already retain Redux Toolkit, **RTK Query**
-is a valid alternative to TanStack Query. Do not manage the same server resource
-in both TanStack Query and RTK Query without a deliberate architectural reason.
+is a valid alternative to TanStack Query. Do not manage the same server
+resource in both TanStack Query and RTK Query without a deliberate
+architectural reason.
 
 - **Keep server data in the query cache.** Avoid copying or syncing TanStack
   Query responses into Zustand, Redux Toolkit, Context, or component state as a
@@ -222,9 +224,9 @@ in both TanStack Query and RTK Query without a deliberate architectural reason.
   setup in `app/providers/`.
 - **Use serializable, normalized query keys.** Group keys by feature and
   resource, followed by normalized inputs that affect the result (filters,
-  sorting, page or cursor, and a nonsecret account identifier for private data).
-  Keep shared key definitions beside the API or hooks when mutations need them.
-  Give list, detail, and infinite results distinct keys.
+  sorting, page or cursor, and a nonsecret account identifier for private
+  data). Keep shared key definitions beside the API or hooks when mutations
+  need them. Give list, detail, and infinite results distinct keys.
 - **Tune freshness and retention per query.** Set `staleTime` for how long
   results stay fresh and `gcTime` for inactive cache retention. TanStack Query
   v5 defaults to immediately stale data and five minutes of inactive cache
@@ -244,12 +246,12 @@ in both TanStack Query and RTK Query without a deliberate architectural reason.
   affected lists or details that need refetching. Show pending and failed
   states, preserve input on failure, and retry writes only when their semantics
   allow it. For optimistic cache changes, cancel overlapping fetches, capture
-  the previous data, roll back a failed write without undoing unrelated updates,
-  and reconcile with the server. See
+  the previous data, roll back a failed write without undoing unrelated
+  updates, and reconcile with the server. See
   [optimistic updates](https://tanstack.com/query/v5/docs/framework/react/guides/optimistic-updates).
 
-This example uses a feature adapter and waits for a role filter before loading a
-page. The adapter receives TanStack Query's cancellation signal:
+This example uses a feature adapter and waits for a role filter before loading
+a page. The adapter receives TanStack Query's cancellation signal:
 
 ```ts
 import { skipToken, useQuery } from '@tanstack/react-query';
@@ -269,24 +271,24 @@ export function useUserPage(role: string | undefined, page: number, loadPage: Lo
 
 Prefer **React Hook Form + Zod** for complex forms, cross-field validation,
 schema-backed contracts, and form-specific state (`dirtyFields`, `errors`,
-`isSubmitting`). Keep simple forms lightweight: the portfolio's 4-field contact
-form uses React Hook Form with inline field rules, and single controlled inputs
-can stay on `useState`. The sanitiser currently uses Zod 4 for Server Action
-inputs and its workflow hook for drafts. Install `zod`, `react-hook-form`, and
-`@hookform/resolvers` in the owning workspace only when a complex form justifies
-pairing them. Always validate again on the server for persisted writes.
+`isSubmitting`). Keep simple forms lightweight: small forms can use inline
+React Hook Form field rules, and single controlled inputs can stay on
+`useState`. Install `zod`, `react-hook-form`, and `@hookform/resolvers` in the
+owning workspace only when a complex form justifies pairing them. Always
+validate again on the server for persisted writes.
 
 Provide typed `defaultValues`. Reset on deliberate discard or record change,
 and reset to the confirmed values after a successful save when the form remains
 open. Protect dirty input from background refresh. Use `isSubmitting` with an
 awaited handler to prevent duplicate submissions and map server errors back to
-the form. Preserve values on failure. Persist only an explicitly required draft.
-See [React Hook Form reset](https://react-hook-form.com/docs/useform/reset),
+the form. Preserve values on failure. Persist only an explicitly required
+draft. See [React Hook Form reset](https://react-hook-form.com/docs/useform/reset),
 [Zod basics](https://zod.dev/basics), and
 [Component guidelines](component-guidelines.md#interaction-and-accessibility).
 
-This illustrative example pairs React Hook Form with a Zod schema in a workspace
-that has installed `react-hook-form`, `zod`, and `@hookform/resolvers`:
+This illustrative example pairs React Hook Form with a Zod schema in a
+workspace that has installed `react-hook-form`, `zod`, and
+`@hookform/resolvers`:
 
 ```tsx
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -314,17 +316,17 @@ export function useInviteForm(onSubmitInvite: (values: InviteFormValues) => Prom
 
 Prefer URL search parameters for shareable, bookmarkable state such as search
 queries, filters, sorting, pagination, and invite codes. Validate parameters at
-the route boundary, provide safe defaults, and pass typed values to the feature.
-Update related parameters together, such as resetting the page on a filter
-change, and preserve unrelated parameters. Use replace for transient edits and
-push for navigation steps users should revisit with Back. Keep unsubmitted
-search drafts local and avoid mirroring committed URL values in Zustand or
-Redux.
+the route boundary, provide safe defaults, and pass typed values to the
+feature. Update related parameters together, such as resetting the page on a
+filter change, and preserve unrelated parameters. Use replace for transient
+edits and push for navigation steps users should revisit with Back. Keep
+unsubmitted search drafts local and avoid mirroring committed URL values in
+Zustand or Redux.
 
 Use React Router's `useSearchParams` in Vite. In Next.js, read page
 `searchParams` on the server or `useSearchParams` from `next/navigation` in a
 Client Component and update through navigation. See
-[React Router search parameters](https://reactrouter.com/7.18.5/api/hooks/useSearchParams)
+[React Router search parameters](https://reactrouter.com/api/hooks/useSearchParams)
 and [Next.js search parameters](https://nextjs.org/docs/app/api-reference/functions/use-search-params).
 
 ```ts
@@ -352,8 +354,8 @@ export function useCatalogFilter() {
 ## Subscriptions and performance
 
 Subscribe to the smallest useful value with a focused Zustand selector (using
-`useShallow` from `zustand/react/shallow` when deriving an object or array) or a
-TanStack Query `select` option when a consumer needs only part of a response.
+`useShallow` from `zustand/react/shallow` when deriving an object or array) or
+a TanStack Query `select` option when a consumer needs only part of a response.
 Avoid selectors that return fresh object references on every update. Keep
 fast-changing values out of broad Context providers. Derive values from current
 inputs and skip effects that write those values back into state. Profile before
@@ -362,70 +364,20 @@ adding memoization or splitting providers. See
 
 ## Persistence and session boundaries
 
-Persist only values with a clear reload or cross-session need, such as the
-portfolio's theme. Validate saved values and fall back when storage is
-unavailable. Keep credentials and sensitive data out of Web Storage and URLs.
-Treat frontend authentication state as UI input and enforce authorization on
-the server. See [Security](security.md#authentication-and-authorization).
+Persist only non-sensitive values with a clear reload or cross-session need,
+such as theme or language preferences. Validate saved values and fall back when
+storage is unavailable. Keep credentials and sensitive data out of Web Storage
+and URLs. Treat frontend authentication state as UI input and enforce
+authorization on the server. See
+[Security](security.md#authentication-and-authorization).
 
-For future authenticated features, define what resets on logout or account
-switch. Stop old-session polling and fetches, cancel and remove user-scoped
-TanStack Query (or RTK Query) cache entries, reset user-owned Zustand or Redux
-stores and drafts, and ignore late results from the old session, including
-mutation results. Partition private cache keys by account or session scope
-without including credentials. Global nonprivate preferences may survive the
-reset.
-
-## Portfolio
-
-The [theme provider](../apps/portfolio/src/app/providers/ThemeProvider.tsx) follows
-the system color scheme until the user chooses a theme. The manual choice is
-saved in local storage when available. If storage is unavailable, the toggle
-still works for the current session. The provider updates `data-ui-theme`, the
-`dark` class, and the browser theme color on the document.
-
-The portfolio owns its i18next instance, locale resources, and provider as the
-source of truth for translated UI. It saves the selected language when storage
-is available and defaults to English. The shared app layout provides theme and
-language controls on every registered route. See
-[Feature structure](feature-structure.md#vite-apps) for locale files.
-
-The [contact form](../apps/portfolio/src/routes/HomePage/ContactSection.tsx)
-uses React Hook Form with field rules and opens a prefilled email in the user's
-mail client.
-
-The [Tic Tac Toe game hook](../apps/portfolio/src/features/tic-tac-toe/hooks/useTicTacToeGame.ts)
-uses a reducer for solo AI and online room state and effects for Realtime
-subscriptions and browser storage. Selected mode (`online` or `single`), bot
-difficulty, sound, and player preferences use local storage. The active online
-room, board, and match history are saved in tab-scoped session storage so the
-player can reconnect after a reload. Leaving or switching modes clears the room
-session.
-
-The [game page](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.tsx)
-passes the URL's `room` parameter to the feature. An invite stages a room for
-explicit join confirmation. A matching saved room session can resume on
-reload. When the feature sets or clears the room code, the route replaces
-the URL while preserving other search parameters.
-
-## Sanitiser
-
-The [workflow reducer](../apps/sanitiser/src/features/workflow/workflow-reducer.ts)
-owns interactive transitions and editable replacement drafts. The
-[workflow hook](../apps/sanitiser/src/features/workflow/hooks/use-sanitiser-workflow.ts)
-dispatches those transitions and coordinates requests and polling. The
-[page preview hook](../apps/sanitiser/src/features/workflow/hooks/use-page-preview.ts)
-tracks the active page and preview revision, cancels obsolete reads, and
-revokes object URLs on cleanup. Keep both modes, the built-in sample document,
-finding search and filters, selected and excluded findings, rescan retention,
-and explicit approval before export.
-Cancel obsolete polling and ignore stale results when a workflow is reset.
-
-PostgreSQL owns session, review, and job state. Transitions lock the session row
-and check the current document and review revision. Completed analysis polls
-reload the session revision so the UI can review the version that just finished.
-See [API design](api-design.md#sanitiser) for jobs and
-[Security](security.md#sanitiser-session-and-file-ownership) for session lifetime.
+For authenticated or session-scoped features, define what resets on logout,
+expiry, or account switch. Stop old-session polling and fetches, revoke
+temporary object URLs, cancel and remove user-scoped TanStack Query (or RTK
+Query) cache entries, reset user-owned Zustand or Redux stores and drafts, and
+ignore late results from the old session, including mutation results. Partition
+private cache keys by account or session scope without including credentials.
+Global nonprivate preferences may survive the reset.
 
 ## Testing and incremental adoption
 
@@ -434,16 +386,17 @@ transitions and selectors, schema validation, and parameter parsing with
 representative edge cases. Integration-test observable UI with fresh providers,
 fresh `QueryClient` instances, and reset or fresh Zustand or Redux stores per
 test. Cover query and mutation failures, optimistic rollback where used, form
-validation and resets, URL reload and Back, and session cleanup when those paths
-change. See [Testing strategy](testing-strategy.md).
+validation and resets, URL reload and Back, and session cleanup when those
+paths change. See [Testing strategy](testing-strategy.md).
 
-Keep working implementations in place and adopt new patterns incrementally only
-when a concrete change calls for them:
+Keep working implementations in place and adopt new patterns incrementally
+only when a concrete change calls for them:
 
-- **Account scope.** Implement cache scoping and reset behavior when an app adds
-  accounts with logout or switching. Preserve the sanitiser's existing in-memory
-  session handling.
-- **No forced migrations.** The portfolio's inline React Hook Form rules, the
-  Tic Tac Toe reducer, and the sanitiser's uncached workflow polling serve their
-  current scope well and do not require migration to Zustand, TanStack Query, or
-  Zod resolvers unless future requirements justify the added dependency.
+- **Account scope.** Implement cache scoping and reset behavior when an app
+  adds accounts with logout or switching, while preserving existing in-memory
+  or anonymous session flows where used.
+- **No forced migrations.** Inline form rules, feature reducers, and uncached
+  workflow polling do not require migration to Zustand, TanStack Query, or Zod
+  resolvers unless future requirements justify the added dependency.
+- **App-specific state notes.** Document workspace-specific reducers, storage
+  keys, and session persistence details in each owning `apps/<app>/README.md`.

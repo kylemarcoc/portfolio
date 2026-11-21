@@ -22,12 +22,12 @@
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Route or app        | Page composition, app providers, shell layout, navigation, and translated app copy. Use the existing Vite `routes/` or Next.js `app/` structure. |
 | Feature             | UI with feature terminology, state, or business rules. Use the feature root for a small feature and `components/` as it grows.                   |
-| App-local shared UI | Use `src/shared/components/` for domain-independent UI with a concrete second consumer in one app, as the portfolio does.                        |
+| App-local shared UI | Use `src/shared/components/` for domain-independent UI with a concrete second consumer in one app.                                               |
 | Cross-workspace UI  | Use `packages/ui/src/components/` for primitives and layouts that work across apps without app dependencies.                                     |
 
 Keep small components in single files. Add a folder when styles, stories,
-tests, or private supporting pieces need colocation. The tree shows a proposed
-Vite feature and app-local shared layout alongside the existing UI package
+tests, or private supporting pieces need colocation. The tree shows a target
+Vite feature and app-local shared layout alongside the shared UI package
 pattern. Shared layouts accept content and actions from their callers.
 
 ```text
@@ -53,16 +53,17 @@ packages/ui/src/components/Button/
 Use PascalCase identifiers for components. Vite apps and shared UI use
 `ComponentName.tsx`, PascalCase component folders, and `useSomething.ts` for
 custom hooks. Match the component filename stem in `ComponentName.test.tsx`
-and `ComponentName.stories.tsx`. The sanitiser keeps kebab-case component and
-hook filenames and Next.js reserved filenames. Its exported component and
-hook names still use `ComponentName` and `useSomething`.
-See [Coding standards](coding-standards.md#naming).
+and `ComponentName.stories.tsx`. Next.js workspaces may use kebab-case
+component and hook filenames alongside Next.js reserved filenames (`page.tsx`,
+`layout.tsx`), while keeping exported component and hook identifiers in
+`ComponentName` and `useSomething`. See [Coding standards](coding-standards.md#naming).
 
 Use explicit public exports when another feature or workspace needs a supported
 component or type. Within a component folder, import directly from local
 modules. Keep public re-exports at the owning boundary and app integrations
-out of shared UI. See [Architecture](architecture.md#imports-and-cross-feature-communication)
-and [Feature structure](feature-structure.md#boundaries-and-public-apis).
+out of shared UI. See
+[Architecture](architecture.md#imports-and-cross-feature-communication) and
+[Feature structure](feature-structure.md#boundaries-and-public-apis).
 
 ## Props and refs
 
@@ -87,7 +88,7 @@ and [Feature structure](feature-structure.md#boundaries-and-public-apis).
   requires it. See [React 19 ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop).
 
 This illustrative feature field uses the shared native input and makes the
-two ownership modes explicit. Callers supply a localized label.
+two ownership modes explicit. Callers supply a localized label:
 
 ```tsx
 import type { ComponentPropsWithRef } from 'react';
@@ -141,9 +142,9 @@ export function SearchField({
 
 ## Reuse, hooks, and composition
 
-- Compose primitives through children and props. The Tic Tac Toe
-  [join room dialog](../apps/portfolio/src/features/tic-tac-toe/components/JoinRoomDialog.tsx)
-  supplies room-code form content and actions to the shared `PopupDialog`.
+- Compose primitives through children and props — for example, passing feature
+  form content and actions into the shared `PopupDialog` rather than extending
+  the primitive with feature-specific props.
 - Use named slots when callers need to fill distinct regions such as actions
   and content. Consider compound components only when separately composed
   parts must coordinate state or behavior. Keep explicit props for nearby
@@ -166,7 +167,8 @@ export function SearchField({
 - Import reusable components through `@portfolio/ui`. Use
   `@portfolio/ui/router` for React Router integration and
   `@portfolio/ui/virtualized` for virtualized components. Keep their optional
-  peers out of the core entry point. Next.js owns sanitiser navigation.
+  peers out of the core entry point. Next.js apps use `next/link` and
+  `next/navigation` for routing rather than the React Router subpath.
 
 | Primitive                               | Contract to preserve                                                                                                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -182,8 +184,8 @@ stylesheet integration, and individual component contracts.
 
 - Compile Tailwind once per consumer, import `@portfolio/ui/styles.css` and
   `@portfolio/ui/base.css`, and register the shared component sources with
-  `@source`. The base stylesheet is optional for consumers outside the monorepo.
-  The portfolio's global stylesheet only loads shared styles and registers sources.
+  `@source` using the exact relative path to `packages/ui/src/components`. The
+  base stylesheet is optional for consumers outside the monorepo.
 - Use Tailwind CSS v4's CSS-first setup. Reuse the package's semantic
   `--ui-*` variables and utilities such as `bg-ui-surface` and `gap-ui-4`
   for colors, spacing, and typography. Keep palette values in shared UI and
@@ -203,8 +205,9 @@ stylesheet integration, and individual component contracts.
 - Start with a narrow layout, let labels wrap, and verify interaction and
   readability at wider breakpoints. Use semantic tokens to carry theme changes.
   Set `data-ui-theme` on the document root so portaled components inherit the
-  theme. The shared `dark:` variant uses this attribute. The portfolio also
-  maintains the `dark` class. The sanitiser sets the light theme.
+  theme. The shared `dark:` variant uses this attribute; apps that support a
+  theme toggle may also maintain a `dark` class on the document root, while
+  single-theme apps set `data-ui-theme="light"` (or `"dark"`).
 
 ## Interaction and accessibility
 
@@ -288,37 +291,13 @@ Apply these conventions to new or substantially modified components. Keep
 working code in place until there is a reason to change it. Preserve public
 props, refs, interaction, and visual behavior during incremental extraction.
 Record justified exceptions near the affected boundary or contract. Consult
-the manifests and lockfile when a new API depends on a specific version.
+workspace manifests and [package-lock.json](../package-lock.json) when a new
+API depends on a specific library version.
 
-### Current patterns and follow-up
-
-The installed versions match the lockfile for React and React DOM 19.3.1,
-TypeScript 7.0.2, Tailwind CSS 4.3.5, Storybook 10.6.6, Vitest 5.1.0, and
-React Testing Library 16.3.3. The portfolio and shared UI use jsdom 30.1.3.
-The sanitiser keeps its app stylesheet.
-See the [lockfile](../package-lock.json) and
-[Testing strategy](testing-strategy.md#frontend-validation).
+### Shared UI follow-up
 
 - `PopupDialog` wraps keyboard tabbing but does not explicitly make the
   background inert. When revisiting modal behavior, verify background isolation
   with assistive technology and choose an approach that preserves dismissal,
   portals, and focus restoration. See
   [PopupDialog](../packages/ui/src/components/PopupDialog/PopupDialog.tsx).
-
-## Portfolio layout
-
-[AppLayout](../apps/portfolio/src/app/layout/AppLayout.tsx) renders a
-skip-to-content link, `AppHeader` before the route outlet, and `AppFooter`
-after it using shared landmarks, and scrolls to the top on non-`POP` pathname
-changes without a hash while respecting `prefers-reduced-motion`. The header
-shows the profile name as a home link and provides theme and language controls
-on every registered route. The footer shows the profile, a link to
-`/tic-tac-toe`, and a translated “Powered By” label with React, React Hook Form,
-TypeScript, Vite, and Tailwind CSS badges.
-
-[PageContainer](../apps/portfolio/src/shared/components/PageContainer.tsx)
-wraps the shared `Container` with the portfolio's width and responsive
-gutters. The shell, home sections, and game page use it. Semantic sections
-own their headings and navigation targets. `RevealSection`
-supplies reveal behavior. Employer entries use muted `Card` surfaces, and the
-contact section pairs direct links with a message form inside a shared `Card`.

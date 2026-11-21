@@ -7,7 +7,7 @@ description: >-
   when asked to scaffold a new app, spin out or promote a feature into its own
   workspace, or wire a new app into npm workspaces, Turborepo, @portfolio/ui,
   Oxlint, and deployment configs; not for adding a feature inside an existing
-  app (use add-app-feature), architecture-only refactoring, or docs-only sync.
+  app (use create-app-feature), architecture-only refactoring, or docs-only sync.
 ---
 
 # Create Workspace App
@@ -19,13 +19,13 @@ Create a **clean, contract-driven application workspace** under `apps/<kebab-cas
 1. Read `AGENTS.md`, root `package.json`, `turbo.json`, and `.oxlintrc.json` before proposing files.
 2. Identify the creation mode:
    - **Mode A — Greenfield app**: Create a new standalone workspace under `apps/<kebab-case-name>`.
-   - **Mode B — Feature-based app**: Create `apps/<kebab-case-name>` from an existing feature inside another app (for example, `apps/portfolio/src/features/<feature>/`). Always clarify whether to:
+   - **Mode B — Feature-based app**: Create `apps/<kebab-case-name>` from an existing feature inside another app (for example, `apps/<source>/src/features/<feature>/`). Always clarify whether to:
      - **Extract & Move**: Migrate the feature, tests, feature-only dependencies, locales, and env templates out of the source app, and agree on the source route's disposition (remove route, replace with a cross-app link, or keep a handoff/redirect).
      - **Clone & Evolve**: Copy the feature into the new clean workspace as a baseline while leaving the source app untouched.
 3. Clarify underspecified requirements before creating files:
    - Folder name (`apps/<kebab-case-name>`) and workspace package name (`@portfolio/<name>`).
    - Target runtime chosen by technical need (not sibling resemblance): **Vite + React** (client-only / static SPA) vs **Next.js App Router** (Node.js APIs, Server Actions, SSR, or background jobs).
-   - Public base path (for example, `/portfolio/<name>/` or `/`) and an unused local dev/preview port.
+   - Public base path (for example, `'/'` or a configured subpath prefix matching `vercel.json` / `.github/workflows/deploy.yml`) and an unused local dev/preview port.
    - Opt-in capabilities: multi-route navigation, light/dark `ThemeProvider` vs static `data-ui-theme="light"`, English-only (default) vs `i18next` localization, and data/state/API needs.
    - Deployment scope: local workspace wiring only (default) vs also updating `vercel.json` and/or `.github/workflows/deploy.yml`.
 
@@ -64,7 +64,7 @@ Before writing files, define:
 
 1. Create `apps/<name>/` with its minimal manifest, `tsconfig.json`, framework config (`vite.config.js` or `next.config.ts` + `postcss.config.mjs`), global stylesheet (`@import 'tailwindcss'`, `@portfolio/ui/styles.css`, `@portfolio/ui/base.css`, and exact relative `@source` to `packages/ui/src/components`), and thin entry point.
 2. Layer on only the opt-in capabilities agreed in step 3.
-3. Add an `.env.example` only if the app reads environment variables, and a workspace `README.md` if local setup requires external services or credentials.
+3. Add an `.env.example` if the app reads environment variables, and create `apps/<name>/README.md` documenting app-specific setup, base path, localization/theme rules, API contracts, runtime limits, and release checks.
 4. Keep standard Turbo task script names (`dev`, `build`, `typecheck`, `test`, plus `preview` for Vite or `start` for Next.js).
 
 ## 5. Implement initial capability or migrate the source feature
@@ -97,11 +97,13 @@ Follow [Monorepo wiring and validation](./references/monorepo-wiring-and-validat
    3. Source-app impact and shared-boundary decisions (Mode B).
    4. Monorepo, Oxlint, and deployment touchpoints (applied vs deferred pending approval).
    5. Exact commands executed and observed results (plus any unverified checks).
-   6. Recommended follow-up (such as running `sync-architecture-docs` to update `README.md`, `AGENTS.md`, and `docs/`).
+   6. Recommended follow-up (such as updating root `README.md` if it indexes workspaces, and running `sync-architecture-docs` only if monorepo-wide architecture or shared tooling changed).
 
 ## Skill boundaries
 
 - Use **this skill** (`create-workspace-app`) to scaffold a new app workspace under `apps/` or to extract/clone an existing feature into its own standalone app.
-- Use `add-app-feature` to build or extend a feature inside an existing app workspace.
+- Use `create-app-feature` to build or extend a feature inside an existing app workspace.
+- Use `enhance-app-feature` to refine, harden, or clean up an existing feature within its current workspace boundaries.
+- Use `enhance-react-component` to improve, clean up, or polish a single existing React component.
 - Use `refactor-app-architecture` to reorganize code within an existing app without creating a new workspace or capability.
-- Use `sync-architecture-docs` when `README.md`, `AGENTS.md`, or `docs/` need synchronization after adding or migrating an app.
+- Use `sync-architecture-docs` when `README.md`, workspace READMEs, or monorepo-wide `docs/` need synchronization after structural or tooling changes.

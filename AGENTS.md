@@ -2,34 +2,40 @@
 
 ## Project Context
 
-This npm-workspaces monorepo uses Turborepo. The portfolio uses React,
-TypeScript, Vite, React Router, and Tailwind CSS. The PDF sanitiser uses
-Next.js App Router with a Node.js API and background jobs. Storybook catalogs
-the source-first `@portfolio/ui` package. Shared TypeScript settings live in
-`packages/tsconfig`.
+This npm-workspaces monorepo uses Turborepo. Independently built applications
+live under `apps/*` (Vite + React SPAs or Next.js App Router apps). Storybook
+catalogs the source-first `@portfolio/ui` package in `packages/ui`. Shared
+TypeScript settings live in `packages/tsconfig`.
 
 ## Development Principles
 
-- Inspect the working tree and relevant code and tests. Preserve unrelated edits,
-  working behavior, and public APIs unless the task calls for a change.
-- Keep app code, tests, and translations in the owning workspace. Apps must never
-  import another app's source. Use feature public APIs where established and
-  consume shared UI through the public `@portfolio/ui` entry points.
-- Make incremental changes. Follow nearby patterns, reuse existing utilities, and
-  justify any new dependency or abstraction. Keep the single root
-  `package-lock.json` and add dependencies to the owning workspace. Upgrade React
-  only when requested.
-- Keep English and Filipino translations in sync in the portfolio.
-  The sanitiser is English-only. Preserve each app's deployment base,
-  accessibility, responsive behavior, and loading, empty, and error states.
-- Colocate tests and update shared UI stories when component variants or behavior
-  change. Update affected guides when changing public behavior, exports, commands,
-  or release steps. Verify documentation against source and configuration.
+- Inspect the working tree, target workspace (`package.json`, framework config,
+  and workspace `README.md` when present), and relevant code and tests before
+  editing. Preserve unrelated edits, working behavior, and public APIs unless
+  the task calls for a change.
+- Keep app code, tests, and translations in the owning workspace. Apps must
+  never import another app's source. Use feature public APIs where established
+  and consume shared UI through the public `@portfolio/ui` entry points.
+- Make incremental changes. Follow nearby patterns, reuse existing utilities,
+  and justify any new dependency or abstraction. Keep the single root
+  `package-lock.json` and add dependencies to the owning workspace. Upgrade
+  React only when requested.
+- Follow each workspace's `README.md` and configuration for app-specific rules
+  (localization sync, deployment base path, hidden/inactive sections,
+  authentication, runtime limits, and release checks). Keep all configured
+  locale files in sync in localized apps; keep English-only apps English-only.
+  Preserve each app's deployment base, accessibility, responsive behavior, and
+  loading, empty, and error states.
+- Colocate tests and update shared UI stories when component variants or
+  behavior change. Update affected guides when changing public behavior,
+  exports, commands, or release steps: keep `docs/` app-agnostic for
+  monorepo-wide standards and keep app-specific details in `apps/<app>/README.md`.
+  Verify documentation against source and configuration.
 
 ## Documentation
 
 Read only the guides relevant to the task and the checks it needs. The guides
-describe conventions and identify which rules tooling enforces.
+describe monorepo-wide conventions and identify which rules tooling enforces.
 
 | Task                                                                | Reference                                            |
 | ------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -44,7 +50,8 @@ describe conventions and identify which rules tooling enforces.
 | Authentication, credentials, private data, or trust boundaries      | [Security](docs/security.md)                         |
 
 For shared UI integration, see the [UI package README](packages/ui/README.md).
-For the sanitiser runtime and setup, see its [workspace README](apps/sanitiser/README.md).
+For app-specific setup, architecture notes, contracts, and release checks, see
+the owning workspace's `README.md` under `apps/*`.
 
 ## Skills
 

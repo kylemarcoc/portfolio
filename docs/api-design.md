@@ -1,9 +1,9 @@
 # API design
 
 Keep transport, external contracts, state coordination, and UI presentation
-with their respective owners. Apply the following conventions to new and
-substantially changed operations. See [Portfolio](#portfolio) and
-[Sanitiser](#sanitiser) for current contracts and exceptions.
+with their respective owners. Apply these conventions to new and substantially
+changed operations. Document workspace-specific endpoints, envelopes, and
+realtime protocols in each owning `apps/<app>/README.md`.
 
 ## Ownership and file layout
 
@@ -17,8 +17,9 @@ substantially changed operations. See [Portfolio](#portfolio) and
 | Components                      | Render pending, empty, failure, and success states and call typed handlers or hooks.                                         |
 
 This example is a target layout for a growing feature in a Vite workspace.
-Create files and folders as responsibilities grow. The sanitiser keeps its
-existing workflow client and server module layout.
+Create files and folders as responsibilities grow. Next.js workspaces may keep
+compact feature-root modules (`actions.ts`, `client.ts`, `schemas.ts`,
+`queries.ts`, `service.ts`, `data.ts`, `jobs.ts`).
 
 ```text
 src/
@@ -37,58 +38,88 @@ src/
 ```
 
 Use descriptive camelCase operation names such as `getUsers`, `updateUser`,
-and `deleteUser` in kebab-case files. Use `useSomething.ts` for new Vite hooks
-and preserve the sanitiser's kebab-case filenames. Export only externally
-supported operations, hooks, and types through the feature entry point. Use
-direct relative imports internally to avoid barrel chains and cycles. See
+and `deleteUser` in kebab-case files. Use `useSomething.ts` for Vite hooks
+and preserve kebab-case filenames where a Next.js workspace adopts them.
+Export only externally supported operations, hooks, and types through the
+feature entry point. Use direct relative imports internally to avoid barrel
+chains and cycles. See
 [Architecture](architecture.md#imports-and-cross-feature-communication),
 [Feature structure](feature-structure.md#boundaries-and-public-apis), and
 [Coding standards](coding-standards.md#naming).
 
 ## HTTP clients and API functions
 
-- Use Fetch in the sanitiser (and for new browser HTTP requests unless a
-  workspace explicitly adopts another client). Keep a single integration's
-  configuration in its adapter. Extract a client instance or
-  helper only when another feature shares the same origin and policy. Scope
-  defaults and any interceptor to that client. Avoid changing global defaults
-  or adding automatic token refresh or retries to every request.
-- Use a fixed or validated public API base URL. Preserve the sanitiser's
+- Use browser `fetch` for HTTP requests unless a workspace explicitly adopts
+  another client. Keep a single integration's configuration in its adapter.
+  Extract a client instance or helper only when another feature shares the same
+  origin and policy. Scope defaults and any interceptor to that client. Avoid
+  changing global defaults or adding automatic token refresh or retries to
+  every request.
+- Use a fixed or validated public API base URL. Respect each app's configured
   deployment base path and keep private integration URLs or credentials in
-  server-only configuration. Treat `VITE_*` and `NEXT_PUBLIC_*` values as public.
-  See [Architecture](architecture.md#routing-and-deployment) and
+  server-only configuration. Treat `VITE_*` and `NEXT_PUBLIC_*` values as
+  public. See [Architecture](architecture.md#routing-and-deployment) and
   [Security](security.md#secrets-and-deployment).
 - Set `Accept` and `Content-Type` according to the endpoint and body. Attach
   bearer credentials only to the intended API origin. Enable cross-origin
   cookies only for a cookie-based API that explicitly supports them. Use a
-  separate request with `credentials: 'omit'` and no app bearer for signed
-  storage transfers.
+  separate request with `credentials: 'omit'` and `referrerPolicy: 'no-referrer'`
+  (and no app bearer token) for signed storage transfers.
 - Type the request and domain result. Build the endpoint path, encode path
   segments, and serialize supported pagination, sorting, and filters in the
   adapter. Scope response normalization to the operation. Handle the actual
   success contract, including an empty body for a `204`. Check `response.ok`
-  with Fetch and translate transport rejections at the adapter boundary.
+  with `fetch` and translate transport rejections at the adapter boundary.
 - Accept and forward an `AbortSignal` for cancellable reads. Pass it through
   each request in a chain. Treat a superseded or aborted result as cancellation
   and suppress stale UI updates. Aborting a browser request does not undo a
   committed write or cancel a queued job. Use operation-specific timeouts
   where there is a latency budget and distinguish deadlines from cancellation.
 
+## Server Actions, Route Handlers, and background jobs
+
+For Next.js App Router apps with server-backed operations:
+
+- **Server Actions (`'use server'`):** Validate inputs with the workspace's
+  runtime schema library (such as Zod), run server-side authorization before
+  reading or mutating data, and return a consistent structured envelope (for
+  example, `{ ok: true, data } | { ok: false, error, status }`).
+- **HTTP Route Handlers (`src/app/api/**/route.ts`):** Keep route files thin
+  and delegate domain operations to the owning feature. Export
+  `runtime = 'nodejs'` and `dynamic = 'force-dynamic'` for Node-backed or
+  authenticated endpoints, return structured JSON (`{ error }` with an explicit
+  HTTP status on failure), and send `Cache-Control: no-store` on private
+  responses.
+- **Direct binary/storage transfers:** Authorize short-lived signed upload and
+  download URLs on the server, validate the returned signed URL against the
+  expected HTTPS storage origin and path in the browser before transferring
+  bytes, and verify uploaded file size and format on the server before
+  processing.
+- **Background jobs:** Persist durable job rows before dispatching job events,
+  keep private payloads out of event payloads, reuse pending jobs safely on
+  retry after dispatch failures, and make job completion idempotent against the
+  current record revision.
+- **Realtime adapters:** Isolate browser realtime channel lifecycle inside a
+  feature adapter (`api/`), validate incoming Presence/Broadcast messages from
+  `unknown` with focused guards before delivering them to hooks, serialize
+  channel teardowns before reattaching, and clean up on unmount or page
+  lifecycle transitions (`pagehide` / `pageshow`).
+
 ## Runtime validation and errors
 
 Read external JSON as `unknown`. Validate required fields before mapping or
 using them, especially when a response controls a workflow or file transfer.
-Use Zod 4 in the sanitiser, pair React Hook Form with Zod for complex client
-forms when adopted, and use focused guards for portfolio realtime contracts
-where they suffice. Infer types from an existing schema when it owns the
-contract.
-Validate at the trusted server entry point even if client-side checks guide
-the UI. After a boundary has validated a value, pass its typed result to
-consumers. Treat invalid JSON and invalid response shapes as failures and keep
-the feature's last confirmed data or draft where helpful. See [Zod parsing](https://zod.dev/basics).
+Use the workspace's runtime schema library (such as Zod) for structured server
+boundaries and complex forms, and focused type guards for small contracts where
+appropriate. Infer types from an existing schema when it owns the contract.
+Validate at the trusted server entry point even if client-side checks guide the
+UI. After a boundary has validated a value, pass its typed result to consumers.
+Treat invalid JSON and invalid response shapes as failures and keep the
+feature's last confirmed data or draft where helpful. See
+[Zod parsing](https://zod.dev/basics).
 
-For example, a sanitiser adapter can parse the finalized document response
-before passing it to the workflow.
+For example, a feature adapter can parse a finalized document response before
+passing it to workflow state:
 
 ```ts
 import { z } from 'zod';
@@ -106,14 +137,15 @@ export function parseFinalizedDocument(payload: unknown): FinalizedDocument {
 }
 ```
 
-Translate a thrown schema error to a response validation failure at the
-adapter boundary. Keep raw validation issues out of user-facing messages.
+Translate a thrown schema error to a response validation failure at the adapter
+boundary. Keep raw validation issues out of user-facing messages.
 
 For new operations, normalize the failure where transport details are known.
 Use a discriminated type for branching on error kind and keep HTTP status and
 safe metadata where available. The following target shape can be used as the
 payload of a feature error class for rejected promises or a typed result for a
-Server Action. Keep the sanitiser's existing action envelope for its callers.
+Server Action (while preserving established action envelopes for existing
+callers):
 
 ```ts
 type ApiFailure =
@@ -150,8 +182,8 @@ workspace only when adopting it, and keep its query cache authoritative without
 mirroring responses into Zustand, Redux, or Context. In Redux-centric apps that
 retain Redux Toolkit, **RTK Query** is a valid alternative—avoid caching the
 same server resource in both TanStack Query and RTK Query without a deliberate
-reason. Keep the established workflow polling and Server Actions in the
-sanitiser, and the Supabase Realtime adapter in the portfolio. See
+reason. Apps that use uncached Server Actions, polling loops, or realtime
+channels may keep those patterns when they fit the feature. See
 [State management](state-management.md#server-state) for cache ownership and
 when to use a local editable snapshot.
 
@@ -182,7 +214,7 @@ when to use a local editable snapshot.
 This example shows a typed Fetch operation paired with a TanStack Query hook.
 The operation validates a minimal response shape from `unknown` and the hook
 forwards TanStack Query's cancellation signal to Fetch. This example disables
-retries until an endpoint-specific error policy is defined.
+retries until an endpoint-specific error policy is defined:
 
 ```ts
 import { useQuery } from '@tanstack/react-query';
@@ -238,9 +270,10 @@ export function useUsers(baseUrl: string, filters: UserFilters) {
 ## Mutations and concurrent writes
 
 - Keep create, update, and delete requests in plain operations. Wrap client
-  HTTP writes in `useMutation` when using TanStack Query. In the sanitiser use
-  the existing Server Action or HTTP contract. Keep feature cache reconciliation
-  in the hook and success or error presentation in the caller.
+  HTTP writes in `useMutation` when using TanStack Query, or call the
+  workspace's Server Action or HTTP contract in Next.js apps. Keep feature
+  cache reconciliation in the hook and success or error presentation in the
+  caller.
 - On success, use `setQueryData` for an exact record when the response is
   authoritative. Invalidate only affected list or detail keys when the server
   needs to recalculate results, including list membership and sort order.
@@ -250,7 +283,8 @@ export function useUsers(baseUrl: string, filters: UserFilters) {
 - Disable duplicate submissions while a write is pending and preserve input
   on failure. Use server-side idempotency or revision checks where duplicate
   delivery or concurrent writes matter. Retry a write only when its contract
-  makes replay safe. Reconcile ambiguous timeouts with the server before retrying.
+  makes replay safe. Reconcile ambiguous timeouts with the server before
+  retrying.
 - Use optimistic changes only for predictable, reversible writes where faster
   feedback matters. Cancel overlapping reads, capture prior cache data, and
   roll back only the failed write. Serialize competing writes to the same item
@@ -259,7 +293,7 @@ export function useUsers(baseUrl: string, filters: UserFilters) {
   [optimistic updates](https://tanstack.com/query/v5/docs/framework/react/guides/optimistic-updates).
 
 Continuing the example, the feature hook accepts a typed operation that
-validates the create response. The write invalidates user lists only.
+validates the create response. The write invalidates user lists only:
 
 ```ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -277,19 +311,19 @@ export function useCreateUser(createUser: CreateUser) {
 
 ## Authentication and security
 
-Follow the owning app's session mechanism. The sanitiser authenticates
-protected operations with its in-memory session bearer and checks scope and
-expiry on the server. For new protected operations, define session expiry
-recovery and stop obsolete reads under the old session. Frontend access checks
-guide the UI. Authorization belongs at each server entry point or the service
-it calls. See [Security](security.md#authentication-and-authorization) and
+Follow the owning app's session mechanism (documented in its
+`apps/<app>/README.md`). For protected operations, verify credentials, scope,
+and expiry on the server, define session expiry recovery, and stop obsolete
+reads under an expired session. Frontend access checks guide the UI;
+authorization belongs at each server entry point or the service it calls. See
+[Security](security.md#authentication-and-authorization) and
 [session state](state-management.md#persistence-and-session-boundaries).
 
-If a future endpoint uses cookies, follow its same-origin credential policy
-and apply server-side CSRF protection for state-changing requests. Use
-appropriate `SameSite` settings and origin checks or CSRF tokens as required by
-the endpoint. Review the framework protections independently for Server
-Actions and Route Handlers. See
+If an endpoint uses cookies, follow its same-origin credential policy and apply
+server-side CSRF protection for state-changing requests. Use appropriate
+`SameSite` settings and origin checks or CSRF tokens as required by the
+endpoint. Review framework protections independently for Server Actions and
+Route Handlers. See
 [Next.js data security](https://nextjs.org/docs/app/guides/data-security).
 
 ## Testing
@@ -300,73 +334,12 @@ cancellation. Use a fresh `QueryClient` (with `retry: false` for non-retry
 scenarios) for TanStack Query hook or UI tests and cover observable query
 states, mutation invalidation, duplicate-submit protection, and rollback when
 used. Test request contracts and outcomes without tying the suite to private
-client details. See [Testing strategy](testing-strategy.md), the
-[portfolio realtime adapter tests](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.test.ts),
-and [workflow client tests](../apps/sanitiser/src/features/workflow/client.test.ts).
-
-## Portfolio
-
-The portfolio's contact form opens a prefilled email using a `mailto:` link.
-See [Portfolio state](state-management.md#portfolio).
-
-Tic Tac Toe's solo AI mode runs locally with no network calls. Its online mode
-connects directly from the browser through its
-[Supabase Realtime adapter](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.ts).
-Lobby Presence lists public rooms while the host is waiting for another player.
-Room Presence tracks connected players, and Broadcast sends moves, new rounds,
-profile updates, and state snapshots. The adapter parses incoming Presence
-and Broadcast payloads with the feature's
-[protocol guards](../apps/portfolio/src/features/tic-tac-toe/utils/online-protocol.ts)
-before handing them to the game hook, and serializes pending channel removals
-per topic before reattaching. The hook owns room and lobby connection
-lifetimes, disconnecting on `pagehide` and reconnecting on bfcache restore
-(`pageshow`). See [State management](state-management.md#portfolio) and
-[Security](security.md#portfolio-realtime).
-
-## Sanitiser
-
-[Server Actions](../apps/sanitiser/src/features/workflow/actions.ts) handle
-session creation, document or session removal, analysis, review updates,
-approval, and job polling. They validate inputs with shared Zod schemas and
-return `{ ok: true, data }` or `{ ok: false, error, status }`. They use an
-in-process `Request` adapter to share authorization and validation with the
-HTTP handlers. The browser uses [client.ts](../apps/sanitiser/src/features/workflow/client.ts)
-to call actions and handle file transfers.
-
-The Node.js [HTTP routes](../apps/sanitiser/src/app/api) mount under
-`/portfolio/sanitiser/api/`.
-
-| Method and path relative to the API root           | Contract                                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `POST v1/sessions/{sessionId}/documents`           | Prepare a signed, insert-only upload, then finalize the uploaded PDF |
-| `GET v1/sessions/{sessionId}/pages/{pageNumber}`   | Return a short-lived signed URL for an available page preview        |
-| `GET v1/sessions/{sessionId}/export?jobId={jobId}` | Return a short-lived signed URL for the current approved export      |
-| `GET`, `POST`, `PUT inngest`                       | Serve the signed Inngest webhook                                     |
-
-Session routes use bearer authorization and return JSON, including
-`{ error }` with an HTTP status on failure. The browser translates HTTP and
-action failures to `SanitiserApiError` with a status, validates file-transfer
-JSON payloads with Zod, and checks signed Storage URLs and the expected export
-route before transferring files or sending credentials. Private reads are
-uncached and the session routes use `Cache-Control: no-store`. PDF and image
-bytes move directly between the browser and private storage over signed URLs.
-Preview requests forward cancellation across both HTTP requests. Cancelling
-job polling stops the wait and ignores an in-flight Server Action result. See
-[Security](security.md#sanitiser-session-and-file-ownership) for token and storage
-rules.
-
-Analysis and export persist a job before sending an Inngest event. The browser
-polls the job by ID. A retry after an event delivery failure reuses the pending
-job, and job completion is idempotent. A superseded review cannot obtain a new
-export download URL. See the [job implementation](../apps/sanitiser/src/features/workflow/jobs.ts)
-and [state transitions](../apps/sanitiser/supabase/schema.sql).
+client details. See [Testing strategy](testing-strategy.md).
 
 ## Incremental adoption and open decisions
 
 Keep existing contracts and cover them with tests when migrating a touched
 operation. Reuse the owning workspace's dependencies. Add shared infrastructure
-or a new library only when a concrete need justifies it.
-
-Keep error translation feature-local until multiple consumers need the same
-typed contract. The existing transports, authentication, and sanitiser response
-envelopes can serve the current workflows.
+or a new library only when a concrete need justifies it. Keep error
+translation feature-local until multiple consumers need the same typed
+contract.

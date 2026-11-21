@@ -1,6 +1,6 @@
 # Shared UI
 
-This private, source-first workspace contains reusable React components, theme tokens, tests, and colocated Storybook stories. Consuming apps and Storybook compile its TypeScript and CSS directly (the Next.js sanitiser via `transpilePackages`); no UI build or watcher is required.
+This private, source-first workspace contains reusable React components, theme tokens, tests, and colocated Storybook stories. Consuming apps and Storybook compile its TypeScript and CSS directly (Next.js apps via `transpilePackages`); no UI build or watcher is required.
 
 ## Entry points
 
@@ -332,7 +332,7 @@ optional for an external consumer, but every app in this repository imports it.
 Each consuming app imports Tailwind once, followed by the UI stylesheet, and registers component sources with `@source`:
 
 ```css
-/* apps/portfolio/src/app/styles/globals.css */
+/* apps/<app>/src/app/styles/globals.css */
 @import 'tailwindcss';
 @import '@portfolio/ui/styles.css';
 /* Optional: document defaults and shared interactive-card behavior */
@@ -344,7 +344,7 @@ Each consuming app imports Tailwind once, followed by the UI stylesheet, and reg
 
 The main stylesheet provides green and black themes with separate light and dark tokens. Dark mode uses background `#0b0f0d`, surface `#111715`, primary green `#145a43`, hover green `#0f4a37`, primary text `#f5f7f6`, secondary text `#a7b0ac`, and borders `#22302a`. Light mode uses background `#f6f8f7`, white surfaces, the same primary greens, primary text `#101815`, secondary text `#4b5c56`, and borders `#d9e2de`. Success, warning, and error states share the palette and remain identified by their text and icons. The optional base stylesheet applies document defaults and shared interactive-card behavior. Components may import scoped CSS Modules; global tokens and base styles require explicit stylesheet imports. Page layout stays in the app.
 
-Shared controls adapt the sanitiser's compact styling: default buttons have a
+Shared controls use compact sizing: default buttons have a
 42px minimum height, 12px semibold text, 12px by 19px padding, a 9px content gap,
 and 16px icons. Secondary buttons use the default surface with a muted hover
 surface. The `rounded-ui-control`, `rounded-ui-field`, and `rounded-ui-panel` utilities map to
@@ -354,16 +354,16 @@ retain `text-base` sizing; fields and body `Text` use a 1.7 line height.
 The optional base stylesheet supplies the canvas background, inherited form
 fonts and colors, touch defaults, hidden-element handling, and visible focus
 for links, buttons, fields, and disclosure summaries. Components keep their own
-focus, disabled, and invalid states. The sanitiser retains its page typography,
-workflow layout, and context-specific compact field sizing.
+focus, disabled, and invalid states. Consuming apps can layer app-specific page
+typography, workflow layout, or context-specific field overrides in their own
+stylesheets.
 
 Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Shared component colors, semantic `ui-*` Tailwind utilities, and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Use semantic color utilities such as `bg-ui-surface`, `text-ui-text-muted`, `border-ui-border`, `bg-ui-accent`, and `text-ui-error` for app UI so palette changes stay centralized. Palette primitives are for defining shared theme tokens and content-specific artwork.
 
-The portfolio, sanitiser, and Storybook all import these styles and
-register the shared component sources. The portfolio uses the shared `Button`
-for its theme toggle and `LinkButton` for route actions. The `ThemeProvider`
-controls light and dark mode; page layout stays in the app, and `RevealSection`
-owns scroll observation.
+Consuming apps and Storybook import these styles and register the shared
+component sources via `@source`. Theme switching, page layout, and routing stay
+in each consuming app, while shared primitives such as `RevealSection` own
+their reusable interaction behavior.
 
 `Button` defaults to `size="default"` and also supports `size="icon"` for a compact,
 round icon control. Supply an accessible name with `aria-label` when its content

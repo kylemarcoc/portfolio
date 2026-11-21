@@ -31,8 +31,11 @@ Maintain accurate, consistent architecture documentation based on the actual rep
 
 - Update only affected documentation.
 - Follow existing kebab-case naming conventions.
-- Preserve established document responsibilities.
-- Keep architecture.md focused on high-level decisions.
+- Preserve established document responsibilities:
+  - Keep `AGENTS.md`, `docs/*.md`, and `.agents/skills/` **app-agnostic** (monorepo architecture, stack conventions, shared packages, and engineering standards; do not enumerate specific product apps under `apps/*`).
+  - Keep app-specific setup, routes, localization/theme rules, API contracts, runtime limits, and release checks in each owning `apps/<app>/README.md`.
+  - Keep root `README.md` as the human-facing repository overview linking to workspace READMEs and `docs/`.
+- Keep `architecture.md` focused on high-level decisions.
 - Keep implementation details in their owning guides.
 - Reference related guides instead of duplicating content.
 

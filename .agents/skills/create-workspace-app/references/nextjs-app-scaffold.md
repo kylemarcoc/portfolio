@@ -46,7 +46,7 @@ Keep configuration minimal and aligned with `@portfolio/ui` source transpilation
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  basePath: '/portfolio/<name>', // omit or adjust if served at root
+  basePath: '/<base>/<name>', // omit or adjust to match deployment routing
   trailingSlash: true,
   transpilePackages: ['@portfolio/ui'],
 };
@@ -88,11 +88,11 @@ Add `serverExternalPackages` or `outputFileTracingIncludes` only when the app us
 
 Add each capability **only** when the app (or migrated feature) requires it:
 
-| Capability                   | When to add                                                | Conventions to follow                                                                                                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dynamic runtime config**   | Reading request-time env vars or cookies in `page.tsx`     | Call `await connection()` from `next/server` inside the async Server Component before reading runtime configuration.                                                                                  |
-| **Client interactivity**     | Browser state, event handlers, or hooks                    | Mark interactive modules `'use client'`. Keep `src/app/` Server Components free of `'use client'`.                                                                                                    |
-| **Server-only layer**        | DB, storage, secrets, auth, or third-party SDKs            | Place integrations in `src/server/`, add `server-only` dependency, and put `import 'server-only';` at the top of server-only modules. Never expose secrets in `NEXT_PUBLIC_*`.                        |
-| **Route Handlers / Actions** | HTTP APIs or form/workflow mutations                       | Validate all external inputs with Zod 4; return structured envelopes; export `runtime = 'nodejs'` and `dynamic = 'force-dynamic'` on Node routes; set `Cache-Control: no-store` on private responses. |
-| **Feature barrels**          | Features exporting both UI and server operations           | Keep kebab-case filenames under `src/features/<feature>/`. Never import a mixed server/UI barrel from a `'use client'` file; expose a separate client-safe entry point if needed.                     |
-| **Pages handoff / docs**     | App deploys on a Node host while Pages hosts `/portfolio/` | Add a workspace `README.md`, `.env.example`, optional workspace `vercel.json`, and a Pages handoff generator script if GitHub Pages linking is requested.                                             |
+| Capability                   | When to add                                                  | Conventions to follow                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dynamic runtime config**   | Reading request-time env vars or cookies in `page.tsx`       | Call `await connection()` from `next/server` inside the async Server Component before reading runtime configuration.                                                                                  |
+| **Client interactivity**     | Browser state, event handlers, or hooks                      | Mark interactive modules `'use client'`. Keep `src/app/` Server Components free of `'use client'`.                                                                                                    |
+| **Server-only layer**        | DB, storage, secrets, auth, or third-party SDKs              | Place integrations in `src/server/`, add `server-only` dependency, and put `import 'server-only';` at the top of server-only modules. Never expose secrets in `NEXT_PUBLIC_*`.                        |
+| **Route Handlers / Actions** | HTTP APIs or form/workflow mutations                         | Validate all external inputs with Zod 4; return structured envelopes; export `runtime = 'nodejs'` and `dynamic = 'force-dynamic'` on Node routes; set `Cache-Control: no-store` on private responses. |
+| **Feature barrels**          | Features exporting both UI and server operations             | Keep kebab-case filenames under `src/features/<feature>/`. Never import a mixed server/UI barrel from a `'use client'` file; expose a separate client-safe entry point if needed.                     |
+| **Pages handoff / docs**     | App deploys on a Node host while static Pages hosts the site | Add a workspace `README.md`, `.env.example`, optional workspace `vercel.json`, and a Pages handoff generator script if GitHub Pages linking is requested.                                             |

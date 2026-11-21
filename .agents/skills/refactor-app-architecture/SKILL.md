@@ -80,7 +80,8 @@ Report in this order:
 
 ## Skill boundaries
 
-- Use `refactor-component` for a single component's internal cleanup.
-- Use `refactor-feature` for an isolated feature implementation change without architectural boundary effects.
+- Use `enhance-react-component` for single-component internal cleanup, accessibility/styling polish, or prop/hook refinements within its existing owner.
+- Use `enhance-app-feature` for isolated feature cleanup, UX/edge-state hardening, or internal implementation refinements without architectural boundary effects.
+- Use `create-app-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
 - Use **this skill** when source-code ownership, feature/app layering, cross-module dependencies, or implementation conformance with `docs/` must change.
-- Use a separate security remediation process for sensitive trust-boundary changes and a documentation-sync process for documentation-only updates.
+- Use `sync-architecture-docs` for documentation-only updates and a separate security remediation process for sensitive trust-boundary changes.

@@ -59,7 +59,7 @@ Extend `@portfolio/tsconfig/base.json` and configure the `@/*` source alias:
 
 Use `defineConfig` from `vitest/config` so Vite and Vitest share one config:
 
-- Set `base` to the app's public base path (for example, `'/portfolio/<name>/'` or `'/'`).
+- Set `base` to the app's public base path (for example, `'/'` or a configured subpath prefix matching deployment routing).
 - Register `plugins: [react(), tailwindcss()]`.
 - Map `@` to `fileURLToPath(new URL('./src', import.meta.url))`.
 - Set unique, non-colliding `server.port` and `preview.port` with `strictPort: true` (check occupied ports in [Monorepo wiring and validation](./monorepo-wiring-and-validation.md)).
