@@ -64,7 +64,7 @@ Inspect `.github/workflows/deploy.yml` to match the existing artifact layout:
 
 ## 5. Documentation follow-up
 
-Keep `AGENTS.md` and `docs/*.md` app-agnostic. Document the new app's setup, base path, localization/theme rules, API contracts, and release checks in `apps/<name>/README.md`, and update root `README.md` if it indexes repository workspaces. Run `sync-architecture-docs` only if monorepo-wide architecture or shared tooling changed.
+Keep `AGENTS.md` and `docs/*.md` app-agnostic. Document the new app's setup, base path, localization/theme rules, API contracts, and release checks in `apps/<name>/README.md`, and update root `README.md` if it indexes repository workspaces. Run `sync-docs` only if monorepo-wide architecture or shared tooling changed.
 
 ## 6. Verification command matrix
 

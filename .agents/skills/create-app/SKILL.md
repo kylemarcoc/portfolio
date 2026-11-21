@@ -1,5 +1,5 @@
 ---
-name: create-workspace-app
+name: create-app
 description: >-
   Create a new application workspace under apps/ in this monorepo (Vite + React
   or Next.js App Router), either from scratch or based on an existing app
@@ -7,10 +7,10 @@ description: >-
   when asked to scaffold a new app, spin out or promote a feature into its own
   workspace, or wire a new app into npm workspaces, Turborepo, @portfolio/ui,
   Oxlint, and deployment configs; not for adding a feature inside an existing
-  app (use create-app-feature), architecture-only refactoring, or docs-only sync.
+  app (use create-feature), architecture-only refactoring, or docs-only sync.
 ---
 
-# Create Workspace App
+# Create App
 
 Create a **clean, contract-driven application workspace** under `apps/<kebab-case-name>` that conforms to the monorepo's target architecture in `docs/` without copying legacy baggage from sibling apps. Start from a bare framework skeleton and add only the opt-in capabilities the new app (or migrated feature) requires.
 
@@ -97,13 +97,13 @@ Follow [Monorepo wiring and validation](./references/monorepo-wiring-and-validat
    3. Source-app impact and shared-boundary decisions (Mode B).
    4. Monorepo, Oxlint, and deployment touchpoints (applied vs deferred pending approval).
    5. Exact commands executed and observed results (plus any unverified checks).
-   6. Recommended follow-up (such as updating root `README.md` if it indexes workspaces, and running `sync-architecture-docs` only if monorepo-wide architecture or shared tooling changed).
+   6. Recommended follow-up (such as updating root `README.md` if it indexes workspaces, and running `sync-docs` only if monorepo-wide architecture or shared tooling changed).
 
 ## Skill boundaries
 
-- Use **this skill** (`create-workspace-app`) to scaffold a new app workspace under `apps/` or to extract/clone an existing feature into its own standalone app.
-- Use `create-app-feature` to build or extend a feature inside an existing app workspace.
-- Use `enhance-app-feature` to refine, harden, or clean up an existing feature within its current workspace boundaries.
-- Use `enhance-react-component` to improve, clean up, or polish a single existing React component.
-- Use `refactor-app-architecture` to reorganize code within an existing app without creating a new workspace or capability.
-- Use `sync-architecture-docs` when `README.md`, workspace READMEs, or monorepo-wide `docs/` need synchronization after structural or tooling changes.
+- Use **this skill** (`create-app`) to scaffold a new app workspace under `apps/` or to extract/clone an existing feature into its own standalone app.
+- Use `create-feature` to build or extend a feature inside an existing app workspace.
+- Use `enhance-feature` to refine, harden, or clean up an existing feature within its current workspace boundaries.
+- Use `enhance-component` to improve, clean up, or polish a single existing React component.
+- Use `refactor-architecture` to reorganize code within an existing app without creating a new workspace or capability.
+- Use `sync-docs` when `README.md`, workspace READMEs, or monorepo-wide `docs/` need synchronization after structural or tooling changes.

@@ -1,9 +1,9 @@
 ---
-name: sync-architecture-docs
-description: Audit and update existing React architecture documentation to reflect verified repository changes, resolve documentation drift, and maintain consistency across engineering standards. Use when documentation needs synchronization after refactoring, dependency changes, configuration changes, or an architecture audit.
+name: sync-docs
+description: Audit and update repository architecture guides, AGENTS.md, and workspace READMEs to reflect verified repository changes, resolve documentation drift, and maintain consistency across engineering standards. Use when documentation needs synchronization after refactoring, dependency changes, configuration changes, or an architecture audit.
 ---
 
-# Sync Architecture Documentation
+# Sync Documentation
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-name: enhance-app-feature
+name: enhance-feature
 description: >-
   Refine, harden, clean up, or incrementally enhance an existing feature inside
   any app workspace under apps/. Use when asked to improve an existing
@@ -7,12 +7,12 @@ description: >-
   handling, cancellation, evidence-based performance, or regression test
   coverage without changing cross-module architecture or building a brand-new
   feature from scratch; not for single-component-only edits (use
-  enhance-react-component), net-new features/routes (use create-app-feature),
-  cross-module architectural refactors (use refactor-app-architecture), or new
-  app workspaces (use create-workspace-app).
+  enhance-component), net-new features/routes (use create-feature),
+  cross-module architectural refactors (use refactor-architecture), or new
+  app workspaces (use create-app).
 ---
 
-# Enhance App Feature
+# Enhance Feature
 
 Implement a **bounded, behavior-aware enhancement** inside an existing application feature while preserving its public entry point, route contracts, deployment base path, security trust boundaries, and unrelated behavior.
 
@@ -42,7 +42,7 @@ Before modifying files, briefly state:
 - **Concrete enhancement goal or defect**: Backed by current file-level evidence (cleanup, UX/edge-state hardening, state/hook refinement, validation/error recovery, performance, or test coverage).
 - **Public contract preservation**: Exports in `src/features/<feature>/index.ts`, route params/URLs, server/client boundaries, and consumers that must remain compatible (or be updated together).
 - **Target files and verification**: Exact files to modify/add, colocated tests to strengthen, and workspace checks to run.
-- **Boundary and dependency check**: Reuse installed packages and existing state/data patterns. Get explicit user approval before installing dependencies; escalate to `refactor-app-architecture` if cross-feature ownership or layering must change, or to `create-app-feature` if adding a major net-new capability/route.
+- **Boundary and dependency check**: Reuse installed packages and existing state/data patterns. Get explicit user approval before installing dependencies; escalate to `refactor-architecture` if cross-feature ownership or layering must change, or to `create-feature` if adding a major net-new capability/route.
 
 ## 4. Enhance the feature within its existing boundary
 
@@ -89,13 +89,13 @@ Report in this order:
 2. Files modified or created with a brief role for each.
 3. State, error-handling, accessibility, locale/theme, and boundary checks applied.
 4. Exact commands executed and observed results (plus any unrun browser/manual checks).
-5. Remaining risks or recommended follow-up (for example, `refactor-app-architecture` or `sync-architecture-docs`).
+5. Remaining risks or recommended follow-up (for example, `refactor-architecture` or `sync-docs`).
 
 ## Skill boundaries
 
-- Use **this skill** (`enhance-app-feature`) to refine, harden, clean up, or incrementally enhance an existing feature within its current workspace boundaries.
-- Use `enhance-react-component` for single-component-only cleanup, styling, accessibility, or prop/ref improvements.
-- Use `create-app-feature` to design, implement, and wire a brand-new user-facing feature, route, or capability in an existing app.
-- Use `refactor-app-architecture` when source-code ownership, feature/app layering, or cross-module dependency boundaries must change.
-- Use `create-workspace-app` to scaffold a new app workspace or extract/clone an existing feature into its own standalone app.
-- Use `sync-architecture-docs` when `docs/` or workspace READMEs need synchronization after public contract or workflow changes.
+- Use **this skill** (`enhance-feature`) to refine, harden, clean up, or incrementally enhance an existing feature within its current workspace boundaries.
+- Use `enhance-component` for single-component-only cleanup, styling, accessibility, or prop/ref improvements.
+- Use `create-feature` to design, implement, and wire a brand-new user-facing feature, route, or capability in an existing app.
+- Use `refactor-architecture` when source-code ownership, feature/app layering, or cross-module dependency boundaries must change.
+- Use `create-app` to scaffold a new app workspace or extract/clone an existing feature into its own standalone app.
+- Use `sync-docs` when `docs/` or workspace READMEs need synchronization after public contract or workflow changes.

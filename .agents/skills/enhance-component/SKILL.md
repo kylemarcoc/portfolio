@@ -1,17 +1,17 @@
 ---
-name: enhance-react-component
+name: enhance-component
 description: >-
   Improve, clean up, or incrementally enhance an existing React component in
   packages/ui or any app workspace under apps/. Use when asked to refine a
   component's props, TypeScript contracts, refs, hooks, composition, Tailwind
   styling, light/dark theme parity, accessibility, evidence-based render
   performance, colocated tests, or Storybook stories within its current owner;
-  not for multi-module feature enhancements (use enhance-app-feature), building
-  new features (use create-app-feature), or cross-module architectural refactors
-  (use refactor-app-architecture).
+  not for multi-module feature enhancements (use enhance-feature), building
+  new features (use create-feature), or cross-module architectural refactors
+  (use refactor-architecture).
 ---
 
-# Enhance React Component
+# Enhance Component
 
 Deliver a **focused, contract-aware component improvement** within the component's existing owner while preserving behavior, accessibility, theme parity, and public APIs unless a change is explicitly requested.
 
@@ -41,7 +41,7 @@ Before editing, briefly define:
 - **Concrete goal with file-level evidence**: What is being improved (cleanup, prop/ref contract, composition, accessibility, styling/responsiveness, render performance, or test/story coverage).
 - **Public contract and consumer impact**: Props, refs, DOM semantics, and direct consumers that must stay intact or be updated together.
 - **Theme, locale, and accessibility impact**: `data-ui-theme` support, reduced motion, keyboard/focus handling, and any localized copy updates required by the owning app.
-- **Ownership boundary**: Confirm the component stays in its current location. Recommend promoting a component to `src/shared/` or `packages/ui` only for concrete reuse, and hand off to `refactor-app-architecture` if cross-module ownership or layering must change.
+- **Ownership boundary**: Confirm the component stays in its current location. Recommend promoting a component to `src/shared/` or `packages/ui` only for concrete reuse, and hand off to `refactor-architecture` if cross-module ownership or layering must change.
 - **Files and verification**: Exact source, test, story, and README files to update, plus workspace checks to run.
 
 ## 4. Enhance the component incrementally
@@ -90,12 +90,12 @@ Report in this order:
 2. Files modified or created with a brief role for each.
 3. Accessibility, theme, responsive, and locale/export checks applied.
 4. Exact commands executed and observed results (plus any unrun browser/Storybook manual checks).
-5. Remaining risks or recommended follow-up (for example, `enhance-app-feature`, `refactor-app-architecture`, or `sync-architecture-docs`).
+5. Remaining risks or recommended follow-up (for example, `enhance-feature`, `refactor-architecture`, or `sync-docs`).
 
 ## Skill boundaries
 
-- Use **this skill** (`enhance-react-component`) to improve, clean up, or polish a single existing React component within its current owner.
-- Use `enhance-app-feature` for multi-module improvements across an existing feature's hooks, state, adapters, schemas, and UI.
-- Use `create-app-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
-- Use `refactor-app-architecture` when changing component/feature ownership, layering, or cross-module dependency boundaries.
-- Use `sync-architecture-docs` when `docs/` needs synchronization after structural or public contract changes.
+- Use **this skill** (`enhance-component`) to improve, clean up, or polish a single existing React component within its current owner.
+- Use `enhance-feature` for multi-module improvements across an existing feature's hooks, state, adapters, schemas, and UI.
+- Use `create-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
+- Use `refactor-architecture` when changing component/feature ownership, layering, or cross-module dependency boundaries.
+- Use `sync-docs` when `docs/` needs synchronization after structural or public contract changes.

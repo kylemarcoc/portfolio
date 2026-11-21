@@ -1,5 +1,5 @@
 ---
-name: dependabot-security
+name: triage-dependabot
 description: >-
   Investigate, triage, and safely remediate GitHub Dependabot alerts and npm
   advisories in Node.js and npm-workspaces monorepos without blind breaking

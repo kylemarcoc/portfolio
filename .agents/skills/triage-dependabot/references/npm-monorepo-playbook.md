@@ -1,6 +1,6 @@
 # npm Monorepo & Dependabot Playbook
 
-Detailed commands, decision recipes, and verification checklists for the `dependabot-security` skill.
+Detailed commands, decision recipes, and verification checklists for the `triage-dependabot` skill.
 
 ## 1. Inspection Commands
 
@@ -15,6 +15,7 @@ gh api repos/{owner}/{repo}/dependabot/alerts/{alert_number}
 ```
 
 Key fields to inspect in each alert:
+
 - `dependency.scope`: `"runtime"` vs `"development"`
 - `dependency.relationship`: `"direct"` vs `"transitive"`
 - `security_vulnerability.vulnerable_version_range`
@@ -95,6 +96,7 @@ gh api -X PATCH /repos/{owner}/{repo}/dependabot/alerts/{alert_number} \
 ```
 
 Valid GitHub `dismissed_reason` values:
+
 - `fix_started`
 - `inaccurate`
 - `no_bandwidth`

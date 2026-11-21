@@ -1,9 +1,9 @@
 ---
-name: refactor-app-architecture
+name: refactor-architecture
 description: Refactor existing React or Next.js application source code to comply with this repository's architecture documentation. Use for explicitly requested codebase migrations, feature/module boundary changes, state/API separation, and cross-module structural refactors; not for documentation-only sync, isolated bug fixes, or routine component cleanup.
 ---
 
-# Refactor App Architecture
+# Refactor Architecture
 
 Implement **source-code changes**, not just an audit or documentation rewrite. Treat the repository's code as the current state and its maintained architecture documents as the intended standards. Preserve behavior and migrate incrementally.
 
@@ -80,8 +80,9 @@ Report in this order:
 
 ## Skill boundaries
 
-- Use `enhance-react-component` for single-component internal cleanup, accessibility/styling polish, or prop/hook refinements within its existing owner.
-- Use `enhance-app-feature` for isolated feature cleanup, UX/edge-state hardening, or internal implementation refinements without architectural boundary effects.
-- Use `create-app-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
-- Use **this skill** when source-code ownership, feature/app layering, cross-module dependencies, or implementation conformance with `docs/` must change.
-- Use `sync-architecture-docs` for documentation-only updates and a separate security remediation process for sensitive trust-boundary changes.
+- Use `enhance-component` for single-component internal cleanup, accessibility/styling polish, or prop/hook refinements within its existing owner.
+- Use `enhance-feature` for isolated feature cleanup, UX/edge-state hardening, or internal implementation refinements without architectural boundary effects.
+- Use `create-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
+- Use `create-app` to scaffold a new app workspace under `apps/` or extract/clone an existing feature into its own standalone app.
+- Use **this skill** (`refactor-architecture`) when source-code ownership, feature/app layering, cross-module dependencies, or implementation conformance with `docs/` must change.
+- Use `sync-docs` for documentation-only updates and a separate security remediation process for sensitive trust-boundary changes.

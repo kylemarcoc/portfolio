@@ -1,5 +1,5 @@
 ---
-name: create-app-feature
+name: create-feature
 description: >-
   Create a new user-facing feature or capability inside any existing app
   workspace under apps/, including optional shared UI promotion to packages/ui
@@ -9,7 +9,7 @@ description: >-
   sync.
 ---
 
-# Create App Feature
+# Create Feature
 
 Implement a **complete, reviewable feature slice** inside an existing app workspace while preserving existing routes, public APIs, deployment base paths, and unrelated behavior.
 
@@ -96,13 +96,13 @@ Report concisely in this order:
 2. Files created and modified with a brief role for each.
 3. Locale, accessibility, theme, and security/boundary checks applied.
 4. Exact commands executed and observed results (plus any unrun browser/manual checks).
-5. Remaining risks or recommended follow-up (for example, updating `apps/<app>/README.md`, or running `sync-architecture-docs` if monorepo-wide architecture changed).
+5. Remaining risks or recommended follow-up (for example, updating `apps/<app>/README.md`, or running `sync-docs` if monorepo-wide architecture changed).
 
 ## Skill boundaries
 
-- Use **this skill** (`create-app-feature`) to design, implement, wire, and test a new feature or capability in an existing app.
-- Use `enhance-app-feature` to refine, harden, or incrementally enhance an existing feature within its current boundaries.
-- Use `enhance-react-component` to improve, clean up, or polish a single existing React component.
-- Use `create-workspace-app` to scaffold a new app workspace under `apps/` or promote/clone an existing feature into its own standalone app.
-- Use `refactor-app-architecture` to reorganize existing code for architectural conformance without adding new product capabilities.
-- Use `sync-architecture-docs` when documentation under `docs/` or workspace READMEs needs synchronization after structural or public contract changes.
+- Use **this skill** (`create-feature`) to design, implement, wire, and test a new feature or capability in an existing app.
+- Use `enhance-feature` to refine, harden, or incrementally enhance an existing feature within its current boundaries.
+- Use `enhance-component` to improve, clean up, or polish a single existing React component.
+- Use `create-app` to scaffold a new app workspace under `apps/` or promote/clone an existing feature into its own standalone app.
+- Use `refactor-architecture` to reorganize existing code for architectural conformance without adding new product capabilities.
+- Use `sync-docs` when documentation under `docs/` or workspace READMEs needs synchronization after structural or public contract changes.
