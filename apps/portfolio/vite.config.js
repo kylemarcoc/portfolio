@@ -5,7 +5,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: '/portfolio/',
-  define: { 'import.meta.env.VERCEL': JSON.stringify(process.env.VERCEL ?? '') },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

@@ -11,11 +11,11 @@ boundary. See [AGENTS.md](../AGENTS.md) for required reading.
 These versions match the installed packages and the [lockfile](../package-lock.json).
 Keep the existing Vitest setup and use the test environment of the owning workspace.
 
-| Location                             | Setup and scope                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Portfolio, storefront, and shared UI | Vitest 5.1.0, React Testing Library 16.3.3, and jsdom 30.1.3. Tests import Vitest APIs explicitly and use Testing Library's `fireEvent` and explicit cleanup. [Portfolio config](../apps/portfolio/vite.config.js), [storefront config](../apps/storefront/vite.config.js), [UI config](../packages/ui/vitest.config.ts)                                                    |
-| Sanitiser                            | Vitest 5.1.0 defaults to Node, with jsdom for workflow component tests. Workflow integration uses PGlite 0.5.15 with the repo schema and real PDF engine, substituting cloud storage transport and event delivery. [Workspace checks](../apps/sanitiser/README.md#local-development-and-checks), [workflow suite](../apps/sanitiser/src/features/workflow/workflow.test.ts) |
-| Storybook                            | Storybook 10.6.6 with `@storybook/react-vite` and `@storybook/addon-docs`. The workspace builds and type-checks the shared UI stories and has no test script. [Storybook config](../apps/storybook/.storybook/main.ts), [manifest](../apps/storybook/package.json)                                                                                                          |
+| Location                | Setup and scope                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Portfolio and shared UI | Vitest 5.1.0, React Testing Library 16.3.3, and jsdom 30.1.3. Tests import Vitest APIs explicitly and use Testing Library's `fireEvent` and explicit cleanup. [Portfolio config](../apps/portfolio/vite.config.js), [UI config](../packages/ui/vitest.config.ts)                                                                                                            |
+| Sanitiser               | Vitest 5.1.0 defaults to Node, with jsdom for workflow component tests. Workflow integration uses PGlite 0.5.15 with the repo schema and real PDF engine, substituting cloud storage transport and event delivery. [Workspace checks](../apps/sanitiser/README.md#local-development-and-checks), [workflow suite](../apps/sanitiser/src/features/workflow/workflow.test.ts) |
+| Storybook               | Storybook 10.6.6 with `@storybook/react-vite` and `@storybook/addon-docs`. The workspace builds and type-checks the shared UI stories and has no test script. [Storybook config](../apps/storybook/.storybook/main.ts), [manifest](../apps/storybook/package.json)                                                                                                          |
 
 Storybook brings in `@testing-library/user-event` 14.6.8 and
 `@testing-library/jest-dom` 6.9.1 transitively. The app and UI test workspaces
@@ -26,21 +26,20 @@ and await its interactions. [Testing Library user-event](https://testing-library
 
 ## Unit, integration, and end-to-end coverage
 
-| Layer                 | Choose it when                                                                                                                          | Repository example                                                                                                                                                                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit                  | A pure rule, calculation, parser, or reducer can be checked with inputs and observable outputs.                                         | [Cart reducer and utility tests](../apps/storefront/src/features/cart/cartSlice.test.ts) cover stock, quantities, and pagination.                                                                                                                           |
-| Component             | A component owns accessible markup, interaction, focus, or a meaningful UI state.                                                       | [Button tests](../packages/ui/src/components/Button/Button.test.tsx) check form submission and activation behavior.                                                                                                                                         |
-| Integration           | A regression depends on modules working together, such as a route and its providers, a form and adapter, or a workflow and persistence. | [Shop page tests](../apps/storefront/src/routes/ShopPage/ShopPage.test.tsx) use real Redux and query providers. [Workflow tests](../apps/sanitiser/src/features/workflow/workflow.test.ts) exercise private ownership, revisions, processing, and deletion. |
-| Browser end to end    | A critical journey depends on real navigation, browser behavior, or service wiring.                                                     | The [release checks](#release-checks) are the current manual coverage. CI has no automated browser suite.                                                                                                                                                   |
-| Storybook interaction | A shared UI state or interaction is useful to reproduce in isolation with a documented story.                                           | [Button stories](../packages/ui/src/components/Button/Button.stories.tsx) document variants and loading. Story-based assertions are a proposed extension.                                                                                                   |
+| Layer                 | Choose it when                                                                                                                          | Repository example                                                                                                                                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                  | A pure rule, calculation, parser, or reducer can be checked with inputs and observable outputs.                                         | [Game engine tests](../apps/portfolio/src/features/tic-tac-toe/utils/game-engine.test.ts) cover board evaluation, win lines, and draws.                                                                                                                                     |
+| Component             | A component owns accessible markup, interaction, focus, or a meaningful UI state.                                                       | [Button tests](../packages/ui/src/components/Button/Button.test.tsx) check form submission and activation behavior.                                                                                                                                                         |
+| Integration           | A regression depends on modules working together, such as a route and its providers, a form and adapter, or a workflow and persistence. | [Tic Tac Toe route tests](../apps/portfolio/src/routes/TicTacToePage/TicTacToePage.test.tsx) exercise routing and localization. [Workflow tests](../apps/sanitiser/src/features/workflow/workflow.test.ts) exercise private ownership, revisions, processing, and deletion. |
+| Browser end to end    | A critical journey depends on real navigation, browser behavior, or service wiring.                                                     | The [release checks](#release-checks) are the current manual coverage. CI has no automated browser suite.                                                                                                                                                                   |
+| Storybook interaction | A shared UI state or interaction is useful to reproduce in isolation with a documented story.                                           | [Button stories](../packages/ui/src/components/Button/Button.stories.tsx) document variants and loading. Story-based assertions are a proposed extension.                                                                                                                   |
 
 ## Test organization
 
 Colocate unit and component tests with their source. Match the module's stem.
 Use `ComponentName.test.tsx` in Vite apps and shared UI, and keep the sanitiser's
 kebab-case feature filenames. Use `kebab-case.test.ts` for new utility and API
-modules. Existing pairs like `cartApi.ts` and `cartApi.test.ts` can keep their
-names. A hook test keeps the hook's filename stem and uses `.tsx` when it
+modules. A hook test keeps the hook's filename stem and uses `.tsx` when it
 contains a JSX wrapper. Put feature integration tests beside the feature and
 route integration tests beside the composed route. Test imports follow the
 owning workspace's boundaries. A colocated test can import its subject directly.
@@ -80,18 +79,18 @@ packages/ui/src/components/Button/
 ```
 
 Add tests and directories when they serve a concrete behavior or reuse case.
-This storefront unit example uses the public output of the pagination helper.
+This portfolio unit example checks the public output of the Tic Tac Toe board
+helper.
 
 ```ts
-// apps/storefront/src/features/cart/cartSlice.test.ts (illustrative)
+// apps/portfolio/src/features/tic-tac-toe/utils/game-engine.test.ts (illustrative)
 import { expect, it } from 'vitest';
-import { paginateProducts } from './utils/cartUtils';
+import { getWinner } from './game-engine';
 
-it('shows the last page when the requested page exceeds the result set', () => {
-  expect(paginateProducts(['Desk', 'Lamp', 'Chair'], 9, 2)).toEqual({
-    page: 2,
-    totalPages: 2,
-    paginatedItems: ['Chair'],
+it('detects a winning row and returns the winning line', () => {
+  expect(getWinner(['X', 'X', 'X', null, 'O', 'O', null, null, null])).toEqual({
+    winner: 'X',
+    line: [0, 1, 2],
   });
 });
 ```
@@ -157,20 +156,20 @@ it('prevents submission until saving finishes', () => {
   documented response for missing or expired credentials, denied access, and
   authorized access where applicable. Cover job and persistence invariants at
   the service layer. [API design](api-design.md#testing), [Security](security.md#authentication-and-authorization)
-- Render server-state features with a fresh `QueryClient` and, when used, a
-  fresh Redux store. Disable query retries in fixture clients where retry
-  behavior is outside the scenario. Explicit retry settings on a query take
-  precedence over client defaults. Unmount consumers and clear the cache after
-  the test. Assert the user-visible effect of mutations and, where the feature
-  implements them, invalidation, optimistic updates, rollback, and session
-  cleanup. The storefront's catalog failure maps to an empty result and its
-  demo writes still update the local cart. Cover those contracts at their
-  appropriate boundaries. [State management](state-management.md#testing-and-incremental-adoption), [TanStack Query testing](https://tanstack.com/query/v5/docs/framework/react/guides/testing)
-- Drive forms through labeled inputs and submission controls. Verify accessible
-  validation messages, valid submission, and any relevant submission failure,
-  pending state, default values, or reset behavior. The portfolio's form test
-  checks validation and the encoded handoff at `location.assign`. The external
-  mail client is a manual integration check where applicable. [Portfolio form tests](../apps/portfolio/src/routes/HomePage/HomePage.test.tsx)
+- Render stateful features with fresh providers, a fresh `QueryClient`
+  (disabling retries where retry behavior is not under test), and reset or
+  fresh Zustand or Redux store state per test, alongside isolated storage or
+  transport doubles. Unmount consumers and clear caches, stores, or storage
+  after each test. Assert the user-visible effect of updates and, where the
+  feature implements them, query invalidation, optimistic updates, rollback,
+  and session cleanup. [State management](state-management.md#testing-and-incremental-adoption),
+  [TanStack Query testing](https://tanstack.com/query/v5/docs/framework/react/guides/testing)
+- Drive forms through labeled inputs and submission controls, including React
+  Hook Form + Zod forms where adopted. Verify accessible validation messages,
+  valid submission, and any relevant submission failure, pending state, default
+  values, or reset behavior. The portfolio's form test checks validation and
+  the encoded handoff at `location.assign`. The external mail client is a manual
+  integration check where applicable. [Portfolio form tests](../apps/portfolio/src/routes/HomePage/HomePage.test.tsx)
 
 ### Accessibility and browser review
 
@@ -202,12 +201,12 @@ bundle. [Component guidelines](component-guidelines.md#storybook-testing-and-per
 
 ## Mocking and test data
 
-- Substitute external I/O at one boundary per test. Use an Axios spy for a
-  storefront adapter test, the adapter mock for a route test, or a restored
-  `fetch` stub for the sanitiser browser client. Keep collaborating code real
-  when the test is checking integration. Consider MSW if repeated stubs leave
-  request contracts untested or the same realistic responses need to be shared
-  across several suites. [Vitest mocking](https://vitest.dev/guide/mocking)
+- Substitute external I/O at one boundary per test. Use an injected transport
+  double for portfolio Tic Tac Toe tests or a restored `fetch` stub for the
+  sanitiser browser client. Keep collaborating code real when the test is
+  checking integration. Consider MSW if repeated stubs leave request contracts
+  untested or the same realistic responses need to be shared across several
+  suites. [Vitest mocking](https://vitest.dev/guide/mocking)
 - Use synthetic personal data and test-only credentials. Create mutable fixtures
   per test, restore spies and global stubs, and reset timers, storage, caches,
   fake services, and database rows as applicable. Reuse immutable input fixtures.
@@ -246,7 +245,7 @@ and assertion quality to be reviewed separately. [Vitest coverage](https://vites
 | Assert a private state setter, spy on React internals, or snapshot an entire route. | Assert the visible result or public contract. Reserve small snapshots for stable, intentional output.                    |
 | Stub every collaborator in an integration test.                                     | Replace the remote boundary and let the feature, providers, and data mapping run.                                        |
 | Sleep after a click or find a field by a CSS class and array index.                 | Query by role or label and await the resulting state. Advance a controlled clock only when time is part of the behavior. |
-| Depend on a previous test's cart, session, or mock response.                        | Create fresh data and restore state after each test.                                                                     |
+| Depend on a previous test's room, session, or mock response.                        | Create fresh data and restore state after each test.                                                                     |
 | Repeat the same expected result at every layer.                                     | Put the rule in the smallest capable test and reserve broad checks for the wiring they uniquely exercise.                |
 
 ## Project checks
@@ -255,8 +254,8 @@ See [README.md](../README.md#checks-and-builds) for the repository-wide check an
 build commands and their coverage. Start with affected checks:
 
 - Run `npm run test --workspace=<workspace-name>` for one workspace. Use
-  `@portfolio/site`, `@portfolio/storefront`, `@portfolio/sanitiser`, or
-  `@portfolio/ui`. Storybook has no test script.
+  `@portfolio/site`, `@portfolio/sanitiser`, or `@portfolio/ui`. Storybook has
+  no test script.
 - To run one test file, pass its workspace-relative path, as in
   `npm run test --workspace=@portfolio/ui -- src/components/Button/Button.test.tsx`.
 - Format changed files with `npx --no-install prettier --write <changed-files>`.
@@ -357,9 +356,9 @@ test stability, deployed behavior, and accessibility outcomes to execution.
    The [CI workflow](../.github/workflows/ci.yml) builds the apps and Storybook,
    while deployed-base navigation is covered by the manual release checklist.
    The [dialog suite](../packages/ui/src/components/PopupDialog/PopupDialog.test.tsx)
-   covers focus behavior in jsdom. Prioritize a storefront cart keyboard smoke
-   check and Pages entry, reload, and return navigation if browser automation
-   is adopted. Keep screen reader and visual checks in the manual review.
+   covers focus behavior in jsdom. Prioritize dialog keyboard smoke checks and
+   Pages entry, reload, and return navigation if browser automation is adopted.
+   Keep screen reader and visual checks in the manual review.
 4. **Automate selected shared UI checks if manual review leaves recurring gaps.**
    The [Storybook config](../apps/storybook/.storybook/main.ts) registers the
    docs addon, and its stories provide examples without `play` assertions.
@@ -377,31 +376,26 @@ conventions can stay in place.
 
 Check the built site at its deployed base. Record any checks you could not complete.
 
-- Open `/portfolio/`, `/portfolio/storefront/`, `/portfolio/storybook/`, and
-  `/portfolio/sanitiser/` directly and reload each. Check the browser console and
-  network panel for missing scripts, styles, images, or base-path errors. Open a
-  component story as well as the Storybook manager.
-- Follow the storefront's home link back to `/portfolio/`. Open the résumé and
-  verify portfolio images and contact links. Keep inactive portfolio sections hidden
-  during these checks.
-- Switch English/Filipino in the portfolio and storefront. Verify the portfolio theme toggle and
-  persisted preference, and inspect narrow and wide layouts.
+- Open `/portfolio/`, `/portfolio/storybook/`, and `/portfolio/sanitiser/`
+  directly and reload each. Check the browser console and network panel for
+  missing scripts, styles, images, or base-path errors. Open a component story
+  as well as the Storybook manager.
+- Open the résumé and verify portfolio images and contact links. Keep inactive
+  portfolio sections hidden during these checks.
+- Switch English/Filipino in the portfolio. Verify the portfolio theme toggle
+  and persisted preference, and inspect narrow and wide layouts.
 - Open and reload `/portfolio/tic-tac-toe`. In a build with Supabase Realtime
   configured, use two browser contexts to check public room discovery, invite
   joins, move and profile updates, and reconnect on reload. In an unconfigured
   build, verify the game shows its configuration message.
-- Load the catalog, filter and paginate, add items up to stock limits, change
-  quantities, remove items, and clear the cart. Check dialog keyboard behavior
-  described in [Component guidelines](component-guidelines.md#interaction-and-accessibility).
-- Check the documented network fallbacks with controlled request failures. A
-  failed catalog request resolves to an empty catalog; failed add/clear requests
-  still update the local cart. See [Storefront state](state-management.md#storefront).
+- Check dialog keyboard behavior described in
+  [Component guidelines](component-guidelines.md#interaction-and-accessibility).
 - In the sanitiser runtime, complete both modes, use the built-in sample, review
   page previews, edit and exclude findings, rescan, approve, and download the PDF
   and JSON plan. Confirm clear-session removes stored files and check the published
   handoff URL. Review the OCR and detector limitations before sharing.
-- Open an unknown URL and verify the portfolio fallback. Unbuilt nested storefront
-  or Storybook URLs are subject to the [site-level fallback](architecture.md#routing-and-deployment).
+- Open an unknown URL and verify the portfolio fallback. Unbuilt nested
+  Storybook URLs are subject to the [site-level fallback](architecture.md#routing-and-deployment).
 
 The Vite preview servers validate their own app builds. Run the sanitiser with its
 configured Supabase and Inngest services. Production cross-app links stay on the

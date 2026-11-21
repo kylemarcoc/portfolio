@@ -2,7 +2,7 @@
 name: add-app-feature
 description: >-
   Add a new user-facing feature or capability inside an existing app in this
-  monorepo (apps/portfolio, apps/storefront, or apps/sanitiser), including
+  monorepo (apps/portfolio or apps/sanitiser), including
   optional shared UI promotion to packages/ui and Storybook. Use when asked to
   build, extend, or wire a new feature, route, workflow, API integration, or
   form while conforming to AGENTS.md, docs/, and Oxlint boundaries; not for
@@ -15,25 +15,25 @@ Implement a **complete, reviewable feature slice** inside an existing workspace 
 
 ## 1. Establish scope and target workspace
 
-1. Read `AGENTS.md` and inspect the target workspace (`apps/portfolio`, `apps/storefront`, `apps/sanitiser`, or `packages/ui`) and nearby code before proposing changes.
+1. Read `AGENTS.md` and inspect the target workspace (`apps/portfolio`, `apps/sanitiser`, or `packages/ui`) and nearby code before proposing changes.
 2. Clarify underspecified requirements, data contracts, persistence expectations, or cross-app behavior before editing.
-3. Keep inactive portfolio sections and pages inactive, and preserve each app's deployment base (`/portfolio/`, `/portfolio/storefront/`, `/portfolio/sanitiser/`) unless explicitly asked to change them.
+3. Keep inactive portfolio sections and pages inactive, and preserve each app's deployment base (`/portfolio/`, `/portfolio/sanitiser/`) unless explicitly asked to change them.
 
 ## 2. Load stack checklists and relevant guides
 
 Load only the checklists and guides needed for the target workspace and feature concerns:
 
-| Target or concern                     | Reference                                                             |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| Vite apps (`portfolio`, `storefront`) | [Vite feature checklist](./references/vite-feature-checklist.md)      |
-| Next.js app (`sanitiser`)             | [Next.js feature checklist](./references/nextjs-feature-checklist.md) |
-| Shared UI, Oxlint & checks            | [Shared UI and validation](./references/shared-ui-and-validation.md)  |
+| Target or concern          | Reference                                                             |
+| -------------------------- | --------------------------------------------------------------------- |
+| Vite app (`portfolio`)     | [Vite feature checklist](./references/vite-feature-checklist.md)      |
+| Next.js app (`sanitiser`)  | [Next.js feature checklist](./references/nextjs-feature-checklist.md) |
+| Shared UI, Oxlint & checks | [Shared UI and validation](./references/shared-ui-and-validation.md)  |
 
 Consult `docs/` selectively by topic:
 
 - Ownership, dependency direction, and routing: `docs/architecture.md`, `docs/feature-structure.md`
 - Naming, TypeScript, imports, and Prettier/Oxlint: `docs/coding-standards.md`
-- Local, URL, Redux, TanStack Query, or form state: `docs/state-management.md`
+- Local, URL, Zustand, TanStack Query, reducer, context, or form state: `docs/state-management.md`
 - HTTP adapters, Server Actions, validation, and errors: `docs/api-design.md`
 - React composition, shared UI, styling, and accessibility: `docs/component-guidelines.md`
 - Trust boundaries, storage, URL/input checks, and logs: `docs/security.md`
@@ -59,17 +59,17 @@ Build from contracts and operations outward to composition:
    - Put HTTP/storage/job operations in feature `api/` or Next.js feature `schemas.ts`, `data.ts`, `service.ts`, `queries.ts`, and `actions.ts`.
    - Normalize external JSON from `unknown`, forward `AbortSignal`, handle HTTP/transport failures explicitly, and omit secrets, tokens, signed URLs, and private payloads from logs and UI errors.
 2. **State and hooks**:
-   - Colocate Redux slices, TanStack Query keys/hooks, or reducer/workflow hooks inside the owning feature.
-   - Compute derived values during render; avoid mirroring remote query results into Redux, Context, or effects.
+   - Start with `useState`, `useReducer`, and scoped Context; introduce Zustand (in `features/<feature>/store/` or feature-independent `shared/store/`) only when distant components or features share client state. Do not introduce Redux Toolkit by default.
+   - Keep cached server state in TanStack Query (or RTK Query if Redux is retained), use React Hook Form + Zod for complex forms when appropriate, compute derived values during render, and avoid mirroring remote query results into Zustand, Redux, Context, or effects.
 3. **Feature UI and accessibility**:
    - Reuse `@portfolio/ui` primitives and semantic `--ui-*` tokens / `ui-*` utilities.
    - Use native semantic controls, visible field labels, `aria-invalid` / `aria-describedby` for validation errors, accessible live regions for async status/alerts, narrow-screen layouts, and reduced-motion support.
 4. **Public entry point and app wiring**:
-   - Export only supported public components, hooks, types, and actions/reducers from `src/features/<feature-name>/index.ts`.
+   - Export only supported public components, hooks, types, and operations from `src/features/<feature-name>/index.ts`.
    - Inside the feature, use relative sibling imports; outside consumers import only from `@/features/<feature-name>` (never deep imports).
-   - Wire routes, providers, Redux store reducers, and cross-feature callbacks in `src/app/` or `src/routes/`. Never import `app/` or `routes/` from inside `features/`, `lib/`, `server/`, or `shared/`.
+   - Wire routes, providers, and cross-feature callbacks in `src/app/` or `src/routes/`. Never import `app/` or `routes/` from inside `features/`, `lib/`, `server/`, or `shared/`.
 5. **Translations**:
-   - Update `src/app/locales/en.ts` and `src/app/locales/fil.ts` together in `portfolio` and `storefront`. Keep `sanitiser` English-only.
+   - Update `src/app/locales/en.ts` and `src/app/locales/fil.ts` together in `portfolio`. Keep `sanitiser` English-only.
 6. **Optional shared UI promotion**:
    - Follow [Shared UI and validation](./references/shared-ui-and-validation.md) when extracting a domain-independent component into `packages/ui/src/components/`.
 
@@ -77,7 +77,7 @@ Build from contracts and operations outward to composition:
 
 1. Colocate unit, adapter, hook, component, and integration tests with the code they exercise.
 2. Cover happy paths, edge/boundary rules, validation errors, loading/empty/failure states, cancellation, and accessible roles/labels/keyboard behavior.
-3. Substitute external I/O at one boundary per test (Axios spy/mock, `fetch` stub, or fresh `QueryClient` / Redux store / PGlite) and clean up state after each test.
+3. Substitute external I/O at one boundary per test (injected transport, `fetch` stub, or fresh `QueryClient` / Zustand store / PGlite) and clean up state after each test.
 4. When adding or changing a shared component in `packages/ui`, add or update its colocated `*.stories.tsx` and verify Storybook builds.
 
 ## 6. Validate within repository guardrails

@@ -15,7 +15,9 @@
   non-null assertion needs a nearby explanation of the invariant that makes it safe.
 - Validate external data before using it as a domain type. Use an existing schema
   or a focused guard at the boundary that owns the input. The sanitiser's Server
-  Actions use Zod. See [API design](api-design.md) for validation and error contracts.
+  Actions use Zod, and complex forms can pair React Hook Form with Zod where
+  adopted. See [API design](api-design.md) and
+  [State management](state-management.md#form-state) for validation contracts.
 
 Validate a quantity before passing it to feature code.
 
@@ -32,19 +34,21 @@ export function parseQuantity(value: unknown): number | undefined {
 
 Use these defaults for new code and preserve the workspace exceptions below.
 
-| Item                        | Convention                                                                  |
-| --------------------------- | --------------------------------------------------------------------------- |
-| Component names             | PascalCase, such as `ProductCard`                                           |
-| Component files             | PascalCase `.tsx`, such as `ProductCard.tsx`                                |
-| Custom hook names           | camelCase with a `use` prefix, such as `useCartCatalog`                     |
-| Custom hook files           | Match the camelCase hook name, such as `useCartCatalog.ts`                  |
-| Functions and variables     | camelCase, such as `formatDiscountPercent` or `remainingQuantity`           |
-| API modules                 | camelCase function exports, such as `fetchPagePreview`, in kebab-case files |
-| Types and interfaces        | PascalCase, such as `ProductCardProps`                                      |
-| Feature and utility folders | kebab-case, such as `order-history/`                                        |
-| Non-component utility files | kebab-case `.ts`, such as `format-price.ts`                                 |
-| Constants                   | `UPPER_SNAKE_CASE` for fixed keys and limits, camelCase for ordinary values |
-| Guides in `docs/`           | kebab-case `.md`, such as `coding-standards.md`                             |
+| Item                        | Convention                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| Component names             | PascalCase, such as `GameBoard`                                                   |
+| Component files             | PascalCase `.tsx`, such as `GameBoard.tsx`                                        |
+| Custom hook names           | camelCase with a `use` prefix, such as `useTicTacToeGame`                         |
+| Custom hook files           | Match the camelCase hook name, such as `useTicTacToeGame.ts`                      |
+| Client store files          | Match the store hook name (`useFiltersStore.ts` in Vite, kebab-case in sanitiser) |
+| Runtime schema files        | kebab-case `*.schema.ts` (or feature-root `schemas.ts` as in sanitiser)           |
+| Functions and variables     | camelCase, such as `evaluateBoard` or `buildMailtoHref`                           |
+| API modules                 | camelCase function exports, such as `fetchPagePreview`, in kebab-case files       |
+| Types and interfaces        | PascalCase, such as `GameBoardProps`                                              |
+| Feature and utility folders | kebab-case, such as `tic-tac-toe/`                                                |
+| Non-component utility files | kebab-case `.ts`, such as `game-engine.ts`                                        |
+| Constants                   | `UPPER_SNAKE_CASE` for fixed keys and limits, camelCase for ordinary values       |
+| Guides in `docs/`           | kebab-case `.md`, such as `coding-standards.md`                                   |
 
 - Vite apps and shared UI use PascalCase component folders and files. The
   sanitiser uses kebab-case feature files such as `upload-step.tsx` and
@@ -52,7 +56,7 @@ Use these defaults for new code and preserve the workspace exceptions below.
   `UploadStep` and `useSanitiserWorkflow`. Keep framework filenames such
   as `page.tsx`, `layout.tsx`, and `route.ts`. See [Feature structure](feature-structure.md).
 - Kebab-case filenames are a new default for API and utility modules. Existing
-  camelCase files such as `cartApi.ts` and `contactMailto.ts` may retain their names.
+  camelCase files such as `contactMailto.ts` may retain their names.
 
 ## Imports and code clarity
 
@@ -61,18 +65,18 @@ Use these defaults for new code and preserve the workspace exceptions below.
   side-effect imports when it affects initialization or styling.
 - Use `import type` for type-only imports or inline `type` when importing a
   type alongside values from the same module. Use `@/` for `src/`-rooted imports
-  in portfolio, storefront, and sanitiser where it clarifies ownership. Use
-  relative imports within a feature. Storybook and `@portfolio/ui` use relative
-  imports for their own modules.
+  in portfolio and sanitiser where it clarifies ownership. Use relative imports
+  within a feature. Storybook and `@portfolio/ui` use relative imports for their
+  own modules.
 - Prefer explicit named exports for reusable code. Use default exports where
   the framework or an existing integration expects them. Across feature and
   workspace boundaries, import through declared public entry points. Keep
   feature dependencies one-way and acyclic. See [Architecture](architecture.md#imports-and-cross-feature-communication).
 
 ```ts
-import { useSelector } from 'react-redux';
-import { useToast } from '@portfolio/ui';
-import { ProductCard, type CatalogItem } from '@/features/cart';
+import { useSearchParams } from 'react-router-dom';
+import { Button } from '@portfolio/ui';
+import { TicTacToeGame } from '@/features/tic-tac-toe';
 ```
 
 ## React
@@ -97,11 +101,11 @@ import { ProductCard, type CatalogItem } from '@/features/cart';
   with the `react` peer range in the [UI manifest](../packages/ui/package.json).
 - Keep the workspaces on one React version. Only upgrade React when requested.
   Upgrade it across workspaces together and check compatibility with
-  `react-dom`, Redux Toolkit, React Redux, TanStack Query, and Testing Library.
+  `react-dom`, Next.js, Storybook, and Testing Library.
 
 ## Styling
 
-- Use the existing Tailwind setup. Portfolio, storefront, and Storybook use the
+- Use the existing Tailwind setup. Portfolio and Storybook use the
   Vite plugin, while sanitiser uses PostCSS and its app stylesheet. Follow nearby
   CSS Modules for scoped shared component styles.
 - Reuse `@portfolio/ui` components and semantic `ui-*` utilities or `--ui-*`

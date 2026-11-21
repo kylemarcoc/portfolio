@@ -29,7 +29,6 @@ export const fil: LocaleShape<typeof en> = {
       label: 'Tungkol',
       builtWith: 'Ginamit na teknolohiya',
       backHome: 'Bumalik sa home',
-      shopDemo: 'Tingnan ang demo ng tindahan',
       highlights: {
         experience: {
           title: 'Propesyonal na karanasan',
@@ -45,11 +44,6 @@ export const fil: LocaleShape<typeof en> = {
           title: 'Edukasyon at mga interes',
           description:
             'Tingnan ang aking edukasyon at mga interes sa labas ng frontend development.',
-        },
-        storefront: {
-          title: 'Interactive na tindahan',
-          description:
-            'Mag-browse ng mga sample na produkto, i-filter ayon sa availability, at pamahalaan ang cart.',
         },
       },
     },

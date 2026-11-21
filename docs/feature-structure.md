@@ -8,11 +8,11 @@ workspace and dependency rules.
 
 ## Recommended feature structure
 
-| Location    | Responsibility                                                                         |
-| ----------- | -------------------------------------------------------------------------------------- |
-| `app/`      | Bootstrap, routing, layouts, providers, app-wide store setup, and feature composition. |
-| `features/` | User capabilities and the UI, rules, operations, contracts, and tests they own.        |
-| `shared/`   | Optional app-local code that is independent of any feature and has a second consumer.  |
+| Location    | Responsibility                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| `app/`      | Bootstrap, routing, layouts, providers, composition-root store wiring, and feature composition.      |
+| `features/` | User capabilities and the UI, rules, operations, contracts, stores, and tests they own.              |
+| `shared/`   | Optional app-local code (including cross-feature client stores) independent of any business feature. |
 
 Vite composes pages in `routes/`. Next.js composes pages and mounts HTTP
 adapters in `app/`. Keep translations in the owning app's locale resources.
@@ -29,6 +29,7 @@ live beside its consumer or in a clearly named file at the feature root.
 | `components/`     | Feature-specific UI with distinct responsibilities.                              |
 | `hooks/`          | Feature-specific React behavior and hooks that connect UI to feature operations. |
 | `api/`            | Feature-specific transport and API operations.                                   |
+| `store/`          | Feature-specific Zustand store, actions, and selectors for shared client state.  |
 | `types/`          | TypeScript contracts used across several modules in the feature.                 |
 | `schemas/`        | Runtime validation schemas for external inputs or responses.                     |
 | `utils/`          | Feature-specific helpers with a clear purpose or more than one consumer.         |
@@ -70,8 +71,12 @@ feature filenames and Next.js conventions. See [Coding standards](coding-standar
   one owning feature and reuse its public contract when needed. Move
   domain-independent hooks to `shared/` when another feature needs them. See
   [API design](api-design.md).
-- Keep local state close to its consumers. Reuse the workspace's existing
-  client-state and server-state solutions when wider ownership is needed. See
+- Keep state close to its consumers, starting with `useState`, `useReducer`,
+  and scoped Context before introducing a store. When wider ownership is
+  justified, colocate feature Zustand stores in `features/<feature>/store/`
+  (or `shared/store/` for genuinely cross-feature, feature-independent client
+  state) and keep cached server state in TanStack Query (or RTK Query in
+  Redux-centric apps). See
   [State management](state-management.md#choosing-a-state-owner).
 - Colocate `*.test.ts` and `*.test.tsx` files with the modules they exercise.
   Keep feature integration tests in the feature and tests for composed routes
@@ -113,8 +118,7 @@ Vite workspace that also has app-local shared code.
 src/
 ├── app/
 │   ├── providers/
-│   ├── router/
-│   └── store/
+│   └── router/
 ├── routes/
 ├── features/
 │   └── users/
@@ -126,6 +130,7 @@ src/
 │       │   ├── UserForm.tsx
 │       │   └── UserForm.test.tsx
 │       ├── hooks/useUsers.ts
+│       ├── store/useUserFiltersStore.ts
 │       ├── schemas/user.schema.ts
 │       ├── types/user.types.ts
 │       ├── utils/format-user-name.ts
@@ -135,6 +140,7 @@ src/
     ├── components/
     ├── hooks/
     ├── lib/
+    ├── store/
     └── utils/
 ```
 
@@ -143,7 +149,7 @@ src/
 ### Vite apps
 
 - `src/app/` owns routing, layout, providers, app styles, and i18next setup.
-  Portfolio and storefront each own their English and Filipino locale files in
+  The portfolio owns its English and Filipino locale files in
   `src/app/locales/`. Update both locales together when changing UI copy.
 - `src/routes/` holds page components and their tests. The portfolio
   [router](../apps/portfolio/src/app/router/index.tsx) registers home,
@@ -158,13 +164,6 @@ src/
   [portfolio-data.ts](../apps/portfolio/src/shared/content/portfolio-data.ts)
   in `content/`, and language and storage helpers in `lib/`. App wiring and
   route consumers import from shared modules directly.
-- Storefront's [cart feature](../apps/storefront/src/features/cart/index.ts)
-  exposes its components, hooks, reducer, and utilities to the shop route.
-  DummyJSON transport is in `api/` and TanStack Query hooks are in `hooks/`.
-  The feature keeps `cartSlice.ts` at its root and uses existing camelCase
-  filenames such as `cartApi.ts` and `cartUtils.ts`. App and route tests mock
-  the adapter using its implementation path. Page composition stays in
-  `src/routes/ShopPage/`.
 
 ### Next.js app
 

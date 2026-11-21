@@ -332,7 +332,7 @@ optional for an external consumer, but every app in this repository imports it.
 Each consuming app imports Tailwind once, followed by the UI stylesheet, and registers component sources with `@source`:
 
 ```css
-/* apps/storefront/src/app/styles/globals.css */
+/* apps/portfolio/src/app/styles/globals.css */
 @import 'tailwindcss';
 @import '@portfolio/ui/styles.css';
 /* Optional: document defaults and shared interactive-card behavior */
@@ -359,7 +359,7 @@ workflow layout, and context-specific compact field sizing.
 
 Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document root. Shared component colors, semantic `ui-*` Tailwind utilities, and the Tailwind `dark:` variant follow that attribute. Tokens also support themed subtrees; portaled dialogs inherit their theme from the document root. Use semantic color utilities such as `bg-ui-surface`, `text-ui-text-muted`, `border-ui-border`, `bg-ui-accent`, and `text-ui-error` for app UI so palette changes stay centralized. Palette primitives are for defining shared theme tokens and content-specific artwork.
 
-The portfolio, storefront, sanitiser, and Storybook all import these styles and
+The portfolio, sanitiser, and Storybook all import these styles and
 register the shared component sources. The portfolio uses the shared `Button`
 for its theme toggle and `LinkButton` for route actions. The `ThemeProvider`
 controls light and dark mode; page layout stays in the app, and `RevealSection`

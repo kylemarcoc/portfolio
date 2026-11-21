@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from '@portfolio/ui';
 import { LinkButton } from '@portfolio/ui/router';
-import { projects } from '@/shared/content/portfolio-data';
 
-const highlightKeys = ['experience', 'toolkit', 'education', 'storefront'] as const;
+const highlightKeys = ['experience', 'toolkit', 'education'] as const;
 
 const stack = [
   'React 19',
@@ -14,10 +12,7 @@ const stack = [
   'Vite',
   'Tailwind CSS',
   'React Router DOM',
-  'Redux Toolkit',
-  'React Redux',
-  'TanStack Query',
-  'Axios',
+  'React Hook Form',
   'Vitest',
   'Testing Library',
   'Oxlint',
@@ -65,7 +60,6 @@ export default function AboutPage() {
 
         <div className="mt-8 flex flex-wrap gap-4">
           <LinkButton to="/">{t('about.backHome')}</LinkButton>
-          <Link href={projects[0].demoHref}>{t('about.shopDemo')}</Link>
         </div>
       </div>
     </div>

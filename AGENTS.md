@@ -2,8 +2,8 @@
 
 ## Project Context
 
-This npm-workspaces monorepo uses Turborepo. The portfolio and storefront demo
-use React, TypeScript, Vite, React Router, and Tailwind CSS. The PDF sanitiser uses
+This npm-workspaces monorepo uses Turborepo. The portfolio uses React,
+TypeScript, Vite, React Router, and Tailwind CSS. The PDF sanitiser uses
 Next.js App Router with a Node.js API and background jobs. Storybook catalogs
 the source-first `@portfolio/ui` package. Shared TypeScript settings live in
 `packages/tsconfig`.
@@ -19,7 +19,7 @@ the source-first `@portfolio/ui` package. Shared TypeScript settings live in
   justify any new dependency or abstraction. Keep the single root
   `package-lock.json` and add dependencies to the owning workspace. Upgrade React
   only when requested.
-- Keep English and Filipino translations in sync in the portfolio and storefront.
+- Keep English and Filipino translations in sync in the portfolio.
   The sanitiser is English-only. Preserve each app's deployment base,
   accessibility, responsive behavior, and loading, empty, and error states.
 - Colocate tests and update shared UI stories when component variants or behavior
@@ -31,17 +31,17 @@ the source-first `@portfolio/ui` package. Shared TypeScript settings live in
 Read only the guides relevant to the task and the checks it needs. The guides
 describe conventions and identify which rules tooling enforces.
 
-| Task                                                           | Reference                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------- |
-| Architecture, dependency boundaries, routing, or deployment    | [Architecture](docs/architecture.md)                 |
-| TypeScript, naming, imports, or code quality                   | [Coding standards](docs/coding-standards.md)         |
-| Feature layout, module ownership, or translations              | [Feature structure](docs/feature-structure.md)       |
-| Local, client, server, form, or URL state                      | [State management](docs/state-management.md)         |
-| API clients, queries, mutations, errors, or jobs               | [API design](docs/api-design.md)                     |
-| Components, hooks, styling, accessibility, or Storybook        | [Component guidelines](docs/component-guidelines.md) |
-| Profiling, rendering, bundles, or processing costs             | [Performance](docs/performance.md)                   |
-| Test design, validation, CI, or release checks                 | [Testing strategy](docs/testing-strategy.md)         |
-| Authentication, credentials, private data, or trust boundaries | [Security](docs/security.md)                         |
+| Task                                                                | Reference                                            |
+| ------------------------------------------------------------------- | ---------------------------------------------------- |
+| Architecture, dependency boundaries, routing, or deployment         | [Architecture](docs/architecture.md)                 |
+| TypeScript, naming, imports, or code quality                        | [Coding standards](docs/coding-standards.md)         |
+| Feature layout, module ownership, or translations                   | [Feature structure](docs/feature-structure.md)       |
+| State ownership defaults: local, client, server, form, or URL state | [State management](docs/state-management.md)         |
+| API clients, queries, mutations, errors, or jobs                    | [API design](docs/api-design.md)                     |
+| Components, hooks, styling, accessibility, or Storybook             | [Component guidelines](docs/component-guidelines.md) |
+| Profiling, rendering, bundles, or processing costs                  | [Performance](docs/performance.md)                   |
+| Test design, validation, CI, or release checks                      | [Testing strategy](docs/testing-strategy.md)         |
+| Authentication, credentials, private data, or trust boundaries      | [Security](docs/security.md)                         |
 
 For shared UI integration, see the [UI package README](packages/ui/README.md).
 For the sanitiser runtime and setup, see its [workspace README](apps/sanitiser/README.md).

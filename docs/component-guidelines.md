@@ -141,9 +141,9 @@ export function SearchField({
 
 ## Reuse, hooks, and composition
 
-- Compose primitives through children and props. The storefront
-  [cart dialog](../apps/storefront/src/features/cart/components/CartDialog.tsx)
-  supplies cart content and actions to the shared `PopupDialog`.
+- Compose primitives through children and props. The Tic Tac Toe
+  [join room dialog](../apps/portfolio/src/features/tic-tac-toe/components/JoinRoomDialog.tsx)
+  supplies room-code form content and actions to the shared `PopupDialog`.
 - Use named slots when callers need to fill distinct regions such as actions
   and content. Consider compound components only when separately composed
   parts must coordinate state or behavior. Keep explicit props for nearby
@@ -204,7 +204,7 @@ stylesheet integration, and individual component contracts.
   readability at wider breakpoints. Use semantic tokens to carry theme changes.
   Set `data-ui-theme` on the document root so portaled components inherit the
   theme. The shared `dark:` variant uses this attribute. The portfolio also
-  maintains the `dark` class. Storefront and sanitiser set the light theme.
+  maintains the `dark` class. The sanitiser sets the light theme.
 
 ## Interaction and accessibility
 
@@ -294,24 +294,11 @@ the manifests and lockfile when a new API depends on a specific version.
 
 The installed versions match the lockfile for React and React DOM 19.3.1,
 TypeScript 7.0.2, Tailwind CSS 4.3.5, Storybook 10.6.6, Vitest 5.1.0, and
-React Testing Library 16.3.3. Vite apps and shared UI use jsdom 30.1.3.
+React Testing Library 16.3.3. The portfolio and shared UI use jsdom 30.1.3.
 The sanitiser keeps its app stylesheet.
 See the [lockfile](../package-lock.json) and
 [Testing strategy](testing-strategy.md#frontend-validation).
 
-- [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) now reads
-  catalog data directly from `useCartCatalog()`, delegates coordinated cart
-  workflow behavior to
-  [useCartWorkflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts),
-  and keeps Redux store wiring in the route while passing explicit `maxQuantity`
-  limits to pure cart reducers.
-- The shop's loading notice renders `role="status"` inside a mounted
-  `aria-live="polite"` `aria-atomic="true"` container, and query failures render
-  with `role="alert"`. Verify announcements with assistive technology and
-  revisit the distinction between a failed load and an empty catalog if the
-  adapter stops falling back to an empty array. See
-  [ShopPage](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) and
-  [Storefront API behavior](api-design.md#storefront).
 - `PopupDialog` wraps keyboard tabbing but does not explicitly make the
   background inert. When revisiting modal behavior, verify background isolation
   with assistive technology and choose an approach that preserves dismissal,

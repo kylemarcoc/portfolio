@@ -1,9 +1,9 @@
 # Performance
 
 Measure a user journey on a production build before optimizing it. Start with
-what the user waits for, such as seeing the portfolio introduction, filtering
-products, or reviewing a PDF page. Identify the cost in a trace, make the
-smallest change that addresses it, and repeat the same measurement. Separate
+what the user waits for, such as seeing the portfolio introduction, joining a
+Tic Tac Toe room, or reviewing a PDF page. Identify the cost in a trace, make
+the smallest change that addresses it, and repeat the same measurement. Separate
 browser rendering, network transfer, and backend processing so the change
 targets the work that causes the delay.
 
@@ -104,14 +104,13 @@ the [Next.js configuration option](https://nextjs.org/docs/app/api-reference/con
 - The [portfolio hero](../apps/portfolio/src/routes/HomePage/HeroSection.tsx)
   reserves portrait dimensions and uses a tiny inline source at widths where
   the portrait is hidden. Verify narrow and wide asset requests when changing
-  it. The storefront [product card](../apps/storefront/src/features/cart/components/ProductCard.tsx)
-  reserves image height through CSS. Preserve layout dimensions, responsive
-  behavior, and the shared [reduced-motion behavior](../packages/ui/README.md#motion-utilities).
+  it. Preserve layout dimensions, responsive behavior, and the shared
+  [reduced-motion behavior](../packages/ui/README.md#motion-utilities).
 
 ## Lazy loading
 
-The portfolio and storefront use React Router 7.18.5 in declarative mode with
-`BrowserRouter` and `Routes`. Their current routes use static imports. Keep
+The portfolio uses React Router 7.18.5 in declarative mode with
+`BrowserRouter` and `Routes`. Its current routes use static imports. Keep
 the main entry path available early. Prefer a route boundary for an expensive
 secondary route. Defer an individual feature when it is heavy, optional, or
 only needed after an interaction. Keep small, frequently used components
@@ -172,13 +171,9 @@ and [Architecture](architecture.md#imports-and-cross-feature-communication).
 
 ## Virtualization
 
-Start with a bounded page or list. The storefront currently filters then
-paginates the catalog in pages of ten and memoizes the filtered list and cart
-summary. Preserve consistent filtering, pagination, and totals. Move filtering
-and pagination to the API when dataset size or transfer cost exceeds what the
-client can reasonably handle. See the
-[shop page](../apps/storefront/src/routes/ShopPage/ShopPage.tsx) and
-[pagination helper](../apps/storefront/src/features/cart/utils/cartUtils.ts).
+Start with a bounded page or list. Move filtering and pagination to the API
+when dataset size or transfer cost exceeds what the client can reasonably
+handle.
 
 When rendering or scrolling a large collection is expensive and users need a
 continuous view, evaluate the existing `@portfolio/ui/virtualized` exports.
@@ -222,11 +217,10 @@ and [accessibility guidance](component-guidelines.md#interaction-and-accessibili
 
 ## Network and processing
 
-- Reuse storefront TanStack Query v5 cache entries and keys for equivalent
-  requests. Choose freshness from product requirements and invalidate only
-  affected keys. Use numbered or infinite queries when the API supports the
-  corresponding pagination. Run independent reads concurrently and forward
-  cancellation signals to the transport. See
+- When using TanStack Query v5, reuse cache entries and keys for equivalent
+  requests, choose `staleTime` and `gcTime` from product freshness requirements,
+  run independent reads concurrently, and forward `AbortSignal` to the transport
+  so obsolete reads cancel cleanly. See
   [State management](state-management.md#server-state),
   [API design](api-design.md#queries-and-request-lifetime), and
   [TanStack Query cancellation](https://tanstack.com/query/v5/docs/framework/react/guides/query-cancellation).
@@ -257,8 +251,7 @@ an existing small helper to a heavy dependency for a trivial operation. See
 [Coding standards](coding-standards.md#dependencies-and-review) and the
 [UI package manifest](../packages/ui/package.json).
 
-The [portfolio](../apps/portfolio/vite.config.js) and
-[storefront](../apps/storefront/vite.config.js) use Vite 8.3.6 and its default
+The [portfolio](../apps/portfolio/vite.config.js) uses Vite 8.3.6 and its default
 chunking. Vite 8 uses Rolldown. Custom output settings use
 `build.rolldownOptions`, including `output.codeSplitting`. Older
 `build.rollupOptions` is a deprecated alias. Keep automatic grouping until a
@@ -294,7 +287,7 @@ and [INP diagnostics](https://web.dev/articles/optimize-inp).
 ## Measuring changes
 
 1. Choose the route, interaction, and success metric. Use the portfolio's
-   first view, storefront catalog load and filter, or sanitiser review flow
+   first view, Tic Tac Toe room interaction, or sanitiser review flow
    with a representative non-sensitive PDF. Record the baseline commit.
 2. Build the baseline and candidate with the same lockfile unless the change
    targets dependencies. Use the same browser version, device or viewport,
@@ -331,9 +324,9 @@ identifiers out of telemetry. See [CI](../.github/workflows/ci.yml) and
 
 Once a route has a repeatable baseline, set limits from its use case and
 supported device and network conditions. Specify the journey, metric, units,
-and cache state. For example, use compressed initial JavaScript for a
-portfolio entry, input-to-paint time for a catalog filter, and preview wait
-for a representative sanitiser document. Use field Web Vitals where there
+and cache state. For example, use compressed initial JavaScript for a portfolio entry,
+input-to-paint time for a findings filter, and preview wait for a representative
+sanitiser document. Use field Web Vitals where there
 is adequate coverage. Set thresholds per route with a margin for measured
 variation. Keep emitted build bytes and actual network transfer budgets
 distinct.
@@ -365,12 +358,10 @@ The following order reflects the strength of the source evidence and the
 likely impact on common paths. Source inspection confirms the patterns.
 Their runtime impact and the ranking after profiling remain open.
 
-| Priority | Confirmed source pattern                                                                                                                                                    | Proposed check and follow-up                                                                                                                                                                                                                                                                                                                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | The storefront loads one full demo response into a client-side catalog and rendered product images load eagerly. (Signal forwarding for obsolete reads is now implemented.) | Trace a cold catalog load and filtering on mobile. Defer images below the fold if they compete with critical content. Consider server pagination only if payload growth and the API contract justify it. [Catalog hook](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts), [adapter](../apps/storefront/src/features/cart/api/cartApi.ts), [product card](../apps/storefront/src/features/cart/components/ProductCard.tsx) |
-| 2        | The sanitiser mounts all filtered finding rows, and a change in search reruns the summary.                                                                                  | Profile typing and scrolling with a dense representative document. Separate search computation from DOM cost in the trace. Window rows only if it helps and selection and focus stay correct. [Review step](../apps/sanitiser/src/features/workflow/components/review-step.tsx), [findings panel](../apps/sanitiser/src/features/workflow/components/review-findings-panel.tsx)                                                        |
-| 3        | Vite route imports and sanitiser client workflow step imports are static.                                                                                                   | Inspect entry and transition costs before splitting. Keep primary pages eager if that serves the entry path. Defer secondary paths only where the saved startup work exceeds first-use delay. [Portfolio router](../apps/portfolio/src/app/router/index.tsx), [storefront app](../apps/storefront/src/app/App.tsx), [sanitiser workflow](../apps/sanitiser/src/features/workflow/components/sanitiser-workflow.tsx)                    |
-| 4        | Cart summaries scan the catalog to index products on cart or catalog updates. (Mutable stock mirroring and `useEffect` synchronization have been removed.)                  | Profile cart updates on realistic data and optimize summary indexing only if it dominates a measured interaction. [Shop page](../apps/storefront/src/routes/ShopPage/ShopPage.tsx), [cart workflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts), [cart summary](../apps/storefront/src/features/cart/utils/cartUtils.ts), [state ownership](state-management.md#storefront)                                         |
+| Priority | Confirmed source pattern                                                                   | Proposed check and follow-up                                                                                                                                                                                                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | The sanitiser mounts all filtered finding rows, and a change in search reruns the summary. | Profile typing and scrolling with a dense representative document. Separate search computation from DOM cost in the trace. Window rows only if it helps and selection and focus stay correct. [Review step](../apps/sanitiser/src/features/workflow/components/review-step.tsx), [findings panel](../apps/sanitiser/src/features/workflow/components/review-findings-panel.tsx) |
+| 2        | Vite route imports and sanitiser client workflow step imports are static.                  | Inspect entry and transition costs before splitting. Keep primary pages eager if that serves the entry path. Defer secondary paths only where the saved startup work exceeds first-use delay. [Portfolio router](../apps/portfolio/src/app/router/index.tsx), [sanitiser workflow](../apps/sanitiser/src/features/workflow/components/sanitiser-workflow.tsx)                   |
 
 Adopt improvements in the owning feature, route, or shared package and retain
 existing public contracts, mobile layouts, keyboard behavior, and reduced

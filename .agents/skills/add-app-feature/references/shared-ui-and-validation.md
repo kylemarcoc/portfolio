@@ -4,7 +4,7 @@ Use this reference when deciding whether UI belongs in `packages/ui` (`@portfoli
 
 ## 1. Promoting reusable UI to `@portfolio/ui`
 
-Keep feature-specific terminology, state hooks, i18next copy, Redux, TanStack Query, and app routing inside the owning app. Promote a component to `packages/ui/src/components/<ComponentName>/` only when it is domain-independent and has concrete cross-app reuse.
+Keep feature-specific terminology, state hooks, i18next copy, Zustand stores, TanStack Query hooks, and app routing inside the owning app. Promote a component to `packages/ui/src/components/<ComponentName>/` only when it is domain-independent and has concrete cross-app reuse.
 
 Required files per shared component:
 
@@ -61,11 +61,10 @@ npx --no-install prettier --check <changed-files>
 
 ### Single-app feature change
 
-| Workspace               | Targeted checks                                                                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@portfolio/site`       | `npm run lint` · `npm run test:portfolio` · `npm run typecheck --workspace=@portfolio/site` · `npm run build:portfolio`                             |
-| `@portfolio/storefront` | `npm run lint` · `npm run test:storefront` · `npm run typecheck --workspace=@portfolio/storefront` · `npm run build:storefront`                     |
-| `@portfolio/sanitiser`  | `npm run lint` · `npm run test --workspace=@portfolio/sanitiser` · `npm run typecheck --workspace=@portfolio/sanitiser` · `npm run build:sanitiser` |
+| Workspace              | Targeted checks                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@portfolio/site`      | `npm run lint` · `npm run test:portfolio` · `npm run typecheck --workspace=@portfolio/site` · `npm run build:portfolio`                             |
+| `@portfolio/sanitiser` | `npm run lint` · `npm run test --workspace=@portfolio/sanitiser` · `npm run typecheck --workspace=@portfolio/sanitiser` · `npm run build:sanitiser` |
 
 To run a single test file during iteration:
 

@@ -19,7 +19,6 @@ export const en = {
       label: 'About',
       builtWith: 'Built with',
       backHome: 'Back home',
-      shopDemo: 'View shop demo',
       highlights: {
         experience: {
           title: 'Professional experience',
@@ -33,10 +32,6 @@ export const en = {
         education: {
           title: 'Education and interests',
           description: 'See my education and interests beyond frontend development.',
-        },
-        storefront: {
-          title: 'Interactive storefront',
-          description: 'Browse sample products, filter availability, and manage a cart.',
         },
       },
     },

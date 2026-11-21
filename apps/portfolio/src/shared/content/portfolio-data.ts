@@ -6,16 +6,6 @@ export const profile = {
 
 export const projects = [
   {
-    id: 'storefront',
-    technologies: ['React', 'TypeScript', 'Redux Toolkit', 'TanStack Query', 'Tailwind CSS'],
-    screenshot: 'images/storefront-demo.png',
-    demoHref:
-      import.meta.env.DEV && import.meta.env.VERCEL !== '1'
-        ? 'http://localhost:5174/portfolio/storefront/'
-        : `${import.meta.env.BASE_URL}storefront/`,
-    sourceHref: 'https://github.com/kylemarcoc/portfolio',
-  },
-  {
     id: 'portfolio',
     technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS'],
     screenshot: 'images/portfolio-home.png',

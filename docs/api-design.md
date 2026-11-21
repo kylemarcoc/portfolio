@@ -2,9 +2,8 @@
 
 Keep transport, external contracts, state coordination, and UI presentation
 with their respective owners. Apply the following conventions to new and
-substantially changed operations. See [Portfolio](#portfolio),
-[Storefront](#storefront), and [Sanitiser](#sanitiser) for current contracts
-and exceptions.
+substantially changed operations. See [Portfolio](#portfolio) and
+[Sanitiser](#sanitiser) for current contracts and exceptions.
 
 ## Ownership and file layout
 
@@ -48,8 +47,9 @@ direct relative imports internally to avoid barrel chains and cycles. See
 
 ## HTTP clients and API functions
 
-- Use Axios in the storefront and Fetch in the sanitiser. Keep a single
-  integration's configuration in its adapter. Extract a client instance or
+- Use Fetch in the sanitiser (and for new browser HTTP requests unless a
+  workspace explicitly adopts another client). Keep a single integration's
+  configuration in its adapter. Extract a client instance or
   helper only when another feature shares the same origin and policy. Scope
   defaults and any interceptor to that client. Avoid changing global defaults
   or adding automatic token refresh or retries to every request.
@@ -67,20 +67,21 @@ direct relative imports internally to avoid barrel chains and cycles. See
   segments, and serialize supported pagination, sorting, and filters in the
   adapter. Scope response normalization to the operation. Handle the actual
   success contract, including an empty body for a `204`. Check `response.ok`
-  with Fetch and translate Axios rejections at the adapter boundary.
+  with Fetch and translate transport rejections at the adapter boundary.
 - Accept and forward an `AbortSignal` for cancellable reads. Pass it through
   each request in a chain. Treat a superseded or aborted result as cancellation
   and suppress stale UI updates. Aborting a browser request does not undo a
   committed write or cancel a queued job. Use operation-specific timeouts
   where there is a latency budget and distinguish deadlines from cancellation.
-  See [Axios cancellation](https://axios.rest/pages/advanced/cancellation).
 
 ## Runtime validation and errors
 
 Read external JSON as `unknown`. Validate required fields before mapping or
 using them, especially when a response controls a workflow or file transfer.
-Use Zod 4 in the sanitiser and focused guards for storefront contracts where
-they suffice. Infer types from an existing schema when it owns the contract.
+Use Zod 4 in the sanitiser, pair React Hook Form with Zod for complex client
+forms when adopted, and use focused guards for portfolio realtime contracts
+where they suffice. Infer types from an existing schema when it owns the
+contract.
 Validate at the trusted server entry point even if client-side checks guide
 the UI. After a boundary has validated a value, pass its typed result to
 consumers. Treat invalid JSON and invalid response shapes as failures and keep
@@ -143,9 +144,14 @@ content out of user messages and logs. See
 
 ## Queries and request lifetime
 
-Storefront uses TanStack Query v5. Keep its query cache authoritative and
-use the established workflow polling and Server Actions in the sanitiser.
-RTK Query has no app integration here. See
+Prefer **TanStack Query v5** as the default for cached client-side queries when
+a feature reads HTTP endpoints. Add `@tanstack/react-query` to the owning
+workspace only when adopting it, and keep its query cache authoritative without
+mirroring responses into Zustand, Redux, or Context. In Redux-centric apps that
+retain Redux Toolkit, **RTK Query** is a valid alternative—avoid caching the
+same server resource in both TanStack Query and RTK Query without a deliberate
+reason. Keep the established workflow polling and Server Actions in the
+sanitiser, and the Supabase Realtime adapter in the portfolio. See
 [State management](state-management.md#server-state) for cache ownership and
 when to use a local editable snapshot.
 
@@ -153,7 +159,7 @@ when to use a local editable snapshot.
   Include every normalized input that affects the result, including a nonsecret
   scope for private data. Give detail, list, and infinite results distinct keys.
   Reuse a common prefix for targeted invalidation when several consumers need
-  it. Subscribers to the same key in the same QueryClient can share an
+  it. Subscribers to the same key in the same `QueryClient` can share an
   in-flight read. Consider explicit deduplication outside Query only when
   repeated equivalent requests cause measurable work and can share a lifetime.
 - Choose `staleTime` for freshness and `gcTime` for inactive retention. Review
@@ -173,14 +179,13 @@ when to use a local editable snapshot.
   there is no next page. See
   [infinite queries](https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries).
 
-This example shows a hypothetical storefront endpoint. The caller supplies the
-configured Axios instance. The operation validates a minimal response and the
-hook passes TanStack Query's cancellation signal through to Axios. This example
-disables retries until an endpoint-specific error policy is defined.
+This example shows a typed Fetch operation paired with a TanStack Query hook.
+The operation validates a minimal response shape from `unknown` and the hook
+forwards TanStack Query's cancellation signal to Fetch. This example disables
+retries until an endpoint-specific error policy is defined.
 
 ```ts
 import { useQuery } from '@tanstack/react-query';
-import type { AxiosInstance } from 'axios';
 
 type User = { id: number; name: string };
 type UserFilters = { page: number; sort: 'name' | 'newest'; search: string };
@@ -198,21 +203,33 @@ function isUser(value: unknown): value is User {
 }
 
 export async function getUsers(
-  http: AxiosInstance,
+  baseUrl: string,
   filters: UserFilters,
   signal: AbortSignal,
 ): Promise<User[]> {
-  const { data } = await http.get<unknown>('/users', { params: filters, signal });
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    sort: filters.sort,
+    search: filters.search,
+  });
+  const response = await fetch(`${baseUrl}/users?${params.toString()}`, {
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`User request failed (${response.status}).`);
+  }
+  const data: unknown = await response.json();
   if (!Array.isArray(data) || !data.every(isUser)) {
     throw new Error('The user list response is invalid.');
   }
   return data;
 }
 
-export function useUsers(http: AxiosInstance, filters: UserFilters) {
+export function useUsers(baseUrl: string, filters: UserFilters) {
   return useQuery({
     queryKey: [...userListKey, filters],
-    queryFn: ({ signal }) => getUsers(http, filters, signal),
+    queryFn: ({ signal }) => getUsers(baseUrl, filters, signal),
     retry: false,
   });
 }
@@ -220,10 +237,10 @@ export function useUsers(http: AxiosInstance, filters: UserFilters) {
 
 ## Mutations and concurrent writes
 
-- Keep create, update, and delete requests in plain operations. Wrap storefront
-  writes in `useMutation`. In the sanitiser use the existing Server Action or
-  HTTP contract. Keep feature cache reconciliation in the hook and success or
-  error presentation in the caller.
+- Keep create, update, and delete requests in plain operations. Wrap client
+  HTTP writes in `useMutation` when using TanStack Query. In the sanitiser use
+  the existing Server Action or HTTP contract. Keep feature cache reconciliation
+  in the hook and success or error presentation in the caller.
 - On success, use `setQueryData` for an exact record when the response is
   authoritative. Invalidate only affected list or detail keys when the server
   needs to recalculate results, including list membership and sort order.
@@ -234,10 +251,10 @@ export function useUsers(http: AxiosInstance, filters: UserFilters) {
   on failure. Use server-side idempotency or revision checks where duplicate
   delivery or concurrent writes matter. Retry a write only when its contract
   makes replay safe. Reconcile ambiguous timeouts with the server before retrying.
-- Use optimistic changes for predictable, reversible writes where the faster
+- Use optimistic changes only for predictable, reversible writes where faster
   feedback matters. Cancel overlapping reads, capture prior cache data, and
-  roll back only the failed write. Serialize competing writes to the same
-  item or use a per-write rollback so an older failure cannot undo newer work.
+  roll back only the failed write. Serialize competing writes to the same item
+  or use a per-write rollback so an older failure cannot undo newer work.
   Revalidate affected data after settlement. See
   [optimistic updates](https://tanstack.com/query/v5/docs/framework/react/guides/optimistic-updates).
 
@@ -260,13 +277,12 @@ export function useCreateUser(createUser: CreateUser) {
 
 ## Authentication and security
 
-Follow the owning app's session mechanism. Storefront's DummyJSON demo sends
-public requests. The sanitiser authenticates protected operations with its
-in-memory session bearer and checks scope and expiry on the server. For new
-protected operations, define session expiry recovery and stop obsolete reads
-under the old session. Frontend access checks guide the UI. Authorization
-belongs at each server entry point or the service it calls. See
-[Security](security.md#authentication-and-authorization) and
+Follow the owning app's session mechanism. The sanitiser authenticates
+protected operations with its in-memory session bearer and checks scope and
+expiry on the server. For new protected operations, define session expiry
+recovery and stop obsolete reads under the old session. Frontend access checks
+guide the UI. Authorization belongs at each server entry point or the service
+it calls. See [Security](security.md#authentication-and-authorization) and
 [session state](state-management.md#persistence-and-session-boundaries).
 
 If a future endpoint uses cookies, follow its same-origin credential policy
@@ -280,12 +296,12 @@ Actions and Route Handlers. See
 
 Colocate operation tests. Stub the remote boundary and assert endpoint inputs,
 normalized outputs, transport and HTTP failures, malformed data, and
-cancellation. Use a fresh QueryClient for hook or UI tests and cover observable
-query states, mutation invalidation, duplicate-submit protection, and rollback
-when used. Test request contracts and outcomes without tying the suite to
-interceptor order or other private client details. See
-[Testing strategy](testing-strategy.md), the
-[cart adapter tests](../apps/storefront/src/features/cart/api/cartApi.test.ts),
+cancellation. Use a fresh `QueryClient` (with `retry: false` for non-retry
+scenarios) for TanStack Query hook or UI tests and cover observable query
+states, mutation invalidation, duplicate-submit protection, and rollback when
+used. Test request contracts and outcomes without tying the suite to private
+client details. See [Testing strategy](testing-strategy.md), the
+[portfolio realtime adapter tests](../apps/portfolio/src/features/tic-tac-toe/api/supabase-realtime.test.ts),
 and [workflow client tests](../apps/sanitiser/src/features/workflow/client.test.ts).
 
 ## Portfolio
@@ -303,30 +319,6 @@ and Broadcast payloads with the feature's
 before handing them to the game hook. The hook owns room and lobby connection
 lifetimes. See [State management](state-management.md#portfolio) and
 [Security](security.md#portfolio-realtime).
-
-## Storefront
-
-The [cart API adapter](../apps/storefront/src/features/cart/api/cartApi.ts) uses
-Axios to read DummyJSON carts as `unknown`, validates required payload shapes at
-the transport boundary, and normalizes their products into catalog items with
-documented defaults for optional demo fields. `GET /carts` is a demo catalog
-source. A non-cancelled fetch or validation failure logs sanitized metadata
-through `getSafeErrorSummary` and returns an empty array, which is a successful
-empty result for TanStack Query. Demo mutations call `POST /carts/add` and
-`DELETE /carts/{cartId}` and validate that responses are non-null objects. The
-visible cart applies the [local fallbacks](state-management.md#storefront) when
-these requests fail. The
-[catalog query](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts)
-uses `['dummyjson-carts']`, forwards TanStack Query's `AbortSignal` to
-`cartApi.getAllCarts` (which propagates cancellation before the fallback), and
-uses a 60-second freshness window. The
-[provider](../apps/storefront/src/app/providers/AppProviders.tsx) retries thrown
-query failures once and disables refetch on window focus. The empty catalog
-fallback bypasses those retries. The
-[mutation hooks](../apps/storefront/src/features/cart/hooks/useCartMutations.ts)
-delegate writes to the same adapter, coordinated by
-[useCartWorkflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts).
-The demo writes update the local cart and leave the catalog cache alone.
 
 ## Sanitiser
 
@@ -372,20 +364,6 @@ Keep existing contracts and cover them with tests when migrating a touched
 operation. Reuse the owning workspace's dependencies. Add shared infrastructure
 or a new library only when a concrete need justifies it.
 
-- **Demo failure policy.** [cartApi.ts](../apps/storefront/src/features/cart/api/cartApi.ts)
-  and [useCartWorkflow.ts](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts)
-  now log sanitized `getSafeErrorSummary` metadata (`name`, `status`, `code`),
-  validate responses from `unknown`, and propagate query cancellation before
-  the fallback. Non-cancelled catalog failures still convert to an empty array
-  for the demo; expose a distinct contract failure state if the storefront
-  requirements change.
-- **Single-key catalog read.** The catalog query uses `['dummyjson-carts']` for
-  one full demo catalog response. Introduce structured keys when the API serves
-  separate filters, pages, or details. See the
-  [catalog hook](../apps/storefront/src/features/cart/hooks/useCartCatalog.ts).
-
-Before expanding the API surface, decide whether the storefront should expose
-catalog failures separately and set freshness, retry, and refetch policy for
-any new endpoints. Keep error translation feature-local until multiple
-consumers need the same typed contract. The existing transports, authentication,
-and sanitiser response envelopes can serve the current workflows.
+Keep error translation feature-local until multiple consumers need the same
+typed contract. The existing transports, authentication, and sanitiser response
+envelopes can serve the current workflows.

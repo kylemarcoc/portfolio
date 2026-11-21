@@ -14,12 +14,11 @@ app and keep privileged code behind the server boundary. [OWASP Authorization](h
 | Secrets and errors | Use public configuration and safe UI messages                | Hold credentials, redact diagnostics, return safe error contracts    |
 | Browser policies   | Use approved destinations, sources, and embed permissions    | Serve HTTPS and applicable security and cache headers                |
 
-The portfolio and storefront are public Vite apps. The contact form opens an
-encoded `mailto:` draft with a configured recipient, and storefront calls the
-public DummyJSON demo API without application credentials. The portfolio game
-uses browser-side [Supabase Realtime](#portfolio-realtime). Storybook is a
-public static catalog. The Next.js 16 sanitiser processes private session data
-and keeps its Supabase and Inngest integrations in server code.
+The portfolio is a public Vite app. The contact form opens an encoded `mailto:`
+draft with a configured recipient, and the portfolio game uses browser-side
+[Supabase Realtime](#portfolio-realtime). Storybook is a public static catalog.
+The Next.js 16 sanitiser processes private session data and keeps its Supabase
+and Inngest integrations in server code.
 [Architecture](architecture.md#application-layers-and-dependency-rules), [Feature structure](feature-structure.md#boundaries-and-public-apis)
 
 ## Authentication and authorization
@@ -137,8 +136,7 @@ pixel limits. A PDF header only identifies likely file format. [Coding standards
 
 - Treat all client-delivered values, static assets, bundles, source maps, and
   Storybook fixtures as public. In Vite, `VITE_*` values enter client builds
-  through `import.meta.env`. The Vite apps explicitly expose the nonsecret
-  `VERCEL` flag. Next.js can inline `NEXT_PUBLIC_*` values at build time. Any
+  through `import.meta.env`. Next.js can inline `NEXT_PUBLIC_*` values at build time. Any
   data passed to a Client Component or returned from an API or Server Action
   is also visible to its recipient. Keep private keys, credentials, and
   connection strings out of Git, client config, logs, artifacts, and caches.
@@ -225,7 +223,7 @@ later visits for the lifetime of the policy.
 | Browser data and features | Use `X-Content-Type-Options: nosniff` with correct MIME types, a restrictive `Referrer-Policy`, limited `Permissions-Policy`, and `Cache-Control: no-store` for sensitive responses. |
 
 Validate each policy against Storybook's preview frame, the Pages Sanitiser
-handoff, Next.js scripts, and the required Storage and catalog requests. Verify
+handoff, Next.js scripts, and the required Storage and Realtime connections. Verify
 whether the Pages host can deliver the desired response headers. A meta CSP
 has limited scope and cannot set `frame-ancestors` or run in report-only mode.
 Apply Vercel or Next.js response configuration where supported and verify the
@@ -321,12 +319,11 @@ reflects potential impact and current trust boundaries. This documentation
 review confirmed no exploitable vulnerability. Live configuration, exposure,
 and any actual credential or document disclosure remain unverified.
 
-| Priority                    | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                           | Follow-up and owner                                                                                                                                                                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| High for broader public use | [Session creation and job scheduling](../apps/sanitiser/src/features/workflow/service.ts) lack app-side abuse limits. [Job concurrency](../apps/sanitiser/src/features/workflow/jobs.ts) limits concurrent processing.                                                                                                                                                                                                                             | Backend or host owners should set measured limits for session creation, uploads, and expensive operations before broader use. Verify any existing provider rules, define quotas and retention targets, and monitor cleanup failures.          |
-| Medium                      | [Storefront adapter](../apps/storefront/src/features/cart/api/cartApi.ts) forwards external image URLs to [ProductCard](../apps/storefront/src/features/cart/components/ProductCard.tsx) without URL scheme/origin validation. (Diagnostics in the adapter and [cart workflow](../apps/storefront/src/features/cart/hooks/useCartWorkflow.ts) now log sanitized `getSafeErrorSummary` metadata, and response shapes are validated from `unknown`.) | Frontend owners should validate image URL schemes/origins and use a safe image fallback when expanding catalog sources. The current demo requests use public data.                                                                            |
-| Medium                      | [Next.js config](../apps/sanitiser/next.config.ts) and [Vercel config](../vercel.json) do not define a complete headers policy. The combined host serves public apps and the private workflow on the same origin.                                                                                                                                                                                                                                  | Deployment owners should inventory live headers and decide whether to isolate Sanitiser on its own origin. Verify approved script and frame sources, private response caching, and referrer behavior before enforcing a policy.               |
-| Medium                      | [Pages deployment](../.github/workflows/deploy.yml) uses tag-based actions without `persist-credentials: false`, and neither [CI](../.github/workflows/ci.yml) nor Pages defines a dedicated dependency or secret scanning step.                                                                                                                                                                                                                   | CI owners should pin Pages actions to full commit SHAs, disable unused checkout credential persistence in `deploy.yml`, and verify enabled repository alerts. Decide how to triage, block, and track findings before adding a blocking check. |
+| Priority                    | Evidence                                                                                                                                                                                                                         | Follow-up and owner                                                                                                                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| High for broader public use | [Session creation and job scheduling](../apps/sanitiser/src/features/workflow/service.ts) lack app-side abuse limits. [Job concurrency](../apps/sanitiser/src/features/workflow/jobs.ts) limits concurrent processing.           | Backend or host owners should set measured limits for session creation, uploads, and expensive operations before broader use. Verify any existing provider rules, define quotas and retention targets, and monitor cleanup failures.          |
+| Medium                      | [Next.js config](../apps/sanitiser/next.config.ts) and [Vercel config](../vercel.json) do not define a complete headers policy. The combined host serves public apps and the private workflow on the same origin.                | Deployment owners should inventory live headers and decide whether to isolate Sanitiser on its own origin. Verify approved script and frame sources, private response caching, and referrer behavior before enforcing a policy.               |
+| Medium                      | [Pages deployment](../.github/workflows/deploy.yml) uses tag-based actions without `persist-credentials: false`, and neither [CI](../.github/workflows/ci.yml) nor Pages defines a dedicated dependency or secret scanning step. | CI owners should pin Pages actions to full commit SHAs, disable unused checkout credential persistence in `deploy.yml`, and verify enabled repository alerts. Decide how to triage, block, and track findings before adding a blocking check. |
 
 Verify private bucket policy, environment separation, Inngest signing and
 cleanup, and public-host header support before expanding private data usage.
