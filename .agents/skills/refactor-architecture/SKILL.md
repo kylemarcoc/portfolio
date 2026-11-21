@@ -43,7 +43,7 @@ Before editing, briefly state:
 - Tests and repository validation scripts applicable to the change.
 - Risks, notable assumptions, and out-of-scope findings.
 
-Prefer a coherent feature or dependency-boundary slice over a broad directory reorganization. Do not create folders or abstractions unless they serve actual complexity. Keep React/Vite, Next.js, Nx/monorepo conventions, and established package boundaries intact unless changing them is explicitly part of the task.
+Prefer a coherent feature or dependency-boundary slice over a broad directory reorganization. Do not create folders or abstractions unless they serve actual complexity. Keep React/Vite, Next.js, Turborepo/npm-workspace conventions, and established package boundaries intact unless changing them is explicitly part of the task.
 
 ## 4. Refactor actual application code
 
@@ -57,15 +57,15 @@ Prefer a coherent feature or dependency-boundary slice over a broad directory re
 8. Avoid mass renames, unrelated formatting, duplicate libraries, unnecessary code generators, and indiscriminate `useMemo`/`useCallback` additions.
 9. Update documentation only when explicitly requested or when a changed architectural contract would otherwise leave it materially wrong; identify documentation follow-up separately by default.
 
-## 5. Validate within available permissions
+## 5. Validate within repository guardrails
 
 - Inspect the final diff and confirm that only target modules and directly affected consumers changed.
 - Recheck import paths, public exports, feature boundaries, circular-dependency risk, type contracts, and new tests by inspection.
-- Discover exact scripts from `package.json`; in this repository prefer existing **Oxlint** rather than assuming ESLint. Identify relevant typecheck, tests, formatting, and build scripts.
-- **Do not run shell commands unless the user explicitly authorizes them.** With shell execution prohibited, provide the precise existing commands for the user or CI to run and mark all runtime outcomes unverified.
-- Never say lint, tests, typecheck, build, browser interaction, deployment, or security validation passed unless run and observed.
+- Format changed files only (`npx --no-install prettier --write <changed-files>`).
+- Discover exact scripts from `package.json` (preferring existing **Oxlint** rather than assuming ESLint) and run read-only verification checks automatically for the affected scope (`lint`, `format:check`, `test`, `typecheck`, `build`). Use `npm.cmd` and `npx.cmd` on Windows PowerShell if `.ps1` launchers are blocked.
+- Never say lint, tests, typecheck, build, browser interaction, deployment, or security validation passed unless run and observed; if any check cannot run, provide the exact command and mark it unverified.
 - If a dependency, contract, or safe implementation cannot be established, report the blocker without inventing a fix.
-- Do not install dependencies, commit, push, deploy, rotate credentials, modify CI, or change repository settings unless explicitly requested.
+- **Approval gates**: Do not install dependencies, commit, push, deploy, rotate credentials, modify CI, or change repository settings unless explicitly requested.
 
 ## 6. Deliver a useful result
 
@@ -80,9 +80,9 @@ Report in this order:
 
 ## Skill boundaries
 
-- Use `enhance-component` for single-component internal cleanup, accessibility/styling polish, or prop/hook refinements within its existing owner.
-- Use `enhance-feature` for isolated feature cleanup, UX/edge-state hardening, or internal implementation refinements without architectural boundary effects.
+- Use `enhance-feature` for isolated feature or component cleanup, UX/edge-state hardening, styling/accessibility polish, or internal refinements without architectural boundary effects.
 - Use `create-feature` to build and wire a brand-new user-facing feature or capability in an existing app.
 - Use `create-app` to scaffold a new app workspace under `apps/` or extract/clone an existing feature into its own standalone app.
 - Use **this skill** (`refactor-architecture`) when source-code ownership, feature/app layering, cross-module dependencies, or implementation conformance with `docs/` must change.
-- Use `sync-docs` for documentation-only updates and a separate security remediation process for sensitive trust-boundary changes.
+- Use `audit-security` for security audits and sensitive trust-boundary remediation.
+- Use `sync-docs` for documentation-only updates.

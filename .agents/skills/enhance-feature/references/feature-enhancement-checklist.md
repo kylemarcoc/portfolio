@@ -1,6 +1,6 @@
 # Feature Enhancement Checklist & Validation
 
-Use this reference when enhancing, hardening, or cleaning up an existing feature inside any app workspace under `apps/*`.
+Use this reference when enhancing, hardening, or cleaning up an existing feature or React component in `apps/*` or `packages/ui`.
 
 ## 1. Common enhancement focus areas
 
@@ -40,6 +40,12 @@ Inspect the owning workspace's `package.json`, framework config (`vite.config.*`
   - Keep session/authorization checks on the server for every protected read or mutation, preserve `Cache-Control: no-store` on private session responses, keep bearer tokens in memory only, and validate signed storage URLs (`credentials: 'omit'`, `referrerPolicy: 'no-referrer'`).
   - Keep background job dispatch idempotent and omit private payloads from event payloads.
 - **Testing**: Keep Node-environment tests (`*.test.ts`) exercising schemas, reducers, services, authorization (`401`/`403`/`404`), and isolated database state (such as PGlite); add `// @vitest-environment jsdom` at line 1 of browser hook/component test files in Node-default workspaces.
+
+### Shared UI (`packages/ui`) & Storybook
+
+- **Entry-point isolation (`packages/ui/package.json`)**: Export core primitives from `packages/ui/src/index.ts` (`@portfolio/ui`); keep optional peer integrations isolated in `@portfolio/ui/router` (`react-router-dom`) and `@portfolio/ui/virtualized` (`@tanstack/react-virtual`).
+- **Props, refs, and styling**: Use `ComponentPropsWithRef`/`ComponentPropsWithoutRef`, React 19 `ref` as a prop, `--ui-*`/`ui-*` semantic tokens (with optional CSS Modules in `@layer components`), and zero app copy, translations, or domain coupling.
+- **Stories & docs**: Update colocated `*.stories.tsx` (`@storybook/react-vite`, `tags: ['autodocs']`, key interactive/edge states) and update `packages/ui/README.md` whenever public exports, props, or accessibility contracts change.
 
 ## 3. Oxlint & architectural boundaries (`.oxlintrc.json`)
 

@@ -1,15 +1,15 @@
 ---
 name: enhance-feature
 description: >-
-  Refine, harden, clean up, or incrementally enhance an existing feature inside
-  any app workspace under apps/. Use when asked to improve an existing
-  feature's UX, edge states, hooks, reducers, state hygiene, validation, error
-  handling, cancellation, evidence-based performance, or regression test
-  coverage without changing cross-module architecture or building a brand-new
-  feature from scratch; not for single-component-only edits (use
-  enhance-component), net-new features/routes (use create-feature),
-  cross-module architectural refactors (use refactor-architecture), or new
-  app workspaces (use create-app).
+  Refine, harden, clean up, or incrementally enhance an existing feature or
+  React component in apps/ or packages/ui. Use when asked to improve UX, edge
+  states, props/refs, styling, accessibility, hooks, reducers, state hygiene,
+  validation, error handling, cancellation, evidence-based performance,
+  Storybook stories, or regression test coverage without changing cross-module
+  architecture or building a brand-new feature from scratch; not for net-new
+  features/routes (use create-feature), cross-module architectural refactors
+  (use refactor-architecture), new app workspaces (use create-app), or
+  security-policy audits/remediation (use audit-security).
 ---
 
 # Enhance Feature
@@ -18,9 +18,9 @@ Implement a **bounded, behavior-aware enhancement** inside an existing applicati
 
 ## 1. Inspect the existing feature and workspace
 
-1. Read `AGENTS.md` and inspect the target app workspace (`package.json`, framework config, workspace `README.md` if present, and `.oxlintrc.json`).
-2. Inspect the feature's current implementation: `index.ts` public exports, components, hooks, reducers/stores, adapters/services/actions, schemas/types, colocated tests, route consumers, and locale files (if localized).
-3. Detect the workspace stack (**Vite + React** vs. **Next.js App Router**) and verify current runtime behavior against actual source before proposing changes. Preserve existing deployment base paths and keep inactive routes or sections inactive unless explicitly asked to activate them.
+1. Read `AGENTS.md` and inspect the target workspace (`apps/*` or `packages/ui`: `package.json`, framework config, workspace `README.md` if present, and `.oxlintrc.json`).
+2. Inspect the target feature or component's current implementation: `index.ts` public exports, components, hooks, reducers/stores, adapters/services/actions, schemas/types, colocated tests (and `*.stories.tsx` for `packages/ui`), direct consumers, and locale files (if localized).
+3. Detect the workspace stack (**Vite + React**, **Next.js App Router**, or **Shared UI `packages/ui`**) and verify current runtime behavior against actual source before proposing changes. Preserve existing deployment base paths and keep inactive routes or sections inactive unless explicitly asked to activate them.
 
 ## 2. Load feature enhancement checklist and relevant guides
 
@@ -55,9 +55,11 @@ Before modifying files, briefly state:
    - Validate untrusted external JSON and boundary inputs from `unknown` using focused type guards or the workspace's runtime schema library (such as Zod).
    - Handle transport, API, and Server Action failures explicitly with user-safe, redacted error messages; preserve unsaved user input on failure and prevent duplicate submissions (`loading`/`isSubmitting`).
    - Preserve trust boundaries in server-backed Next.js features (`import 'server-only'`, server-side session/authorization verification, `Cache-Control: no-store` on private responses, validated transfer URLs, and keeping credentials/private payloads out of logs, URLs, and Web Storage).
-3. **UX polish, accessibility, and localization**:
+3. **UX polish, component contracts, accessibility, and localization**:
    - Harden loading, empty, error, disabled, and confirmation flows using `@portfolio/ui` primitives and semantic `--ui-*` / `ui-*` tokens.
+   - Keep component prop/ref contracts clean (named prop types, `ComponentPropsWithRef`/`ComponentPropsWithoutRef`, React 19 `ref` as a prop, discrete variants over tangled booleans, and explicit controlled vs. uncontrolled ownership).
    - Maintain native interactive semantics, keyboard navigation, focus management, live status/alert announcements, responsive narrow-to-wide layouts, theme parity, and `prefers-reduced-motion`.
+   - In `packages/ui`, keep optional peers isolated (`@portfolio/ui/router`, `@portfolio/ui/virtualized`), update colocated `*.stories.tsx`, and keep `packages/ui/README.md` in sync when public contracts change.
    - Update every configured locale resource together in localized apps; keep English-only apps English-only.
 4. **Evidence-based performance and internal clarity**:
    - Profile or trace confirmed bottlenecks before introducing memoization, virtualization (`@portfolio/ui/virtualized`), or lazy boundaries.
@@ -93,9 +95,9 @@ Report in this order:
 
 ## Skill boundaries
 
-- Use **this skill** (`enhance-feature`) to refine, harden, clean up, or incrementally enhance an existing feature within its current workspace boundaries.
-- Use `enhance-component` for single-component-only cleanup, styling, accessibility, or prop/ref improvements.
+- Use **this skill** (`enhance-feature`) to refine, harden, clean up, or incrementally enhance an existing feature or React component (including `packages/ui` primitives) within its current workspace boundaries.
 - Use `create-feature` to design, implement, and wire a brand-new user-facing feature, route, or capability in an existing app.
 - Use `refactor-architecture` when source-code ownership, feature/app layering, or cross-module dependency boundaries must change.
 - Use `create-app` to scaffold a new app workspace or extract/clone an existing feature into its own standalone app.
+- Use `audit-security` when auditing or hardening trust boundaries, auth/session policies, storage/redaction rules, headers, or CI workflows.
 - Use `sync-docs` when `docs/` or workspace READMEs need synchronization after public contract or workflow changes.

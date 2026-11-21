@@ -101,8 +101,8 @@ Report concisely in this order:
 ## Skill boundaries
 
 - Use **this skill** (`create-feature`) to design, implement, wire, and test a new feature or capability in an existing app.
-- Use `enhance-feature` to refine, harden, or incrementally enhance an existing feature within its current boundaries.
-- Use `enhance-component` to improve, clean up, or polish a single existing React component.
+- Use `enhance-feature` to refine, harden, or incrementally enhance an existing feature or component within its current boundaries.
 - Use `create-app` to scaffold a new app workspace under `apps/` or promote/clone an existing feature into its own standalone app.
 - Use `refactor-architecture` to reorganize existing code for architectural conformance without adding new product capabilities.
+- Use `audit-security` to audit or harden application trust boundaries, auth/storage policies, headers, or CI workflows.
 - Use `sync-docs` when documentation under `docs/` or workspace READMEs needs synchronization after structural or public contract changes.

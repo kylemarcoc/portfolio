@@ -52,3 +52,8 @@ Systematically inspect, classify, and resolve GitHub Dependabot alerts and npm s
 ## Reference Playbook
 
 Read [npm-monorepo-playbook.md](./references/npm-monorepo-playbook.md) for `gh api` query/dismissal payloads, `overrides` scoping examples, Case A–D recipes, and reachability checklists.
+
+## Skill boundaries
+
+- Use **this skill** (`triage-dependabot`) for GitHub Dependabot alerts, `npm audit` findings, transitive dependency overrides, and lockfile remediation.
+- Use `audit-security` for application trust boundaries, auth/session checks, XSS/URL/file validation, storage/redaction hygiene, response headers, and CI workflow hardening.
