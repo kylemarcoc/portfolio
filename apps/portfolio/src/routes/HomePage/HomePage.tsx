@@ -1,6 +1,7 @@
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '@/shared/components/PageContainer';
+import { profile } from '@/shared/content/portfolio-data';
 import { getIntlLocale } from '@/shared/lib/language';
 import { HeroSection } from './HeroSection';
 import { AboutSection } from './AboutSection';
@@ -10,7 +11,14 @@ import { ContactSection } from './ContactSection';
 export default function HomePage() {
   const { t, i18n } = useTranslation();
   const newTabHintId = useId();
-  const locale = getIntlLocale(i18n.resolvedLanguage);
+  const locale = getIntlLocale(i18n.resolvedLanguage ?? i18n.language);
+  const fullName = `${profile.firstName} ${profile.lastName}`;
+  const pageTitle = t('home.pageTitle', { name: fullName });
+
+  useEffect(() => {
+    document.title = pageTitle;
+  }, [pageTitle]);
+
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
     [locale],

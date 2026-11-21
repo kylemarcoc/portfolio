@@ -11,6 +11,7 @@ afterEach(async () => {
   document.documentElement.classList.remove('dark');
   delete document.documentElement.dataset.uiTheme;
   document.documentElement.lang = 'en';
+  document.title = '';
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await i18n.changeLanguage('en');
@@ -133,10 +134,13 @@ describe('App shared UI integration', () => {
     ).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Hindi makita ang pahina' })).toBeTruthy();
     expect(screen.getByText('Wala ang pahinang hiniling mo.')).toBeTruthy();
+    expect(document.title).toBe('Hindi makita ang pahina - Kyle Marco Cabiling');
 
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     fireEvent.click(screen.getByRole('link', { name: 'Bumalik sa home' }));
     expect(window.location.pathname).toBe(import.meta.env.BASE_URL);
+    expect(document.title).toBe('Kyle Marco Cabiling - Portfolio');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
     expect(screen.getByRole('heading', { name: i18n.t('home.aboutTitle') })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: i18n.t('notFound.title') })).toBeNull();
     expect(document.documentElement.dataset.uiTheme).toBe('dark');
@@ -144,5 +148,32 @@ describe('App shared UI integration', () => {
 
     fireEvent.click(homeLink);
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  });
+
+  it('scrolls hash targets into view while respecting reduced motion', () => {
+    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}#contact`);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) =>
+        Object.assign(new EventTarget(), {
+          matches: query === '(prefers-reduced-motion: reduce)',
+        }),
+      ),
+    );
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    try {
+      render(
+        <AppProviders>
+          <App />
+        </AppProviders>,
+      );
+
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior: 'auto' });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 });

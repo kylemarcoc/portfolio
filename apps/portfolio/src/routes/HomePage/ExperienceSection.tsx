@@ -26,7 +26,7 @@ export function ExperienceSection({
         {experiences.map((experience) => (
           <article key={experience.id} aria-labelledby={`experience-company-${experience.id}`}>
             <Card
-              className="grid gap-3 sm:grid-cols-[minmax(12rem,0.7fr)_1.3fr] sm:gap-10 [--ui-surface-default:var(--ui-surface-muted)]"
+              className="grid gap-3 sm:grid-cols-[minmax(12rem,0.7fr)_1.3fr] sm:gap-10"
               style={{ marginBlock: 0 }}
             >
               <div>

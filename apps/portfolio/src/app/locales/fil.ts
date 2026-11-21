@@ -20,6 +20,7 @@ export const fil: LocaleShape<typeof en> = {
       switchToLight: 'Lumipat sa maliwanag na mode',
     },
     notFound: {
+      pageTitle: 'Hindi makita ang pahina - {{name}}',
       title: 'Hindi makita ang pahina',
       description: 'Wala ang pahinang hiniling mo.',
       home: 'Bumalik sa home',
@@ -47,6 +48,7 @@ export const fil: LocaleShape<typeof en> = {
       },
     },
     home: {
+      pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',
       since2017: 'Mula 2017',
       currentExperience:
@@ -82,14 +84,24 @@ export const fil: LocaleShape<typeof en> = {
       subjectOther: 'Iba pa',
       messagePlaceholder: 'Ikuwento ang iyong proyekto, oportunidad, o ideya…',
       openEmailApp: 'Buksan ang email app',
+      clearForm: 'Burahin ang form',
+      copyMessage: 'Kopyahin ang mensahe',
+      messageCopied: 'Nakopya na ang mensahe sa clipboard.',
+      copyFailed: 'Hindi awtomatikong makopya. Maaari kang mag-email nang direkta sa {{email}}.',
+      draftReady:
+        'Handa na ang iyong email draft para sa {{email}}. Kung hindi bumukas ang email app mo, kopyahin ang mensahe sa ibaba.',
+      draftTo: 'Para kay',
       resumeLink: 'Resume (PDF)',
       opensInNewTab: 'Magbubukas sa bagong tab',
       validation: {
         nameRequired: 'Ilagay ang iyong pangalan.',
+        nameMaxLength: 'Ang pangalan ay dapat {{max}} karakter o mas kaunti.',
         emailRequired: 'Ilagay ang iyong email address.',
         emailInvalid: 'Maglagay ng wastong email address.',
+        emailMaxLength: 'Ang email address ay dapat {{max}} karakter o mas kaunti.',
         subjectRequired: 'Pumili ng paksa.',
         messageRequired: 'Ilagay ang iyong mensahe.',
+        messageMaxLength: 'Ang mensahe ay dapat {{max}} karakter o mas kaunti.',
       },
     },
     footer: {

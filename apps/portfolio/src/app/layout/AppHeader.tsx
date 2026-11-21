@@ -70,7 +70,7 @@ export default function AppHeader() {
             </Text>
             <Dropdown
               id="language-select"
-              value={normalizeLanguage(i18n.resolvedLanguage)}
+              value={normalizeLanguage(i18n.resolvedLanguage ?? i18n.language)}
               onChange={(event) => {
                 const nextLanguage = event.target.value;
                 persistLanguage(nextLanguage);

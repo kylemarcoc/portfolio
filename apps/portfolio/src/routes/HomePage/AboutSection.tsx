@@ -38,7 +38,7 @@ export function AboutSection({
                 company: currentExperience.company,
                 role: t(`portfolio.experience.${currentExperience.id}.role`),
               }}
-              components={{ company: <b />, role: <b /> }}
+              components={{ company: <strong />, role: <strong /> }}
             />
           </Text>
           <Text as="p" className="leading-8!">
@@ -67,9 +67,9 @@ export function AboutSection({
           </Text>
         </div>
         <div className="mt-10 border-t border-ui-border pt-5">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
+          <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
             {t('home.education')}
-          </p>
+          </h3>
           {education.map((item) => (
             <div key={item.id} className="mt-3">
               <p className="font-medium text-ui-text">{item.institution}</p>
@@ -83,18 +83,18 @@ export function AboutSection({
         </div>
       </div>
       <div>
-        <p className="mb-5 text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
+        <h3 className="mb-5 text-xs font-medium uppercase tracking-[0.16em] text-ui-text-muted">
           {t('home.expertise')}
-        </p>
+        </h3>
         <div className="divide-y divide-ui-border border-y border-ui-border">
           {skillGroups.map((group) => (
             <div
               key={group.id}
               className="grid gap-3 py-5 sm:grid-cols-[minmax(10rem,0.7fr)_1.3fr] sm:gap-6"
             >
-              <h3 className="text-sm font-medium text-ui-text">
+              <h4 className="text-sm font-medium text-ui-text">
                 {t(`portfolio.skills.${group.id}`)}
-              </h3>
+              </h4>
               <ul className="flex flex-wrap gap-x-4 gap-y-2">
                 {group.skills.map((skill) => (
                   <li key={skill} className="text-sm leading-6 text-ui-text-muted">

@@ -43,4 +43,37 @@ describe('storage helpers', () => {
     expect(() => writeSessionStorageItem('portfolio-session-key', 'value')).not.toThrow();
     expect(() => removeSessionStorageItem('portfolio-session-key')).not.toThrow();
   });
+
+  it('handles throwing window storage getters cleanly', () => {
+    const localStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    const sessionStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
+
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Blocked by sandbox', 'SecurityError');
+      },
+    });
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Blocked by sandbox', 'SecurityError');
+      },
+    });
+
+    try {
+      expect(readStorageItem('portfolio-test-key')).toBeNull();
+      expect(() => writeStorageItem('portfolio-test-key', 'value')).not.toThrow();
+      expect(readSessionStorageItem('portfolio-session-key')).toBeNull();
+      expect(() => writeSessionStorageItem('portfolio-session-key', 'value')).not.toThrow();
+      expect(() => removeSessionStorageItem('portfolio-session-key')).not.toThrow();
+    } finally {
+      if (localStorageDescriptor) {
+        Object.defineProperty(window, 'localStorage', localStorageDescriptor);
+      }
+      if (sessionStorageDescriptor) {
+        Object.defineProperty(window, 'sessionStorage', sessionStorageDescriptor);
+      }
+    }
+  });
 });

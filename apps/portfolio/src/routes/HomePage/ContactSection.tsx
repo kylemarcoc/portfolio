@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
-import { CodeXml, Mail, MessageSquareText, Phone, Send } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import {
+  Check,
+  CodeXml,
+  Copy,
+  Mail,
+  MessageSquareText,
+  Phone,
+  RotateCcw,
+  Send,
+} from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,9 +22,29 @@ import {
   TextInput,
 } from '@portfolio/ui';
 import { contactCards, profile } from '@/shared/content/portfolio-data';
-import { buildContactMailtoUrl, type ContactFormValues } from './contactMailto';
+import {
+  buildContactDraft,
+  CONTACT_EMAIL_PATTERN,
+  CONTACT_FIELD_LIMITS,
+  type ContactFormValues,
+} from './contactMailto';
 
 const trimValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+const DEFAULT_CONTACT_VALUES: ContactFormValues = {
+  name: '',
+  email: '',
+  subject: 'collaboration',
+  message: '',
+};
+
+type CopyStatus = 'idle' | 'copied' | 'failed';
+
+type SubmittedDraftState = {
+  revision: number;
+  values: ContactFormValues;
+  copyStatus: CopyStatus;
+};
 
 const CONTACT_ICONS: Record<string, typeof Mail> = {
   email: Mail,
@@ -46,7 +75,7 @@ function ContactField({
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-sm font-normal text-ui-error">
+        <p id={`${id}-error`} className="mt-1 text-sm font-normal text-ui-error">
           {error}
         </p>
       )}
@@ -57,17 +86,60 @@ function ContactField({
 /** Direct contact channels and validated mailto contact form section. */
 export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
   const { t } = useTranslation();
+  const [draftState, setDraftState] = useState<SubmittedDraftState | null>(null);
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    reset,
+    formState: { errors, isDirty },
   } = useForm<ContactFormValues>({
     mode: 'onBlur',
-    defaultValues: { subject: 'collaboration' },
+    defaultValues: DEFAULT_CONTACT_VALUES,
   });
 
+  const hasErrors = Object.keys(errors).length > 0;
+  const canClearForm = isDirty || hasErrors || draftState !== null;
+
   const handleContactSubmit = (values: ContactFormValues) => {
-    window.location.assign(buildContactMailtoUrl(values, (key) => t(key), profile.email));
+    const draft = buildContactDraft(values, (key) => t(key), profile.email);
+    setDraftState((current) => ({
+      revision: (current?.revision ?? 0) + 1,
+      values,
+      copyStatus: 'idle',
+    }));
+    try {
+      window.location.assign(draft.mailtoUrl);
+    } catch {
+      // Keep the confirmation panel and clipboard fallback visible if mailto navigation fails.
+    }
+  };
+
+  const handleCopyDraft = async () => {
+    if (!draftState) return;
+
+    const { revision, values } = draftState;
+    const draft = buildContactDraft(values, (key) => t(key), profile.email);
+
+    try {
+      const writeText = navigator.clipboard?.writeText;
+      if (typeof writeText !== 'function') {
+        throw new Error('Clipboard unavailable');
+      }
+      await writeText.call(navigator.clipboard, draft.clipboardText);
+      setDraftState((current) =>
+        current && current.revision === revision ? { ...current, copyStatus: 'copied' } : current,
+      );
+    } catch {
+      setDraftState((current) =>
+        current && current.revision === revision ? { ...current, copyStatus: 'failed' } : current,
+      );
+    }
+  };
+
+  const handleClearForm = () => {
+    reset(DEFAULT_CONTACT_VALUES);
+    setDraftState(null);
   };
 
   return (
@@ -117,7 +189,8 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   <span className="min-w-0">
                     <span className="block text-sm text-ui-text-muted">
                       {t(`portfolio.contact.${card.id}`)}
-                    </span>
+                      <span className="sr-only">:</span>
+                    </span>{' '}
                     <span className="block break-all font-medium text-ui-text group-hover:text-ui-accent">
                       {card.value}
                     </span>
@@ -128,7 +201,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
           </div>
         </div>
 
-        <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
+        <Card style={{ marginBlock: 0 }}>
           <div className="mb-6 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent">
               <MessageSquareText aria-hidden="true" focusable="false" className="h-5 w-5" />
@@ -155,6 +228,12 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   {...register('name', {
                     setValueAs: trimValue,
                     required: t('home.validation.nameRequired'),
+                    maxLength: {
+                      value: CONTACT_FIELD_LIMITS.name,
+                      message: t('home.validation.nameMaxLength', {
+                        max: CONTACT_FIELD_LIMITS.name,
+                      }),
+                    },
                   })}
                 />
               </ContactField>
@@ -175,8 +254,14 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   {...register('email', {
                     setValueAs: trimValue,
                     required: t('home.validation.emailRequired'),
+                    maxLength: {
+                      value: CONTACT_FIELD_LIMITS.email,
+                      message: t('home.validation.emailMaxLength', {
+                        max: CONTACT_FIELD_LIMITS.email,
+                      }),
+                    },
                     pattern: {
-                      value: /^\S+@\S+\.\S+$/,
+                      value: CONTACT_EMAIL_PATTERN,
                       message: t('home.validation.emailInvalid'),
                     },
                   })}
@@ -221,10 +306,67 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                 {...register('message', {
                   setValueAs: trimValue,
                   required: t('home.validation.messageRequired'),
+                  maxLength: {
+                    value: CONTACT_FIELD_LIMITS.message,
+                    message: t('home.validation.messageMaxLength', {
+                      max: CONTACT_FIELD_LIMITS.message,
+                    }),
+                  },
                 })}
               />
             </ContactField>
-            <div className="flex justify-end pt-1">
+
+            <div
+              role="status"
+              aria-live="polite"
+              className={
+                draftState
+                  ? 'rounded-ui-md border border-ui-border bg-ui-success-surface p-3.5 text-sm text-ui-text'
+                  : 'sr-only'
+              }
+            >
+              {draftState && (
+                <>
+                  <p className="leading-6">{t('home.draftReady', { email: profile.email })}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button
+                      variant="secondary"
+                      onClick={() => void handleCopyDraft()}
+                      className="min-h-10 px-3.5 text-xs font-medium"
+                    >
+                      {draftState.copyStatus === 'copied' ? (
+                        <Check aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
+                      )}
+                      {t('home.copyMessage')}
+                    </Button>
+                    {draftState.copyStatus === 'copied' && (
+                      <span className="text-xs font-medium text-ui-success">
+                        {t('home.messageCopied')}
+                      </span>
+                    )}
+                    {draftState.copyStatus === 'failed' && (
+                      <span className="text-xs font-medium text-ui-error">
+                        {t('home.copyFailed', { email: profile.email })}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+              {canClearForm && (
+                <Button
+                  variant="secondary"
+                  onClick={handleClearForm}
+                  className="min-h-11 px-4 text-sm font-medium"
+                >
+                  <RotateCcw aria-hidden="true" focusable="false" className="h-4 w-4" />
+                  {t('home.clearForm')}
+                </Button>
+              )}
               <Button type="submit" className="min-h-11 px-5 text-sm font-medium">
                 {t('home.openEmailApp')}
                 <Send aria-hidden="true" focusable="false" className="h-4 w-4" />

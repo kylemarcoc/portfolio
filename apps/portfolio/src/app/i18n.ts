@@ -9,8 +9,7 @@ export const resources = { en, fil } as const;
 export const LANGUAGE_STORAGE_KEY = 'portfolio-language';
 
 function getInitialLanguage(): SupportedLanguage {
-  const savedLanguage = readStorageItem(LANGUAGE_STORAGE_KEY);
-  return savedLanguage === 'fil' ? 'fil' : 'en';
+  return normalizeLanguage(readStorageItem(LANGUAGE_STORAGE_KEY));
 }
 
 function syncDocumentLanguage(language: string) {

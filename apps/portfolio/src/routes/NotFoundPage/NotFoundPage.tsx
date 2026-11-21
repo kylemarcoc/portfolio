@@ -1,8 +1,18 @@
+import { useEffect } from 'react';
 import { LinkButton } from '@portfolio/ui/router';
 import { useTranslation } from 'react-i18next';
+import { profile } from '@/shared/content/portfolio-data';
 
 export default function NotFoundPage() {
   const { t } = useTranslation();
+  const pageTitle = t('notFound.pageTitle', {
+    name: `${profile.firstName} ${profile.lastName}`,
+  });
+
+  useEffect(() => {
+    document.title = pageTitle;
+  }, [pageTitle]);
+
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 lg:px-8">
       <div className="rounded-[2rem] border border-ui-border bg-ui-surface p-8 text-center shadow-ui-card">

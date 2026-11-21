@@ -4,20 +4,42 @@ import { useTranslation } from 'react-i18next';
 import AppHeader from './AppHeader';
 import AppFooter from './AppFooter';
 
+function getScrollBehavior(): ScrollBehavior {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+function findHashTarget(hash: string): HTMLElement | null {
+  if (!hash.startsWith('#') || hash.length <= 1) return null;
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return document.getElementById(hash.slice(1));
+  }
+}
+
 export default function AppLayout() {
   const { t } = useTranslation();
   const { pathname, hash } = useLocation();
   const navigationType = useNavigationType();
-  const previousPathnameRef = useRef(pathname);
+  const mainRef = useRef<HTMLElement>(null);
+  const previousLocationRef = useRef<{ pathname: string; hash: string } | null>(null);
 
   useEffect(() => {
-    if (previousPathnameRef.current === pathname) return;
-    previousPathnameRef.current = pathname;
+    const previous = previousLocationRef.current;
+    previousLocationRef.current = { pathname, hash };
 
-    if (navigationType === 'POP' || hash) return;
+    if (hash) {
+      const target = findHashTarget(hash);
+      if (target && (!previous || previous.pathname !== pathname || previous.hash !== hash)) {
+        target.scrollIntoView({ behavior: getScrollBehavior() });
+      }
+      return;
+    }
 
-    const shouldReduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+    if (!previous || previous.pathname === pathname || navigationType === 'POP') return;
+
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+    mainRef.current?.focus({ preventScroll: true });
   }, [pathname, hash, navigationType]);
 
   return (
@@ -29,7 +51,7 @@ export default function AppLayout() {
         {t('navigation.skipToContent')}
       </a>
       <AppHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+      <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>
       <AppFooter />

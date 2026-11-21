@@ -10,6 +10,7 @@ export const en = {
       switchToLight: 'Switch to light mode',
     },
     notFound: {
+      pageTitle: 'Page not found - {{name}}',
       title: 'Page not found',
       description: 'The page you requested does not exist.',
       home: 'Go home',
@@ -35,6 +36,7 @@ export const en = {
       },
     },
     home: {
+      pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',
       since2017: 'Since 2017',
       currentExperience: 'Currently at <company>{{company}}</company> as a <role>{{role}}</role>.',
@@ -69,14 +71,24 @@ export const en = {
       subjectOther: 'Something else',
       messagePlaceholder: 'Tell me about your project, opportunity, or idea…',
       openEmailApp: 'Open email app',
+      clearForm: 'Clear form',
+      copyMessage: 'Copy message',
+      messageCopied: 'Message copied to clipboard.',
+      copyFailed: 'Could not copy automatically. You can email {{email}} directly.',
+      draftReady:
+        'Your email draft for {{email}} is ready. If your email app did not open, copy the message below.',
+      draftTo: 'To',
       resumeLink: 'Resume (PDF)',
       opensInNewTab: 'Opens in a new tab',
       validation: {
         nameRequired: 'Enter your name.',
+        nameMaxLength: 'Name must be {{max}} characters or fewer.',
         emailRequired: 'Enter your email address.',
         emailInvalid: 'Enter a valid email address.',
+        emailMaxLength: 'Email address must be {{max}} characters or fewer.',
         subjectRequired: 'Choose a subject.',
         messageRequired: 'Enter a message.',
+        messageMaxLength: 'Message must be {{max}} characters or fewer.',
       },
     },
     footer: {

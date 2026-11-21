@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/app/i18n';
 import { contactCards, experiences, profile, skillGroups } from '@/shared/content/portfolio-data';
 import HomePage from './HomePage';
-import { buildContactMailtoUrl } from './contactMailto';
+import { buildContactDraft, buildContactMailtoUrl, CONTACT_FIELD_LIMITS } from './contactMailto';
 
 function renderHomePage() {
   return render(
@@ -19,6 +19,7 @@ function renderHomePage() {
 
 afterEach(async () => {
   cleanup();
+  document.title = '';
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await i18n.changeLanguage('en');
@@ -81,11 +82,14 @@ describe('HomePage', () => {
         ),
       ).toBeTruthy();
       expect(about.getByText(new RegExp(educationLocation))).toBeTruthy();
+      expect(about.getByRole('heading', { name: i18n.t('home.education'), level: 3 })).toBeTruthy();
+      expect(about.getByRole('heading', { name: i18n.t('home.expertise'), level: 3 })).toBeTruthy();
       for (const group of skillGroups) {
         expect(
-          about.getByRole('heading', { name: i18n.t(`portfolio.skills.${group.id}`), level: 3 }),
+          about.getByRole('heading', { name: i18n.t(`portfolio.skills.${group.id}`), level: 4 }),
         ).toBeTruthy();
       }
+      expect(document.title).toBe(`${profile.firstName} ${profile.lastName} - Portfolio`);
       expect(
         screen.getByText(
           (_, element) => element?.tagName === 'P' && element.textContent === kpmgDates,
@@ -133,6 +137,9 @@ describe('HomePage', () => {
     expect(resumeLink.getAttribute('target')).toBe('_blank');
     expect(resumeLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(within(hero).getAllByRole('link')).toHaveLength(2);
+    const portraitSource = hero.querySelector('picture > source');
+    expect(portraitSource?.getAttribute('media')).toBe('(max-width: 1023px)');
+    expect(portraitSource?.getAttribute('srcset')?.startsWith('data:image/gif;base64,')).toBe(true);
     expect(screen.getByRole('heading', { name: experiences[0].company })).toBeTruthy();
     const experienceSection = within(screen.getByRole('region', { name: 'Experience' }));
     expect(experienceSection.getAllByRole('article')).toHaveLength(experiences.length);
@@ -156,7 +163,7 @@ describe('HomePage', () => {
     const contact = within(screen.getByRole('region', { name: 'Contact' }));
     for (const card of contactCards) {
       const link = contact.getByRole('link', {
-        name: (name) => name.includes(card.value),
+        name: `${i18n.t(`portfolio.contact.${card.id}`)}: ${card.value}`,
       });
       expect(link.getAttribute('href')).toBe(card.href);
       expect(link.getAttribute('target')).toBe(card.href.startsWith('http') ? '_blank' : null);
@@ -217,18 +224,37 @@ describe('HomePage', () => {
     );
     const otherParams = new URLSearchParams(otherUrl.split('?')[1]);
     expect(otherParams.get('subject')).toBe('Something else — Kyle');
+
+    const fallbackDraft = buildContactDraft(
+      {
+        name: 'Kyle',
+        email: 'kyle@example.com',
+        subject: 'unknown-topic',
+        message: 'Hello',
+      },
+      (key) => i18n.t(key),
+      profile.email,
+    );
+    expect(fallbackDraft.subject).toBe('Project collaboration — Kyle');
+    expect(fallbackDraft.clipboardText).toBe(
+      `To: ${profile.email}\nSubject: Project collaboration — Kyle\n\nName: Kyle\nEmail: kyle@example.com\n\nHello`,
+    );
   });
 
-  it('validates whitespace, email format, and submits trimmed contact form details', async () => {
+  it('validates whitespace, email format, length limits, and submits trimmed contact form details with copy and reset controls', async () => {
     const assign = vi.fn();
+    const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('location', { assign });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
     renderHomePage();
 
-    const nameInput = screen.getByLabelText(/Name/);
-    const emailInput = screen.getByLabelText(/Email/);
-    const subjectSelect = screen.getByLabelText(/Subject/);
-    const messageInput = screen.getByLabelText(/Message/);
+    const nameInput = screen.getByLabelText(/Name/) as HTMLInputElement;
+    const emailInput = screen.getByLabelText(/Email/) as HTMLInputElement;
+    const subjectSelect = screen.getByLabelText(/Subject/) as HTMLSelectElement;
+    const messageInput = screen.getByLabelText(/Message/) as HTMLTextAreaElement;
     const submitButton = screen.getByRole('button', { name: 'Open email app' });
+
+    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull();
 
     fireEvent.change(nameInput, { target: { value: '   ' } });
     fireEvent.change(emailInput, { target: { value: '   ' } });
@@ -238,14 +264,33 @@ describe('HomePage', () => {
     expect(await screen.findByText('Enter your name.')).toBeTruthy();
     expect(screen.getByText('Enter your email address.')).toBeTruthy();
     expect(screen.getByText('Enter a message.')).toBeTruthy();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
     expect(nameInput.getAttribute('aria-invalid')).toBe('true');
     expect(nameInput.getAttribute('aria-describedby')).toBe('contact-name-error');
     expect(screen.getByLabelText(/Name/)).toBe(nameInput);
     expect(assign).not.toHaveBeenCalled();
 
-    fireEvent.change(emailInput, { target: { value: 'not-an-email' } });
+    fireEvent.change(emailInput, { target: { value: 'a@b@c.com' } });
     fireEvent.blur(emailInput);
     expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
+
+    fireEvent.change(nameInput, {
+      target: { value: 'a'.repeat(CONTACT_FIELD_LIMITS.name + 1) },
+    });
+    fireEvent.blur(nameInput);
+    expect(
+      await screen.findByText(`Name must be ${CONTACT_FIELD_LIMITS.name} characters or fewer.`),
+    ).toBeTruthy();
+
+    fireEvent.change(messageInput, {
+      target: { value: 'm'.repeat(CONTACT_FIELD_LIMITS.message + 1) },
+    });
+    fireEvent.blur(messageInput);
+    expect(
+      await screen.findByText(
+        `Message must be ${CONTACT_FIELD_LIMITS.message} characters or fewer.`,
+      ),
+    ).toBeTruthy();
 
     fireEvent.change(nameInput, { target: { value: '  Ana Cruz  ' } });
     fireEvent.change(emailInput, { target: { value: '  ana@example.com  ' } });
@@ -254,6 +299,8 @@ describe('HomePage', () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(nameInput.getAttribute('aria-invalid')).toBe('false');
+    expect(nameInput.hasAttribute('aria-describedby')).toBe(false);
     const submittedUrl = assign.mock.calls[0][0] as string;
     const submittedParams = new URLSearchParams(submittedUrl.split('?')[1]);
     expect(submittedUrl.startsWith(`mailto:${profile.email}?`)).toBe(true);
@@ -261,6 +308,57 @@ describe('HomePage', () => {
     expect(submittedParams.get('body')).toBe(
       'Name: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.',
     );
+
+    const statusRegion = screen.getByRole('status');
+    expect(statusRegion.textContent).toContain(
+      `Your email draft for ${profile.email} is ready. If your email app did not open, copy the message below.`,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText).toHaveBeenCalledWith(
+      `To: ${profile.email}\nSubject: Job opportunity — Ana Cruz\n\nName: Ana Cruz\nEmail: ana@example.com\n\nLet us collaborate.`,
+    );
+    expect(await screen.findByText('Message copied to clipboard.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear form' }));
+    expect(nameInput.value).toBe('');
+    expect(emailInput.value).toBe('');
+    expect(subjectSelect.value).toBe('collaboration');
+    expect(messageInput.value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Copy message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull();
+  });
+
+  it('handles clipboard failure and translates contact form feedback in Filipino', async () => {
+    const assign = vi.fn();
+    const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
+    vi.stubGlobal('location', { assign });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    renderHomePage();
+
+    await act(async () => {
+      await i18n.changeLanguage('fil');
+    });
+
+    fireEvent.change(screen.getByLabelText(/Pangalan/), { target: { value: 'Ana Cruz' } });
+    fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'ana@example.com' } });
+    fireEvent.change(screen.getByLabelText(/Mensahe/), {
+      target: { value: 'Usap tayo tungkol sa proyekto.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Buksan ang email app' }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('status').textContent).toContain(
+      `Handa na ang iyong email draft para sa ${profile.email}.`,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kopyahin ang mensahe' }));
+    expect(
+      await screen.findByText(
+        `Hindi awtomatikong makopya. Maaari kang mag-email nang direkta sa ${profile.email}.`,
+      ),
+    ).toBeTruthy();
   });
 
   it('reveals offscreen sections once and clears their state on unmount', () => {

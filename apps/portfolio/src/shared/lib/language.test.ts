@@ -5,8 +5,11 @@ describe('language helpers', () => {
   it('normalizes Filipino tags to fil and all other values to en', () => {
     expect(normalizeLanguage('fil')).toBe('fil');
     expect(normalizeLanguage('fil-PH')).toBe('fil');
+    expect(normalizeLanguage('FIL')).toBe('fil');
+    expect(normalizeLanguage('FIL-ph')).toBe('fil');
     expect(normalizeLanguage('en')).toBe('en');
     expect(normalizeLanguage('en-US')).toBe('en');
+    expect(normalizeLanguage('EN-us')).toBe('en');
     expect(normalizeLanguage(undefined)).toBe('en');
     expect(normalizeLanguage(null)).toBe('en');
   });
