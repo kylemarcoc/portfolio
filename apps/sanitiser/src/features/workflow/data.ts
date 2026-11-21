@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { getCloudClient, getStorage, rpc } from '../../server/db';
 import { hashToken, verifyToken } from '../../server/auth';
 import { jsonError } from '../../lib/http-responses';
+import { sessionSchema } from './schemas';
 import type { Mode, SessionRow, DocumentRow, JobRow } from './types';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -53,7 +54,7 @@ export async function requireSession(
   const token = request.headers
     .get('authorization')
     ?.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/)?.[1];
-  if (token) {
+  if (token && sessionSchema.shape.sessionId.safeParse(sessionId).success) {
     const { data, error } = await getCloudClient()
       .from('sanitiser_sessions')
       .select('*')

@@ -87,21 +87,67 @@ const PLACEHOLDER_KEYS = new Set([
   'your-public-anon-or-publishable-key',
 ]);
 
-function redactRealtimeDetail(detail: unknown): unknown {
+const REALTIME_SECRET_PARAM_PATTERN = /([?&](?:apikey|access_token)=)[^&\s]+/gi;
+const REALTIME_SECRET_KEYS = new Set(['access_token', 'apikey']);
+const MAX_REDACTION_DEPTH = 6;
+
+function redactRealtimeString(value: string): string {
+  return value.replace(REALTIME_SECRET_PARAM_PATTERN, '$1REDACTED');
+}
+
+function redactRealtimeDetail(
+  detail: unknown,
+  seen: WeakSet<object> = new WeakSet(),
+  depth = 0,
+): unknown {
   if (typeof detail === 'string') {
-    return detail.replace(/([?&]apikey=)[^&\s]+/gi, '$1REDACTED');
+    return redactRealtimeString(detail);
   }
-  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) {
+  if (detail instanceof Error) {
+    const redactedMessage = redactRealtimeString(detail.message);
+    if (redactedMessage === detail.message) {
+      return detail;
+    }
+    return `${detail.name}: ${redactedMessage}`;
+  }
+  if (!detail || typeof detail !== 'object') {
     return detail;
   }
-  const record = detail as Record<string, unknown>;
-  if (!('access_token' in record)) {
-    return record;
+  if (seen.has(detail) || depth >= MAX_REDACTION_DEPTH) {
+    return '[REDACTED]';
   }
-  return {
-    ...record,
-    access_token: 'REDACTED',
-  };
+  seen.add(detail);
+
+  if (Array.isArray(detail)) {
+    let changed = false;
+    const redactedItems = detail.map((item) => {
+      const next = redactRealtimeDetail(item, seen, depth + 1);
+      if (next !== item) {
+        changed = true;
+      }
+      return next;
+    });
+    return changed ? redactedItems : detail;
+  }
+
+  const record = detail as Record<string, unknown>;
+  let changed = false;
+  const redactedRecord: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (REALTIME_SECRET_KEYS.has(key.toLowerCase())) {
+      redactedRecord[key] = 'REDACTED';
+      if (value !== 'REDACTED') {
+        changed = true;
+      }
+      continue;
+    }
+    const next = redactRealtimeDetail(value, seen, depth + 1);
+    redactedRecord[key] = next;
+    if (next !== value) {
+      changed = true;
+    }
+  }
+  return changed ? redactedRecord : record;
 }
 
 function logRealtimeError(context: string, detail?: unknown): void {
@@ -109,7 +155,7 @@ function logRealtimeError(context: string, detail?: unknown): void {
     return;
   }
   if (detail !== undefined) {
-    console.error(`[tic-tac-toe] Supabase Realtime ${context}:`, detail);
+    console.error(`[tic-tac-toe] Supabase Realtime ${context}:`, redactRealtimeDetail(detail));
   } else {
     console.error(`[tic-tac-toe] Supabase Realtime ${context}`);
   }

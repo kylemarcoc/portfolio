@@ -275,6 +275,91 @@ describe('createSupabaseRoomTransport', () => {
     );
   });
 
+  it('redacts sensitive query parameters and tokens when logging dev channel errors', () => {
+    let subscribeCb: ((status: string, err?: unknown) => void) | undefined;
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const fakeChannel = {
+      on: vi.fn(() => fakeChannel),
+      subscribe: vi.fn((callback: (status: string, err?: unknown) => void) => {
+        subscribeCb = callback;
+        return fakeChannel;
+      }),
+      presenceState: vi.fn(() => ({})),
+      track: vi.fn(async () => 'ok'),
+      untrack: vi.fn(async () => 'ok'),
+      send: vi.fn(async () => 'ok'),
+    };
+
+    const fakeSupabase = {
+      channel: vi.fn(() => fakeChannel),
+      removeChannel: vi.fn(async () => 'ok'),
+    } as unknown as SupabaseClient;
+
+    const transport = createSupabaseRoomTransport({
+      readConfig: () => ({
+        url: 'https://demo.supabase.co',
+        publishableKey: 'sb_publishable_demo',
+      }),
+      clientFactory: () => fakeSupabase,
+    });
+
+    transport.connect({
+      roomCode: 'K7M9P2',
+      localParticipant: {
+        clientId: 'client-1',
+        rolePreference: 'host',
+        joinedAt: 100,
+        name: 'Kyle',
+        color: '#0f766e',
+      },
+      handlers: {
+        onSubscribed: vi.fn(),
+        onPresenceSync: vi.fn(),
+        onMove: vi.fn(),
+        onNewRound: vi.fn(),
+        onProfileUpdate: vi.fn(),
+        onSnapshot: vi.fn(),
+        onSnapshotRequest: vi.fn(),
+        onError: vi.fn(),
+      },
+    });
+
+    subscribeCb?.(
+      'CHANNEL_ERROR',
+      new Error('Socket failed: wss://demo.supabase.co/realtime?apikey=secret_key_123&vsn=1.0.0'),
+    );
+    const circularPayload: Record<string, unknown> = {
+      access_token: 'jwt_secret_456',
+      reason: 'timeout',
+      nested: {
+        apiKey: 'nested_key_789',
+        endpoint: 'wss://demo.supabase.co/realtime?access_token=nested_tok_000&vsn=1.0.0',
+      },
+    };
+    circularPayload.self = circularPayload;
+    subscribeCb?.('TIMED_OUT', circularPayload);
+
+    expect(errorSpy).toHaveBeenNthCalledWith(
+      1,
+      '[tic-tac-toe] Supabase Realtime channel error:',
+      'Error: Socket failed: wss://demo.supabase.co/realtime?apikey=REDACTED&vsn=1.0.0',
+    );
+    expect(errorSpy).toHaveBeenNthCalledWith(
+      2,
+      '[tic-tac-toe] Supabase Realtime subscription timed out:',
+      {
+        access_token: 'REDACTED',
+        reason: 'timeout',
+        nested: {
+          apiKey: 'REDACTED',
+          endpoint: 'wss://demo.supabase.co/realtime?access_token=REDACTED&vsn=1.0.0',
+        },
+        self: '[REDACTED]',
+      },
+    );
+  });
+
   it('defers guest presence tracking until explicitly admitted and skips untrack if never tracked', async () => {
     let subscribeCb: ((status: string) => void) | undefined;
 

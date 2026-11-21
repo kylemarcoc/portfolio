@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_noStore as noStore } from 'next/cache';
 import { getJob, getSessionDocument, latestAnalysis, reloadSession, requireSession } from './data';
 import { getStorage } from '../../server/db';
+import { jobSchema } from './schemas';
 import type { Finding } from './types';
 import { jsonError, jsonSuccess, isResponse } from '../../lib/http-responses';
 
@@ -15,7 +16,8 @@ export async function exportPdf(
     const session = await requireSession(request, sessionId);
     if (isResponse(session)) return session;
     const jobId = new URL(request.url).searchParams.get('jobId');
-    if (!jobId) return jsonError('Choose a completed PDF export.', 400);
+    if (!jobId || !jobSchema.shape.jobId.safeParse(jobId).success)
+      return jsonError('Choose a completed PDF export.', 400);
     const job = await getJob(session.id, jobId);
     if (!job || job.kind !== 'export' || job.status !== 'completed' || !job.result_json)
       return jsonError('The sanitised PDF is not ready to download.', 409);

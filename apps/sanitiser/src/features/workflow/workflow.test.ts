@@ -240,6 +240,31 @@ it('rejects malformed input before accessing any cloud service', async () => {
   expect(await approvalAction({ confirmed: false })).toMatchObject({ ok: false, status: 400 });
 });
 
+it('rejects malformed sessionId and jobId route parameters before querying the database', async () => {
+  const s = await session();
+  const invalidSession = await requireSession(request(s.token), 'not-a-uuid');
+  expect(invalidSession instanceof Response).toBe(true);
+  if (invalidSession instanceof Response) {
+    expect(invalidSession.status).toBe(401);
+  }
+  expect(
+    (
+      await uploadPdf(
+        request(s.token, { phase: 'prepare', filename: 'sample.pdf', size: 100 }),
+        context('not-a-uuid'),
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await exportPdf(
+        request(s.token, undefined, 'http://localhost/export?jobId=not-a-uuid'),
+        context(s.id),
+      )
+    ).status,
+  ).toBe(400);
+});
+
 it('returns the completed analysis revision when the job finishes during a poll', async () => {
   const s = await session();
   await upload(s);

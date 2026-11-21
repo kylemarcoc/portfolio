@@ -289,7 +289,8 @@ monorepo level:
   configs define routing and builds rather than a complete security-headers
   policy. Inventory live headers and verify approved CSP, framing, caching, and
   referrer behavior before enforcing a project-wide policy.
-- **CI workflow hardening:** Pin action references in
-  [deploy.yml](../.github/workflows/deploy.yml) to full commit SHAs with
-  `persist-credentials: false` (matching [ci.yml](../.github/workflows/ci.yml)),
-  and evaluate enabling hosted dependency review and secret scanning.
+- **CI workflow and hosted repository controls:** Both [ci.yml](../.github/workflows/ci.yml)
+  and [deploy.yml](../.github/workflows/deploy.yml) pin third-party actions to
+  full commit SHAs with `persist-credentials: false` on checkout. Evaluate
+  enabling hosted dependency review and secret scanning with push protection in
+  repository settings.
