@@ -184,6 +184,3 @@ Use short lowercase commit subjects. In the
 [pull request template](./.github/PULL_REQUEST_TEMPLATE.md), describe the
 change and user impact, record checks run, link any related issue, and include
 screenshots for visible UI changes.
-
-For AI-assisted development, start with [AGENTS.md](./AGENTS.md) and open the
-guides relevant to the task.
