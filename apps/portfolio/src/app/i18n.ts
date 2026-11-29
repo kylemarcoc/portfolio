@@ -1,7 +1,15 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { normalizeLanguage, type SupportedLanguage } from '@/shared/lib/language';
-import { readStorageItem, writeStorageItem } from '@/shared/lib/storage';
+import {
+  normalizeLanguage,
+  supportedLanguageSchema,
+  type SupportedLanguage,
+} from '@/shared/lib/language';
+import {
+  readStorageItem,
+  readValidatedStorageItem,
+  writeValidatedStorageItem,
+} from '@/shared/lib/storage';
 import { en } from './locales/en';
 import { fil } from './locales/fil';
 
@@ -9,6 +17,11 @@ export const resources = { en, fil } as const;
 export const LANGUAGE_STORAGE_KEY = 'portfolio-language';
 
 function getInitialLanguage(): SupportedLanguage {
+  const validated = readValidatedStorageItem(LANGUAGE_STORAGE_KEY, supportedLanguageSchema);
+  if (validated !== null) {
+    return validated;
+  }
+
   return normalizeLanguage(readStorageItem(LANGUAGE_STORAGE_KEY));
 }
 
@@ -19,7 +32,11 @@ function syncDocumentLanguage(language: string) {
 }
 
 export function persistLanguage(language: string) {
-  writeStorageItem(LANGUAGE_STORAGE_KEY, normalizeLanguage(language));
+  writeValidatedStorageItem(
+    LANGUAGE_STORAGE_KEY,
+    normalizeLanguage(language),
+    supportedLanguageSchema,
+  );
 }
 
 const initialLanguage = getInitialLanguage();

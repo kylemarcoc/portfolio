@@ -107,10 +107,12 @@ describe('HomePage', () => {
         const link = about.getByRole('link', { name: company });
         expect(link.getAttribute('href')).toBe(href);
         expect(link.getAttribute('target')).toBe('_blank');
-        expect(link.getAttribute('rel')).toBe('noreferrer');
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
         const describedBy = link.getAttribute('aria-describedby');
         expect(describedBy).toBeTruthy();
-        expect(document.getElementById(describedBy!)?.textContent).toBe(newTabHint);
+        expect(describedBy ? document.getElementById(describedBy)?.textContent : null).toBe(
+          newTabHint,
+        );
       }
     }
   });
@@ -135,6 +137,7 @@ describe('HomePage', () => {
       `${import.meta.env.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`,
     );
     expect(resumeLink.getAttribute('target')).toBe('_blank');
+    expect(resumeLink.getAttribute('rel')).toBe('noopener noreferrer');
     expect(resumeLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(within(hero).getAllByRole('link')).toHaveLength(2);
     const portraitSource = hero.querySelector('picture > source');
@@ -167,7 +170,9 @@ describe('HomePage', () => {
       });
       expect(link.getAttribute('href')).toBe(card.href);
       expect(link.getAttribute('target')).toBe(card.href.startsWith('http') ? '_blank' : null);
-      expect(link.getAttribute('rel')).toBe(card.href.startsWith('http') ? 'noreferrer' : null);
+      expect(link.getAttribute('rel')).toBe(
+        card.href.startsWith('http') ? 'noopener noreferrer' : null,
+      );
       link.focus();
       expect(document.activeElement).toBe(link);
     }
@@ -266,9 +271,22 @@ describe('HomePage', () => {
     expect(screen.getByText('Enter a message.')).toBeTruthy();
     expect(screen.queryAllByRole('alert')).toHaveLength(0);
     expect(nameInput.getAttribute('aria-invalid')).toBe('true');
-    expect(nameInput.getAttribute('aria-describedby')).toBe('contact-name-error');
+    const nameErrorId = nameInput.getAttribute('aria-describedby');
+    expect(nameErrorId).toBeTruthy();
+    expect(nameErrorId ? document.getElementById(nameErrorId)?.textContent : null).toBe(
+      'Enter your name.',
+    );
     expect(screen.getByLabelText(/Name/)).toBe(nameInput);
     expect(assign).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await i18n.changeLanguage('fil');
+    });
+    expect(await screen.findByText('Ilagay ang iyong pangalan.')).toBeTruthy();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(await screen.findByText('Enter your name.')).toBeTruthy();
 
     fireEvent.change(emailInput, { target: { value: 'a@b@c.com' } });
     fireEvent.blur(emailInput);

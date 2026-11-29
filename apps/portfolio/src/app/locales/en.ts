@@ -15,6 +15,11 @@ export const en = {
       description: 'The page you requested does not exist.',
       home: 'Go home',
     },
+    errorBoundary: {
+      title: 'Something went wrong',
+      description: 'This view encountered an unexpected error. Try again to reload the section.',
+      retry: 'Try again',
+    },
     about: {
       label: 'About',
       builtWith: 'Built with',

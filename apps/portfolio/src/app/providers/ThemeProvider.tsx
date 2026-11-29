@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
-import { readStorageItem, writeStorageItem } from '@/shared/lib/storage';
+import { z } from 'zod';
+import { readValidatedStorageItem, writeValidatedStorageItem } from '@/shared/lib/storage';
 import { ThemeContext } from './themeContext';
 
-type Theme = 'light' | 'dark';
+const themeSchema = z.enum(['light', 'dark']);
+type Theme = z.infer<typeof themeSchema>;
 
 type ThemePreference = {
   theme: Theme;
@@ -21,8 +23,8 @@ function getSystemTheme(): Theme {
 }
 
 function getInitialTheme(): ThemePreference {
-  const savedTheme = readStorageItem(THEME_STORAGE_KEY);
-  if (savedTheme === 'light' || savedTheme === 'dark') {
+  const savedTheme = readValidatedStorageItem(THEME_STORAGE_KEY, themeSchema);
+  if (savedTheme !== null) {
     return { theme: savedTheme, manualOverride: true };
   }
 
@@ -62,9 +64,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [isDark, theme]);
 
   const toggleTheme = useCallback(() => {
-    const nextTheme = isDark ? 'light' : 'dark';
+    const nextTheme: Theme = isDark ? 'light' : 'dark';
     setPreference({ theme: nextTheme, manualOverride: true });
-    writeStorageItem(THEME_STORAGE_KEY, nextTheme);
+    writeValidatedStorageItem(THEME_STORAGE_KEY, nextTheme, themeSchema);
   }, [isDark]);
 
   const value = useMemo(() => ({ isDark, toggleTheme }), [isDark, toggleTheme]);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { ArrowUpRight, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, RevealSection } from '@portfolio/ui';
+import { publicEnv } from '@/shared/config/env';
 import { profile } from '@/shared/content/portfolio-data';
 import { useScroll } from '@/shared/hooks/useScroll';
 
@@ -170,9 +171,9 @@ export function HeroSection({ newTabHintId }: { newTabHintId: string }) {
               />
             </Link>
             <Link
-              href={`${import.meta.env.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`}
+              href={`${publicEnv.BASE_URL}Kyle_Marco_Cabiling_Frontend_Engineer_Resume.pdf`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               aria-describedby={newTabHintId}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md border border-ui-border bg-ui-surface/80 px-5 text-sm font-medium text-ui-text! no-underline! transition-colors hover:border-ui-accent/50 hover:bg-ui-surface hover:text-ui-text! focus-visible:outline-offset-4! motion-reduce:transition-none"
             >
@@ -188,7 +189,7 @@ export function HeroSection({ newTabHintId }: { newTabHintId: string }) {
               srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
             />
             <img
-              src={`${import.meta.env.BASE_URL}images/profile.jpg`}
+              src={`${publicEnv.BASE_URL}images/profile.jpg`}
               alt={t('home.portraitAlt', { name: `${profile.firstName} ${profile.lastName}` })}
               width={768}
               height={512}

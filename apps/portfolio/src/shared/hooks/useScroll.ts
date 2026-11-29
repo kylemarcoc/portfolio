@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 export type ScrollPosition = {
   x: number;
@@ -126,18 +126,14 @@ function syncWindowListeners() {
  */
 export function useScroll(onScroll: ScrollCallback, options: UseScrollOptions = {}) {
   const { enabled = true, includeResize = true, immediate = true, syncKey } = options;
-  const onScrollRef = useRef<ScrollCallback>(onScroll);
-
-  useLayoutEffect(() => {
-    onScrollRef.current = onScroll;
-  });
+  const handleScroll = useEffectEvent(onScroll);
 
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
 
     const subscription: ScrollSubscription = {
       callback: (position) => {
-        onScrollRef.current(position);
+        handleScroll(position);
       },
       includeResize,
     };
@@ -153,6 +149,6 @@ export function useScroll(onScroll: ScrollCallback, options: UseScrollOptions = 
 
   useEffect(() => {
     if (!enabled || !immediate || typeof window === 'undefined') return;
-    onScrollRef.current(getScrollPosition());
+    handleScroll(getScrollPosition());
   }, [enabled, immediate, syncKey]);
 }

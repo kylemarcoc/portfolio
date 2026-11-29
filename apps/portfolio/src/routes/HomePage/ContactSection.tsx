@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -23,14 +23,8 @@ import {
   TextInput,
 } from '@portfolio/ui';
 import { contactCards, profile } from '@/shared/content/portfolio-data';
-import {
-  buildContactDraft,
-  CONTACT_EMAIL_PATTERN,
-  CONTACT_FIELD_LIMITS,
-  type ContactFormValues,
-} from './contactMailto';
-
-const trimValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+import { buildContactDraft, type ContactFormValues } from './contactMailto';
+import { createContactFormResolver } from './schemas/contactFormSchema';
 
 const DEFAULT_CONTACT_VALUES: ContactFormValues = {
   name: '',
@@ -86,18 +80,47 @@ function ContactField({
 
 /** Direct contact channels and validated mailto contact form section. */
 export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fieldIdPrefix = useId();
+  const nameFieldId = `${fieldIdPrefix}-name`;
+  const emailFieldId = `${fieldIdPrefix}-email`;
+  const subjectFieldId = `${fieldIdPrefix}-subject`;
+  const messageFieldId = `${fieldIdPrefix}-message`;
   const [draftState, setDraftState] = useState<SubmittedDraftState | null>(null);
+
+  const resolvedLanguage = i18n.resolvedLanguage ?? i18n.language;
+  const resolver = useMemo(
+    () =>
+      createContactFormResolver((key, options) =>
+        i18n.t(key, { ...options, lng: resolvedLanguage }),
+      ),
+    [i18n, resolvedLanguage],
+  );
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    trigger,
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<ContactFormValues>({
     mode: 'onBlur',
     defaultValues: DEFAULT_CONTACT_VALUES,
+    resolver,
   });
+
+  const previousLanguageRef = useRef(resolvedLanguage);
+  useEffect(() => {
+    if (previousLanguageRef.current === resolvedLanguage) {
+      return;
+    }
+    previousLanguageRef.current = resolvedLanguage;
+
+    const erroredFields = Object.keys(errors) as Array<keyof ContactFormValues>;
+    if (erroredFields.length > 0) {
+      void trigger(erroredFields);
+    }
+  }, [errors, resolvedLanguage, trigger]);
 
   const hasErrors = Object.keys(errors).length > 0;
   const canClearForm = isDirty || hasErrors || draftState !== null;
@@ -112,7 +135,8 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
     try {
       window.location.assign(draft.mailtoUrl);
     } catch {
-      // Keep the confirmation panel and clipboard fallback visible if mailto navigation fails.
+      // Browsers or embedded webviews without a registered mailto handler may throw;
+      // keep the confirmation panel and clipboard fallback visible for manual copying.
     }
   };
 
@@ -174,7 +198,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   key={card.id}
                   href={card.href}
                   target={isExternal ? '_blank' : undefined}
-                  rel={isExternal ? 'noreferrer' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
                   aria-describedby={isExternal ? newTabHintId : undefined}
                   className="group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text! no-underline! transition-colors hover:border-ui-border/80 hover:bg-ui-surface/80 hover:text-ui-text! focus-visible:outline-offset-2! motion-reduce:transition-none"
                 >
@@ -224,72 +248,44 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
 
           <form className="space-y-4" noValidate onSubmit={handleSubmit(handleContactSubmit)}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <ContactField id="contact-name" label={t('home.name')} error={errors.name?.message}>
+              <ContactField id={nameFieldId} label={t('home.name')} error={errors.name?.message}>
                 <TextInput
-                  id="contact-name"
+                  id={nameFieldId}
                   autoComplete="name"
-                  aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                  aria-describedby={errors.name ? `${nameFieldId}-error` : undefined}
                   aria-invalid={Boolean(errors.name)}
                   className="mt-2 min-h-11"
                   placeholder={t('home.namePlaceholder')}
                   required
-                  {...register('name', {
-                    setValueAs: trimValue,
-                    required: t('home.validation.nameRequired'),
-                    maxLength: {
-                      value: CONTACT_FIELD_LIMITS.name,
-                      message: t('home.validation.nameMaxLength', {
-                        max: CONTACT_FIELD_LIMITS.name,
-                      }),
-                    },
-                  })}
+                  {...register('name')}
                 />
               </ContactField>
-              <ContactField
-                id="contact-email"
-                label={t('home.email')}
-                error={errors.email?.message}
-              >
+              <ContactField id={emailFieldId} label={t('home.email')} error={errors.email?.message}>
                 <TextInput
-                  id="contact-email"
+                  id={emailFieldId}
                   autoComplete="email"
-                  aria-describedby={errors.email ? 'contact-email-error' : undefined}
+                  aria-describedby={errors.email ? `${emailFieldId}-error` : undefined}
                   aria-invalid={Boolean(errors.email)}
                   className="mt-2 min-h-11"
                   placeholder={t('home.emailPlaceholder')}
                   required
                   type="email"
-                  {...register('email', {
-                    setValueAs: trimValue,
-                    required: t('home.validation.emailRequired'),
-                    maxLength: {
-                      value: CONTACT_FIELD_LIMITS.email,
-                      message: t('home.validation.emailMaxLength', {
-                        max: CONTACT_FIELD_LIMITS.email,
-                      }),
-                    },
-                    pattern: {
-                      value: CONTACT_EMAIL_PATTERN,
-                      message: t('home.validation.emailInvalid'),
-                    },
-                  })}
+                  {...register('email')}
                 />
               </ContactField>
             </div>
             <ContactField
-              id="contact-subject"
+              id={subjectFieldId}
               label={t('home.subject')}
               error={errors.subject?.message}
             >
               <Dropdown
-                id="contact-subject"
-                aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
+                id={subjectFieldId}
+                aria-describedby={errors.subject ? `${subjectFieldId}-error` : undefined}
                 aria-invalid={Boolean(errors.subject)}
                 className="mt-2"
                 required
-                {...register('subject', {
-                  required: t('home.validation.subjectRequired'),
-                })}
+                {...register('subject')}
               >
                 <DropdownOption value="collaboration">
                   {t('home.subjectCollaboration')}
@@ -299,28 +295,19 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
               </Dropdown>
             </ContactField>
             <ContactField
-              id="contact-message"
+              id={messageFieldId}
               label={t('home.message')}
               error={errors.message?.message}
             >
               <TextArea
-                id="contact-message"
-                aria-describedby={errors.message ? 'contact-message-error' : undefined}
+                id={messageFieldId}
+                aria-describedby={errors.message ? `${messageFieldId}-error` : undefined}
                 aria-invalid={Boolean(errors.message)}
                 className="mt-2 min-h-28"
                 placeholder={t('home.messagePlaceholder')}
                 required
                 rows={4}
-                {...register('message', {
-                  setValueAs: trimValue,
-                  required: t('home.validation.messageRequired'),
-                  maxLength: {
-                    value: CONTACT_FIELD_LIMITS.message,
-                    message: t('home.validation.messageMaxLength', {
-                      max: CONTACT_FIELD_LIMITS.message,
-                    }),
-                  },
-                })}
+                {...register('message')}
               />
             </ContactField>
 
@@ -375,7 +362,11 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   {t('home.clearForm')}
                 </Button>
               )}
-              <Button type="submit" className="min-h-11 px-5 text-sm font-medium">
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="min-h-11 px-5 text-sm font-medium"
+              >
                 {t('home.openEmailApp')}
                 <Send aria-hidden="true" focusable="false" className="h-4 w-4" />
               </Button>

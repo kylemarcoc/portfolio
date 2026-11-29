@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { HomePage, NotFoundPage } from '@/routes';
+import HomePage from '@/routes/HomePage/HomePage';
+import NotFoundPage from '@/routes/NotFoundPage/NotFoundPage';
+import { publicEnv } from '@/shared/config/env';
 import AppLayout from '../layout/AppLayout';
 
 function AppRouter() {
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <BrowserRouter basename={publicEnv.BASE_URL}>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />

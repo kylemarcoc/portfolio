@@ -1,4 +1,8 @@
-export type SupportedLanguage = 'en' | 'fil';
+import { z } from 'zod';
+
+export const supportedLanguageSchema = z.enum(['en', 'fil']);
+
+export type SupportedLanguage = z.infer<typeof supportedLanguageSchema>;
 
 /** Normalizes any i18next or stored language tag to a supported portfolio language. */
 export function normalizeLanguage(language?: string | null): SupportedLanguage {

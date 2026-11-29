@@ -15,7 +15,7 @@ export function EmployerLink({
     <Link
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       aria-describedby={describedBy}
       className="w-fit font-medium text-ui-accent! decoration-ui-accent/70 hover:text-ui-accent-hover! hover:decoration-ui-accent-hover! focus-visible:outline-offset-4!"
     >

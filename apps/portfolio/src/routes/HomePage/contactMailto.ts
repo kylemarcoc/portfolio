@@ -1,17 +1,10 @@
-export type ContactFormValues = {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
+import { CONTACT_FIELD_LIMITS, type ContactFormValues } from './schemas/contactFormSchema';
+
+export { CONTACT_FIELD_LIMITS, type ContactFormValues };
+
+export type ContactDraftInput = {
+  readonly [Key in keyof ContactFormValues]: string;
 };
-
-export const CONTACT_FIELD_LIMITS = {
-  name: 100,
-  email: 254,
-  message: 1200,
-} as const;
-
-export const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SUBJECT_KEYS: Record<string, string> = {
   collaboration: 'home.subjectCollaboration',
@@ -28,7 +21,7 @@ export type ContactDraft = {
 };
 
 export function buildContactDraft(
-  formData: FormData | ContactFormValues,
+  formData: FormData | ContactDraftInput,
   translate: (key: string) => string,
   recipient: string,
 ): ContactDraft {
@@ -54,7 +47,7 @@ export function buildContactDraft(
 }
 
 export function buildContactMailtoUrl(
-  formData: FormData | ContactFormValues,
+  formData: FormData | ContactDraftInput,
   translate: (key: string) => string,
   recipient: string,
 ) {

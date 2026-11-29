@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@portfolio/ui';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
+import { PageContainer } from '@/shared/components/PageContainer';
 import AppHeader from './AppHeader';
 import AppFooter from './AppFooter';
 
@@ -12,8 +15,11 @@ function findHashTarget(hash: string): HTMLElement | null {
   if (!hash.startsWith('#') || hash.length <= 1) return null;
   try {
     return document.getElementById(decodeURIComponent(hash.slice(1)));
-  } catch {
-    return document.getElementById(hash.slice(1));
+  } catch (error) {
+    if (error instanceof URIError) {
+      return document.getElementById(hash.slice(1));
+    }
+    throw error;
   }
 }
 
@@ -52,7 +58,36 @@ export default function AppLayout() {
       </a>
       <AppHeader />
       <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <Outlet />
+        <ErrorBoundary
+          resetKeys={[pathname]}
+          fallback={({ resetErrorBoundary }) => (
+            <PageContainer className="py-16 sm:py-24">
+              <div
+                role="alert"
+                className="mx-auto max-w-xl rounded-ui-lg border border-ui-border bg-ui-surface p-6 shadow-ui-card sm:p-8"
+              >
+                <h1 className="font-sans text-2xl font-semibold tracking-tight text-ui-text">
+                  {t('errorBoundary.title')}
+                </h1>
+                <p className="mt-2 text-sm leading-6 text-ui-text-muted">
+                  {t('errorBoundary.description')}
+                </p>
+                <div className="mt-6">
+                  <Button
+                    onClick={resetErrorBoundary}
+                    className="min-h-11 px-5 text-sm font-medium"
+                  >
+                    {t('errorBoundary.retry')}
+                  </Button>
+                </div>
+              </div>
+            </PageContainer>
+          )}
+        >
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <AppFooter />
     </div>

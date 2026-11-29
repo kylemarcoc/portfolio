@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Footer, Link } from '@portfolio/ui';
 import { PageContainer } from '@/shared/components/PageContainer';
+import { publicEnv } from '@/shared/config/env';
 import { profile } from '@/shared/content/portfolio-data';
 
 const technologies = ['React', 'React Hook Form', 'TypeScript', 'Vite', 'Tailwind CSS'];
-const TIC_TAC_TOE_URL = `${import.meta.env.BASE_URL}tic-tac-toe/`;
+const TIC_TAC_TOE_URL = `${publicEnv.BASE_URL}tic-tac-toe/`;
 
 export default function AppFooter() {
   const { t } = useTranslation();

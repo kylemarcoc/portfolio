@@ -5,7 +5,11 @@ import { useTheme } from './themeContext';
 
 function ThemeToggle() {
   const { isDark, toggleTheme } = useTheme();
-  return <button onClick={toggleTheme}>{isDark ? 'Use light theme' : 'Use dark theme'}</button>;
+  return (
+    <button type="button" onClick={toggleTheme}>
+      {isDark ? 'Use light theme' : 'Use dark theme'}
+    </button>
+  );
 }
 
 function renderThemeToggle() {

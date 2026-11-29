@@ -21,21 +21,27 @@ Run commands from the repository root (use `npm.cmd` if PowerShell blocks
 | Preview    | `npm run preview`                               | <http://localhost:4173/portfolio/> |
 
 Vite binds strictly to port `5173` for dev and `4173` for preview
-([vite.config.js](vite.config.js)). Build before previewing. The portfolio runs
+([vite.config.ts](vite.config.ts)). Build before previewing. The portfolio runs
 locally without an environment file.
 
 ## Source structure and conventions
 
 - `src/app/`: bootstrap, [router](src/app/router/index.tsx) (declarative
-  `BrowserRouter` with `basename={import.meta.env.BASE_URL}`),
+  `BrowserRouter` with `basename={publicEnv.BASE_URL}`),
   [AppLayout](src/app/layout/AppLayout.tsx),
+  [AppProviders](src/app/providers/AppProviders.tsx),
   [ThemeProvider](src/app/providers/ThemeProvider.tsx), `i18next` setup,
   [locale files](src/app/locales/), and global styles (`src/app/styles/globals.css`).
 - `src/routes/`: page composition and colocated tests (`HomePage`,
-  `NotFoundPage`). Home sections live beside `HomePage`.
+  `NotFoundPage`), plus the localized Zod contact form schema in
+  [contactFormSchema.ts](src/routes/HomePage/schemas/contactFormSchema.ts). Home
+  sections live beside `HomePage`.
 - `src/shared/`: app-local shared code independent of routes —
+  [ErrorBoundary](src/shared/components/ErrorBoundary.tsx),
   [PageContainer](src/shared/components/PageContainer.tsx),
-  [portfolio-data.ts](src/shared/content/portfolio-data.ts), and language and
+  [env.ts](src/shared/config/env.ts),
+  [portfolio-data.ts](src/shared/content/portfolio-data.ts),
+  [useScroll.ts](src/shared/hooks/useScroll.ts), and Zod-validated language and
   storage helpers in `src/shared/lib/`.
 
 ### App-specific rules to preserve
@@ -64,9 +70,10 @@ locally without an environment file.
   widths where the portrait is hidden. Verify narrow and wide asset requests
   when changing it.
 - **Contact form:** [ContactSection](src/routes/HomePage/ContactSection.tsx)
-  uses React Hook Form with inline field rules and opens an encoded `mailto:`
-  draft to the configured recipient (tested at `location.assign` in
-  [HomePage.test.tsx](src/routes/HomePage/HomePage.test.tsx)).
+  uses React Hook Form with a localized Zod schema resolver
+  ([contactFormSchema.ts](src/routes/HomePage/schemas/contactFormSchema.ts)) and
+  opens an encoded `mailto:` draft to the configured recipient (tested at
+  `location.assign` in [HomePage.test.tsx](src/routes/HomePage/HomePage.test.tsx)).
 
 ## Deployment and release checks
 

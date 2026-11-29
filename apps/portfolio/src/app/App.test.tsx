@@ -1,12 +1,16 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { publicEnv } from '@/shared/config/env';
 import App from './App';
 import i18n, { LANGUAGE_STORAGE_KEY } from './i18n';
+import AppLayout from './layout/AppLayout';
 import { AppProviders } from './providers/AppProviders';
 
 afterEach(async () => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState({}, '', '/');
   document.documentElement.classList.remove('dark');
   delete document.documentElement.dataset.uiTheme;
@@ -227,5 +231,67 @@ describe('App shared UI integration', () => {
     expect(homeLink.getAttribute('data-brand-state')).toBe('hidden');
     expect(heroText?.getAttribute('data-dock-state')).toBe('idle');
     expect(heroText?.style.opacity).toBe('');
+  });
+
+  it('isolates route render errors inside the shell with bilingual recovery and navigation reset', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    let shouldCrash = true;
+
+    function CrashableRoute() {
+      if (shouldCrash) {
+        throw new Error('Internal failure https://internal.example/secret-stack');
+      }
+      return <h1>Recovered route content</h1>;
+    }
+
+    render(
+      <AppProviders>
+        <MemoryRouter
+          basename={publicEnv.BASE_URL}
+          initialEntries={[`${publicEnv.BASE_URL}broken`]}
+        >
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route index element={<Link to="/broken">Revisit broken</Link>} />
+              <Route path="broken" element={<CrashableRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AppProviders>,
+    );
+
+    const header = screen.getByRole('banner');
+    const footer = screen.getByRole('contentinfo');
+    const alert = screen.getByRole('alert');
+    expect(header).toBeTruthy();
+    expect(footer).toBeTruthy();
+    expect(within(alert).getByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
+    expect(alert.textContent).not.toContain('secret-stack');
+
+    fireEvent.change(within(header).getByRole('combobox', { name: 'Language' }), {
+      target: { value: 'fil' },
+    });
+    expect(
+      await within(alert).findByRole('heading', { name: 'May nangyaring problema' }),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      within(header).getByRole('link', { name: 'Kyle Marco Cabiling, pumunta sa home page' }),
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Revisit broken' }));
+    expect(
+      within(screen.getByRole('alert')).getByRole('heading', { name: 'May nangyaring problema' }),
+    ).toBeTruthy();
+
+    shouldCrash = false;
+    fireEvent.click(
+      within(screen.getByRole('alert')).getByRole('button', { name: 'Subukan muli' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Recovered route content' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    consoleError.mockRestore();
   });
 });

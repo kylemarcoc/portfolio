@@ -25,6 +25,12 @@ export const fil: LocaleShape<typeof en> = {
       description: 'Wala ang pahinang hiniling mo.',
       home: 'Bumalik sa home',
     },
+    errorBoundary: {
+      title: 'May nangyaring problema',
+      description:
+        'Nagkaroon ng hindi inaasahang aberya sa pahinang ito. Subukan muli upang maibalik ang nilalaman.',
+      retry: 'Subukan muli',
+    },
     about: {
       label: 'Tungkol',
       builtWith: 'Ginamit na teknolohiya',
