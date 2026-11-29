@@ -87,6 +87,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
   const subjectFieldId = `${fieldIdPrefix}-subject`;
   const messageFieldId = `${fieldIdPrefix}-message`;
   const [draftState, setDraftState] = useState<SubmittedDraftState | null>(null);
+  const draftRevisionRef = useRef(0);
 
   const resolvedLanguage = i18n.resolvedLanguage ?? i18n.language;
   const resolver = useMemo(
@@ -127,11 +128,11 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
 
   const handleContactSubmit = (values: ContactFormValues) => {
     const draft = buildContactDraft(values, (key) => t(key), profile.email);
-    setDraftState((current) => ({
-      revision: (current?.revision ?? 0) + 1,
+    setDraftState({
+      revision: ++draftRevisionRef.current,
       values,
       copyStatus: 'idle',
-    }));
+    });
     try {
       window.location.assign(draft.mailtoUrl);
     } catch {
@@ -246,7 +247,11 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
             </div>
           </div>
 
-          <form className="space-y-4" noValidate onSubmit={handleSubmit(handleContactSubmit)}>
+          <form
+            className="space-y-4"
+            noValidate
+            onSubmit={(event) => void handleSubmit(handleContactSubmit)(event)}
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <ContactField id={nameFieldId} label={t('home.name')} error={errors.name?.message}>
                 <TextInput

@@ -348,6 +348,44 @@ describe('HomePage', () => {
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 
+  it.each(['succeeds', 'fails'])(
+    'keeps feedback on the active draft when an earlier clipboard write %s',
+    async (outcome) => {
+      const assign = vi.fn();
+      let completeCopy!: () => void;
+      const firstCopy = new Promise<void>((resolve, reject) => {
+        completeCopy =
+          outcome === 'succeeds' ? resolve : () => reject(new Error('Permission denied'));
+      });
+      const writeText = vi.fn().mockReturnValueOnce(firstCopy).mockResolvedValue(undefined);
+      vi.stubGlobal('location', { assign });
+      vi.stubGlobal('navigator', { clipboard: { writeText } });
+      renderHomePage();
+
+      const submitDraft = (name: string, message: string) => {
+        fireEvent.change(screen.getByLabelText(/Name/), { target: { value: name } });
+        fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'ana@example.com' } });
+        fireEvent.change(screen.getByLabelText(/Message/), { target: { value: message } });
+        fireEvent.click(screen.getByRole('button', { name: 'Open email app' }));
+      };
+
+      submitDraft('Ana', 'First draft');
+      fireEvent.click(await screen.findByRole('button', { name: 'Copy draft' }));
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('First draft'));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      submitDraft('Bob', 'Second draft');
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
+
+      await act(async () => completeCopy());
+      expect(screen.queryByText('Copied to clipboard.')).toBeNull();
+      expect(screen.queryByText(/Clipboard access failed/)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Copy draft' }));
+      expect(await screen.findByText('Copied to clipboard.')).toBeTruthy();
+      expect(writeText).toHaveBeenNthCalledWith(2, expect.stringContaining('Second draft'));
+    },
+  );
+
   it('handles clipboard failure and translates contact form feedback in Filipino', async () => {
     const assign = vi.fn();
     const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
