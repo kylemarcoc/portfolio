@@ -320,6 +320,22 @@ export function parsePersistedOnlineRoomSession(
       ? parsed.visibility
       : undefined;
 
+  const latestMatch = matchHistory[0];
+  const pendingResult = isRecord(parsed.pendingGuestResult) ? parsed.pendingGuestResult : null;
+  const pendingGuestResult =
+    rolePreference === 'guest' &&
+    moveLog[moveLog.length - 1]?.mark === 'O' &&
+    latestMatch?.mode === 'online' &&
+    latestMatch.totalMoves === moveLog.length &&
+    pendingResult?.matchId === latestMatch.id
+      ? { matchId: latestMatch.id }
+      : undefined;
+  const evictedMatch =
+    pendingGuestResult && pendingResult && matchHistory.length === MAX_MATCH_HISTORY_ITEMS
+      ? parseMatchRecord(pendingResult.evictedMatch)
+      : null;
+  const oldestMatch = matchHistory[matchHistory.length - 1];
+
   return {
     roomCode,
     rolePreference,
@@ -330,6 +346,16 @@ export function parsePersistedOnlineRoomSession(
     board: parsed.board.map(parseCellValue),
     moveLog,
     matchHistory,
+    ...(pendingGuestResult
+      ? {
+          pendingGuestResult: {
+            ...pendingGuestResult,
+            ...(evictedMatch && oldestMatch && evictedMatch.gameNumber < oldestMatch.gameNumber
+              ? { evictedMatch }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 

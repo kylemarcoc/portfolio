@@ -60,6 +60,11 @@ export interface PersistedTicTacToeState {
   matchHistory: readonly MatchRecord[];
 }
 
+export interface PendingGuestResult {
+  matchId: string;
+  evictedMatch?: MatchRecord;
+}
+
 export interface PersistedOnlineRoomSession {
   roomCode: string;
   rolePreference: OnlineRolePreference;
@@ -70,6 +75,7 @@ export interface PersistedOnlineRoomSession {
   board: BoardState;
   moveLog: readonly MoveRecord[];
   matchHistory: readonly MatchRecord[];
+  pendingGuestResult?: PendingGuestResult;
 }
 
 export type OnlineRolePreference = 'host' | 'guest';

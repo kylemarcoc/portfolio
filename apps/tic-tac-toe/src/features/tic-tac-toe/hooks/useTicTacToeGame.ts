@@ -12,6 +12,7 @@ import {
   DEFAULT_PLAYER2_COLOR,
   MAX_MATCH_HISTORY_ITEMS,
   ONLINE_HOST_RECONNECT_GRACE_MS,
+  ONLINE_HOST_SNAPSHOT_TIMEOUT_MS,
   PLAYER_NAME_MAX_LENGTH,
 } from '../constants/game-config';
 import type {
@@ -29,6 +30,7 @@ import type {
   OnlineRolePreference,
   OnlineRoomState,
   OnlineRoomVisibility,
+  PendingGuestResult,
   PersistedOnlineRoomSession,
   PersistedTicTacToeState,
   PlayerConfig,
@@ -87,6 +89,7 @@ interface InternalOnlineState {
   localSeat: PlayerRole | null;
   hostParticipant: OnlineParticipant | null;
   guestParticipant: OnlineParticipant | null;
+  awaitingHostSnapshot: boolean;
   roundSeq: number;
   startingMark: PlayerMark;
 }
@@ -97,6 +100,7 @@ interface InternalGameState extends PersistedTicTacToeState {
   lastMove: { index: number; nonce: number } | null;
   moveNonce: number;
   roundResetNonce: number;
+  pendingGuestResult: PendingGuestResult | null;
   online: InternalOnlineState;
 }
 
@@ -146,7 +150,8 @@ type GameAction =
       localSeat: PlayerRole | null;
     }
   | { type: 'ONLINE_OPPONENT_PROFILE'; profile: OnlineProfileMessage }
-  | { type: 'ONLINE_SYNC_SNAPSHOT'; snapshot: OnlineSnapshotMessage }
+  | { type: 'ONLINE_SYNC_SNAPSHOT'; snapshot: OnlineSnapshotMessage; joinNonce: number }
+  | { type: 'ONLINE_SNAPSHOT_TIMEOUT'; joinNonce: number; hostClientId: string }
   | { type: 'ONLINE_ERROR'; errorCode: OnlineConnectionErrorCode }
   | { type: 'ONLINE_CLEAR_ERROR' }
   | { type: 'ONLINE_RECONNECT' }
@@ -254,6 +259,7 @@ function createInitialOnlineState(
     localSeat: null,
     hostParticipant: null,
     guestParticipant: null,
+    awaitingHostSnapshot: false,
     roundSeq: 1,
     startingMark,
   };
@@ -288,6 +294,7 @@ function createInitialState({
         : null,
       moveNonce,
       roundResetNonce: 0,
+      pendingGuestResult: resumedSession.pendingGuestResult ?? null,
       online: {
         ...createInitialOnlineState(
           resumedSession.roomCode,
@@ -298,6 +305,7 @@ function createInitialState({
           resumedSession.visibility ?? 'public',
         ),
         localSeat: resumedSession.rolePreference === 'host' ? 'player1' : 'player2',
+        awaitingHostSnapshot: resumedSession.rolePreference === 'guest',
         roundSeq: resumedSession.roundSeq,
       },
     };
@@ -315,6 +323,7 @@ function createInitialState({
     lastMove: null,
     moveNonce: 0,
     roundResetNonce: 0,
+    pendingGuestResult: null,
     online: createInitialOnlineState(null, initialRoomCode ? 'guest' : 'host', 0, initialRoomCode),
   };
 }
@@ -325,6 +334,7 @@ function resetBoardFields(state: InternalGameState): InternalGameState {
     board: createEmptyBoard(),
     moveLog: [],
     lastMove: null,
+    pendingGuestResult: null,
   };
 }
 
@@ -366,6 +376,7 @@ function appendMoveToState(
   const nextMoveLog = [...state.moveLog, nextMove];
   const nextEval = evaluateBoard(nextBoard);
   let nextMatchHistory = state.matchHistory;
+  let pendingGuestResult = state.pendingGuestResult;
 
   if (nextEval.status !== 'playing') {
     const winnerRole: PlayerRole | 'draw' =
@@ -400,6 +411,10 @@ function appendMoveToState(
     };
 
     nextMatchHistory = [newRecord, ...state.matchHistory].slice(0, MAX_MATCH_HISTORY_ITEMS);
+    if (state.mode === 'online' && state.online.localSeat === 'player2' && mark === 'O') {
+      const evictedMatch = state.matchHistory[MAX_MATCH_HISTORY_ITEMS - 1];
+      pendingGuestResult = { matchId, ...(evictedMatch ? { evictedMatch } : {}) };
+    }
   }
 
   return {
@@ -409,6 +424,7 @@ function appendMoveToState(
     lastMove: { index, nonce: nextNonce },
     moveNonce: nextNonce,
     matchHistory: nextMatchHistory,
+    pendingGuestResult,
     online:
       roundSeq || startingMark
         ? {
@@ -440,6 +456,12 @@ function canApplyOnlineMove(state: InternalGameState, move: OnlineMoveMessage): 
   }
   return (
     state.moveLog.length === 0 && move.moveNumber === 1 && move.roundSeq > state.online.roundSeq
+  );
+}
+
+function matchesMovePrefix(prefix: readonly MoveRecord[], moves: readonly MoveRecord[]): boolean {
+  return prefix.every(
+    (move, index) => moves[index]?.cellIndex === move.cellIndex && moves[index].mark === move.mark,
   );
 }
 
@@ -631,7 +653,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     }
 
     case 'CLEAR_HISTORY': {
-      return { ...state, matchHistory: [] };
+      return { ...state, matchHistory: [], pendingGuestResult: null };
     }
 
     case 'ONLINE_CONNECTING': {
@@ -688,7 +710,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
           ...state,
           online: {
             ...state.online,
-            status: hasBoth ? 'connected' : 'connecting',
+            status: hasBoth && !state.online.awaitingHostSnapshot ? 'connected' : 'connecting',
             errorCode: null,
           },
         };
@@ -711,6 +733,11 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         return state;
       }
       const hasOpponent = action.host !== null && action.guest !== null;
+      const status = state.online.awaitingHostSnapshot
+        ? 'connecting'
+        : hasOpponent
+          ? 'connected'
+          : 'waiting';
       const resolvedSeat =
         action.localSeat ??
         (action.host === null && action.guest === null ? state.online.localSeat : null);
@@ -725,7 +752,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
         ...state,
         online: {
           ...state.online,
-          status: hasOpponent ? 'connected' : 'waiting',
+          status,
           errorCode: null,
           hostParticipant: action.host,
           guestParticipant: action.guest,
@@ -762,48 +789,100 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
     }
 
     case 'ONLINE_SYNC_SNAPSHOT': {
-      if (state.mode !== 'online' || state.online.localSeat !== 'player2') {
+      const { snapshot, joinNonce } = action;
+      const { online } = state;
+      if (
+        state.mode !== 'online' ||
+        online.status === 'error' ||
+        online.localSeat !== 'player2' ||
+        online.hostParticipant?.clientId !== snapshot.clientId ||
+        online.guestParticipant === null ||
+        online.joinNonce !== joinNonce ||
+        snapshot.roundSeq < online.roundSeq
+      ) {
         return state;
       }
-      const { snapshot } = action;
+
+      const isSameRound = snapshot.roundSeq === online.roundSeq;
       const isSameRoundEmptyStartingMarkSync =
-        snapshot.roundSeq === state.online.roundSeq &&
+        isSameRound &&
         state.moveLog.length === 0 &&
         snapshot.moveLog.length === 0 &&
-        snapshot.startingMark !== state.online.startingMark;
+        snapshot.startingMark !== online.startingMark;
+      const matchingRound = isSameRound && snapshot.startingMark === online.startingMark;
+      const confirmsLocalBoard =
+        online.awaitingHostSnapshot &&
+        matchingRound &&
+        snapshot.moveLog.length === state.moveLog.length &&
+        matchesMovePrefix(snapshot.moveLog, state.moveLog) &&
+        snapshot.board.every((cell, index) => cell === state.board[index]);
+      const lastLocalMove = state.moveLog[state.moveLog.length - 1];
+      const restoresHostBoard =
+        online.awaitingHostSnapshot &&
+        matchingRound &&
+        lastLocalMove?.mark === 'O' &&
+        snapshot.moveLog.length === state.moveLog.length - 1 &&
+        matchesMovePrefix(snapshot.moveLog, state.moveLog) &&
+        snapshot.board.every((cell, index) =>
+          index === lastLocalMove.cellIndex ? cell === null : cell === state.board[index],
+        );
+      const advancesRound = !isSameRound || snapshot.moveLog.length > state.moveLog.length;
 
       if (
-        snapshot.roundSeq < state.online.roundSeq ||
-        (snapshot.roundSeq === state.online.roundSeq &&
-          snapshot.moveLog.length <= state.moveLog.length &&
-          !isSameRoundEmptyStartingMarkSync)
+        !advancesRound &&
+        !isSameRoundEmptyStartingMarkSync &&
+        !confirmsLocalBoard &&
+        !restoresHostBoard
       ) {
         return state;
       }
 
       let nextNonce = state.moveNonce;
-      const syncedMoves: MoveRecord[] = snapshot.moveLog.map((move) => {
-        nextNonce += 1;
-        return {
-          ...move,
-          id: nextNonce,
-        };
-      });
-      const lastSynced = syncedMoves[syncedMoves.length - 1];
+      let moveLog = state.moveLog;
+      if (restoresHostBoard) {
+        moveLog = state.moveLog.slice(0, -1);
+      } else if (advancesRound) {
+        moveLog = snapshot.moveLog.map((move) => ({ ...move, id: ++nextNonce }));
+      }
+      const lastSynced = moveLog[moveLog.length - 1];
+
+      let matchHistory = state.matchHistory;
+      const pendingResult = state.pendingGuestResult;
+      if (restoresHostBoard && pendingResult && pendingResult.matchId === matchHistory[0]?.id) {
+        matchHistory = matchHistory.slice(1);
+        if (pendingResult.evictedMatch) {
+          matchHistory = [...matchHistory, pendingResult.evictedMatch];
+        }
+      }
 
       return {
         ...state,
-        board: snapshot.board,
-        moveLog: syncedMoves,
+        board: confirmsLocalBoard ? state.board : snapshot.board,
+        moveLog,
         lastMove: lastSynced ? { index: lastSynced.cellIndex, nonce: lastSynced.id } : null,
         moveNonce: nextNonce,
+        matchHistory,
+        pendingGuestResult: null,
         online: {
-          ...state.online,
+          ...online,
+          status: online.awaitingHostSnapshot ? 'connected' : online.status,
+          awaitingHostSnapshot: false,
           roundSeq: snapshot.roundSeq,
           startingMark: snapshot.startingMark,
         },
       };
     }
+
+    case 'ONLINE_SNAPSHOT_TIMEOUT':
+      if (
+        !state.online.awaitingHostSnapshot ||
+        state.online.status !== 'connecting' ||
+        state.online.joinNonce !== action.joinNonce ||
+        state.online.hostParticipant?.clientId !== action.hostClientId
+      ) {
+        return state;
+      }
+      return gameReducer(state, { type: 'ONLINE_ERROR', errorCode: 'timed_out' });
 
     case 'ONLINE_ERROR': {
       return {
@@ -830,6 +909,7 @@ function gameReducer(state: InternalGameState, action: GameAction): InternalGame
           localSeat: null,
           hostParticipant: null,
           guestParticipant: null,
+          awaitingHostSnapshot: state.online.rolePreference === 'guest',
         },
       };
     }
@@ -1155,6 +1235,7 @@ export function useTicTacToeGame(
         board: state.board,
         moveLog: state.moveLog,
         matchHistory: state.matchHistory,
+        ...(state.pendingGuestResult ? { pendingGuestResult: state.pendingGuestResult } : {}),
       });
       return;
     }
@@ -1172,6 +1253,7 @@ export function useTicTacToeGame(
     state.board,
     state.moveLog,
     state.matchHistory,
+    state.pendingGuestResult,
     localClientId,
   ]);
 
@@ -1265,6 +1347,23 @@ export function useTicTacToeGame(
     state.online.roomCode !== null &&
     state.online.joinNonce > 0 &&
     state.online.status !== 'error';
+
+  const snapshotHostId =
+    state.online.awaitingHostSnapshot &&
+    state.online.status === 'connecting' &&
+    state.online.guestParticipant !== null
+      ? state.online.hostParticipant?.clientId
+      : undefined;
+  const joinNonce = state.online.joinNonce;
+
+  useEffect(() => {
+    if (snapshotHostId === undefined) return;
+
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'ONLINE_SNAPSHOT_TIMEOUT', joinNonce, hostClientId: snapshotHostId });
+    }, ONLINE_HOST_SNAPSHOT_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [joinNonce, snapshotHostId]);
 
   // Manage Supabase Realtime connection lifecycle cleanly across strict mode, errors, room switches, & unmount.
   useEffect(() => {
@@ -1528,11 +1627,7 @@ export function useTicTacToeGame(
           if (disposed || snapshot.clientId === localClientId) {
             return;
           }
-          const hostId = latestRef.current.state.online.hostParticipant?.clientId;
-          if (hostId && hostId !== snapshot.clientId) {
-            return;
-          }
-          dispatch({ type: 'ONLINE_SYNC_SNAPSHOT', snapshot });
+          dispatch({ type: 'ONLINE_SYNC_SNAPSHOT', snapshot, joinNonce });
         },
         onSnapshotRequest: (request) => {
           if (disposed || request.clientId === localClientId) {
@@ -1591,7 +1686,7 @@ export function useTicTacToeGame(
     shouldConnectRoom,
     state.online.roomCode,
     state.online.rolePreference,
-    state.online.joinNonce,
+    joinNonce,
     transport,
     localClientId,
   ]);

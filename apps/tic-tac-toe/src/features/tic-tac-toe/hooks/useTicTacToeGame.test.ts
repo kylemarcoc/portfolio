@@ -9,6 +9,7 @@ import {
 import {
   BOT_MOVE_DELAY_MS,
   ONLINE_HOST_RECONNECT_GRACE_MS,
+  ONLINE_HOST_SNAPSHOT_TIMEOUT_MS,
   TIC_TAC_TOE_SESSION_STORAGE_KEY,
   TIC_TAC_TOE_STORAGE_KEY,
 } from '../constants/game-config';
@@ -42,6 +43,132 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
+
+interface ReconnectTransportControls {
+  nextGuestMove?: 'drop' | 'timeout-before-delivery' | 'timeout-after-delivery';
+  holdSnapshots?: boolean;
+  guestConnections?: OnlineRoomHandlers[];
+}
+
+function createReconnectTransport(controls: ReconnectTransportControls = {}) {
+  interface PeerEntry {
+    clientId: string;
+    participant: OnlineParticipant;
+    tracked: boolean;
+    handlers: OnlineRoomHandlers;
+  }
+
+  const rooms = new Map<string, Map<string, PeerEntry>>();
+  const getTracked = (roomCode: string) =>
+    [...(rooms.get(roomCode)?.values() ?? [])]
+      .filter((entry) => entry.tracked)
+      .map((entry) => entry.participant);
+  const broadcastPresence = (roomCode: string) => {
+    const room = rooms.get(roomCode);
+    if (!room) return;
+    const participants = getTracked(roomCode);
+    for (const entry of room.values()) {
+      entry.handlers.onPresenceSync(participants);
+    }
+  };
+
+  const transport: OnlineRoomTransport = {
+    isConfigured: () => true,
+    connect: ({ roomCode, localParticipant, handlers }) => {
+      if (localParticipant.rolePreference === 'guest') {
+        controls.guestConnections?.push(handlers);
+      }
+      let room = rooms.get(roomCode);
+      if (!room) {
+        room = new Map();
+        rooms.set(roomCode, room);
+      }
+      const entry: PeerEntry = {
+        clientId: localParticipant.clientId,
+        participant: localParticipant,
+        tracked: localParticipant.rolePreference === 'host',
+        handlers,
+      };
+      room.set(localParticipant.clientId, entry);
+      queueMicrotask(() => {
+        if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
+          handlers.onSubscribed();
+          if (entry.tracked) {
+            broadcastPresence(roomCode);
+          } else {
+            handlers.onPresenceSync(getTracked(roomCode));
+          }
+        }
+      });
+
+      const forward = (callback: (target: PeerEntry) => void) => {
+        const peers = rooms.get(roomCode);
+        if (!peers) return;
+        for (const target of peers.values()) {
+          if (target.clientId !== localParticipant.clientId) {
+            callback(target);
+          }
+        }
+      };
+
+      return {
+        trackPresence: async (participant) => {
+          entry.participant = participant;
+          entry.tracked = true;
+          broadcastPresence(roomCode);
+        },
+        sendMove: async (move) => {
+          const failure =
+            localParticipant.rolePreference === 'guest' ? controls.nextGuestMove : undefined;
+          if (!failure || failure === 'timeout-after-delivery') {
+            forward((target) => target.handlers.onMove(move));
+          }
+          if (failure) {
+            delete controls.nextGuestMove;
+            if (failure !== 'drop') handlers.onError('timed_out');
+          }
+        },
+        sendNewRound: async (msg) => forward((target) => target.handlers.onNewRound(msg)),
+        sendProfileUpdate: async (profile) =>
+          forward((target) => target.handlers.onProfileUpdate(profile)),
+        sendSnapshot: async (snapshot) => {
+          if (!controls.holdSnapshots) forward((target) => target.handlers.onSnapshot(snapshot));
+        },
+        sendSnapshotRequest: async (request) =>
+          forward((target) => target.handlers.onSnapshotRequest(request)),
+        disconnect: async () => {
+          const current = rooms.get(roomCode);
+          if (current?.get(localParticipant.clientId) !== entry) return;
+          const wasTracked = entry.tracked;
+          current.delete(localParticipant.clientId);
+          if (current.size === 0) {
+            rooms.delete(roomCode);
+          } else if (wasTracked) {
+            broadcastPresence(roomCode);
+          }
+        },
+      };
+    },
+  };
+
+  return transport;
+}
+
+async function connectTwoPlayers(transport: OnlineRoomTransport) {
+  stubStartingMarkSequence(['X']);
+  const host = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+  const guest = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
+  let roomCode: string | null = null;
+  await act(async () => {
+    roomCode = host.result.current.createOnlineRoom();
+  });
+  await act(async () => {
+    guest.result.current.joinOnlineRoom(roomCode ?? '');
+  });
+  expect(host.result.current.online.status).toBe('connected');
+  expect(guest.result.current.online.status).toBe('connected');
+  return { host, guest, roomCode };
+}
 
 describe('useTicTacToeGame', () => {
   it('restores single-player preference when no invite is active and ignores unsupported multiplayer mode', () => {
@@ -743,95 +870,123 @@ describe('useTicTacToeGame', () => {
     expect(guestHook.result.current.online.errorCode).toBe('disconnected');
   });
 
+  it('reconciles a dropped guest move and lets the guest choose again after reconnecting', async () => {
+    const controls: ReconnectTransportControls = {};
+    const { host, guest } = await connectTwoPlayers(createReconnectTransport(controls));
+    await act(async () => host.result.current.selectTile(0));
+    controls.nextGuestMove = 'timeout-before-delivery';
+    await act(async () => guest.result.current.selectTile(1));
+    expect(guest.result.current.online.errorCode).toBe('timed_out');
+    expect(guest.result.current.board[1]).toBe('O');
+
+    await act(async () => {
+      expect(guest.result.current.reconnectOnlineRoom()).toBe(true);
+    });
+    expect(guest.result.current.online.status).toBe('connected');
+    expect(guest.result.current.board).toEqual(host.result.current.board);
+    expect(guest.result.current.moveLog).toEqual(host.result.current.moveLog);
+    expect(guest.result.current.lastMove?.index).toBe(0);
+    expect(guest.result.current.currentTurn).toBe('O');
+    expect(guest.result.current.currentTurn).toBe(host.result.current.currentTurn);
+
+    await act(async () => guest.result.current.selectTile(2));
+    expect(host.result.current.board[2]).toBe('O');
+    expect(guest.result.current.board).toEqual(host.result.current.board);
+  });
+
+  it.each(['delivered', 'dropped', 'dropped before reload'] as const)(
+    'reconciles the result of a winning guest move that was %s',
+    async (delivery) => {
+      const controls: ReconnectTransportControls = {};
+      const transport = createReconnectTransport(controls);
+      const { host, guest, roomCode } = await connectTwoPlayers(transport);
+      for (const [player, cell] of [
+        [host, 0],
+        [guest, 3],
+        [host, 1],
+        [guest, 4],
+        [host, 8],
+      ] as const) {
+        await act(async () => player.result.current.selectTile(cell));
+      }
+      controls.nextGuestMove =
+        delivery === 'delivered'
+          ? 'timeout-after-delivery'
+          : delivery === 'dropped'
+            ? 'timeout-before-delivery'
+            : 'drop';
+      await act(async () => guest.result.current.selectTile(5));
+      expect(guest.result.current.scoreboard.player2Wins).toBe(1);
+
+      let recoveredGuest = guest;
+      if (delivery === 'dropped before reload') {
+        const saved = window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY);
+        expect(saved).toContain('pendingGuestResult');
+        guest.unmount();
+        window.sessionStorage.setItem(TIC_TAC_TOE_SESSION_STORAGE_KEY, saved ?? '');
+        recoveredGuest = renderHook(() =>
+          useTicTacToeGame(defaultNames, { transport, initialRoomCode: roomCode }),
+        );
+        await act(async () => {});
+      } else {
+        expect(guest.result.current.online.errorCode).toBe('timed_out');
+        await act(async () => {
+          guest.result.current.reconnectOnlineRoom();
+        });
+      }
+
+      expect(recoveredGuest.result.current.online.status).toBe('connected');
+      expect(recoveredGuest.result.current.board).toEqual(host.result.current.board);
+      expect(recoveredGuest.result.current.matchHistory).toEqual(host.result.current.matchHistory);
+      expect(recoveredGuest.result.current.scoreboard.player2Wins).toBe(
+        delivery === 'delivered' ? 1 : 0,
+      );
+      expect(window.sessionStorage.getItem(TIC_TAC_TOE_SESSION_STORAGE_KEY)).not.toContain(
+        'pendingGuestResult',
+      );
+    },
+  );
+
+  it('waits for a current host snapshot, then offers retry if recovery times out', async () => {
+    vi.useFakeTimers();
+    const guestConnections: OnlineRoomHandlers[] = [];
+    const controls = { holdSnapshots: false, guestConnections };
+    const { host, guest } = await connectTwoPlayers(createReconnectTransport(controls));
+    const firstConnection = guestConnections[0];
+    controls.holdSnapshots = true;
+    await act(async () => {
+      guest.result.current.reconnectOnlineRoom();
+    });
+    expect(guest.result.current.online.status).toBe('connecting');
+    expect(guest.result.current.canStartNewRound).toBe(false);
+    const snapshot = {
+      clientId: host.result.current.online.localClientId,
+      roundSeq: host.result.current.online.roundSeq,
+      startingMark: host.result.current.online.startingMark,
+      board: host.result.current.board,
+      moveLog: host.result.current.moveLog,
+    };
+    act(() => {
+      firstConnection.onSnapshot(snapshot);
+      guestConnections[1].onSnapshot({ ...snapshot, clientId: 'another-participant' });
+      vi.advanceTimersByTime(ONLINE_HOST_SNAPSHOT_TIMEOUT_MS - 1);
+    });
+    expect(guest.result.current.online.status).toBe('connecting');
+    act(() => vi.advanceTimersByTime(1));
+    expect(guest.result.current.online.errorCode).toBe('timed_out');
+
+    controls.holdSnapshots = false;
+    await act(async () => {
+      guest.result.current.reconnectOnlineRoom();
+    });
+    expect(guest.result.current.online.status).toBe('connected');
+  });
+
   it('persists active room state in sessionStorage so host and guest reloads reconnect without losing progress', async () => {
     vi.useFakeTimers();
     stubStartingMarkSequence(['X', 'O']);
 
-    interface PeerEntry {
-      clientId: string;
-      participant: OnlineParticipant;
-      tracked: boolean;
-      handlers: OnlineRoomHandlers;
-    }
-
-    const rooms = new Map<string, Map<string, PeerEntry>>();
-    const getTracked = (roomCode: string) =>
-      [...(rooms.get(roomCode)?.values() ?? [])]
-        .filter((entry) => entry.tracked)
-        .map((entry) => entry.participant);
-    const broadcastPresence = (roomCode: string) => {
-      const room = rooms.get(roomCode);
-      if (!room) return;
-      const participants = getTracked(roomCode);
-      for (const entry of room.values()) {
-        entry.handlers.onPresenceSync(participants);
-      }
-    };
-
-    const transport: OnlineRoomTransport = {
-      isConfigured: () => true,
-      connect: ({ roomCode, localParticipant, handlers }) => {
-        let room = rooms.get(roomCode);
-        if (!room) {
-          room = new Map();
-          rooms.set(roomCode, room);
-        }
-        const entry: PeerEntry = {
-          clientId: localParticipant.clientId,
-          participant: localParticipant,
-          tracked: localParticipant.rolePreference === 'host',
-          handlers,
-        };
-        room.set(localParticipant.clientId, entry);
-        queueMicrotask(() => {
-          if (rooms.get(roomCode)?.has(localParticipant.clientId)) {
-            handlers.onSubscribed();
-            if (entry.tracked) {
-              broadcastPresence(roomCode);
-            } else {
-              handlers.onPresenceSync(getTracked(roomCode));
-            }
-          }
-        });
-
-        const forward = (callback: (target: PeerEntry) => void) => {
-          const peers = rooms.get(roomCode);
-          if (!peers) return;
-          for (const target of peers.values()) {
-            if (target.clientId !== localParticipant.clientId) {
-              callback(target);
-            }
-          }
-        };
-
-        return {
-          trackPresence: async (participant) => {
-            entry.participant = participant;
-            entry.tracked = true;
-            broadcastPresence(roomCode);
-          },
-          sendMove: async (move) => forward((target) => target.handlers.onMove(move)),
-          sendNewRound: async (msg) => forward((target) => target.handlers.onNewRound(msg)),
-          sendProfileUpdate: async (profile) =>
-            forward((target) => target.handlers.onProfileUpdate(profile)),
-          sendSnapshot: async (snapshot) =>
-            forward((target) => target.handlers.onSnapshot(snapshot)),
-          sendSnapshotRequest: async (request) =>
-            forward((target) => target.handlers.onSnapshotRequest(request)),
-          disconnect: async () => {
-            const current = rooms.get(roomCode);
-            if (!current) return;
-            const wasTracked = entry.tracked;
-            current.delete(localParticipant.clientId);
-            if (current.size === 0) {
-              rooms.delete(roomCode);
-            } else if (wasTracked) {
-              broadcastPresence(roomCode);
-            }
-          },
-        };
-      },
-    };
+    const transport = createReconnectTransport();
 
     // Host creates a room and reloads while waiting for an opponent.
     let hostHook = renderHook(() => useTicTacToeGame(defaultNames, { transport }));
