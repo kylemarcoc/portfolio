@@ -62,8 +62,8 @@ Toe's online multiplayer to Supabase Realtime, copy
 `VITE_SUPABASE_PUBLISHABLE_KEY` values (`VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
 from Supabase Connect snippets is also supported). Open
 `/portfolio/tic-tac-toe/` to play solo against AI or create and join online
-rooms. See [Architecture](./docs/architecture.md#build-configuration) for
-deployed builds.
+rooms. See the [Tic Tac Toe environment configuration](./apps/tic-tac-toe/README.md#environment-configuration)
+for production build behavior.
 
 Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base, and `VERCEL=1`
 selects `/portfolio/storybook/` when `STORYBOOK_BASE_PATH` is unset.
@@ -86,8 +86,8 @@ docs/                   repository guides
 Apps consume shared UI through [`@portfolio/ui`](./packages/ui/README.md) and
 keep app code in the owning workspace. Use an app-local `src/shared/` layer
 when multiple parts of one app need the same feature-independent code. See
-[Architecture](./docs/architecture.md#application-layers-and-dependency-rules)
-and [Feature structure](./docs/feature-structure.md#stack-conventions).
+the [React architecture guardrails](./docs/react-app-guardrails/architecture.md)
+for workspace and feature boundaries.
 
 For app-specific rules, contracts, and release checks, see the
 [portfolio README](./apps/portfolio/README.md) and
@@ -113,8 +113,7 @@ Build before previewing. To build one workspace, use `npm run build:portfolio`,
 For a focused test run, pass the package name from the workspace manifest, as in
 `npm run test --workspace=@portfolio/site`. Format changed files with
 `npx --no-install prettier --write <changed-files>`. See the
-[testing strategy](./docs/testing-strategy.md#choosing-checks) for checks by
-change type.
+[engineering rules](./RULES.md#verify-behavior) for choosing checks by change type.
 
 [CI](./.github/workflows/ci.yml) runs on pull requests targeting `main` and on
 pushes to `main`. It installs with `npm ci` on Node 22, then runs lint,
@@ -132,28 +131,24 @@ The artifact contains the portfolio at its root, the portfolio's `404.html`
 fallback, Tic Tac Toe under `tic-tac-toe/`, and Storybook under `storybook/`.
 
 The root [`vercel.json`](./vercel.json) configures the apps and Storybook as
-services in a single Vercel project. See the
-[routing and deployment guide](./docs/architecture.md#routing-and-deployment)
-for public paths and release steps.
+services in a single Vercel project. See the workspace release checks for
+[Portfolio](./apps/portfolio/README.md#deployment-and-release-checks) and
+[Tic Tac Toe](./apps/tic-tac-toe/README.md#deployment-and-release-checks).
 
 ## Documentation
 
-| Guide                                                  | Use it for                                           |
-| ------------------------------------------------------ | ---------------------------------------------------- |
-| [Architecture](./docs/architecture.md)                 | Workspace boundaries, routing, and deployment        |
-| [Coding standards](./docs/coding-standards.md)         | TypeScript, naming, imports, and formatting          |
-| [Feature structure](./docs/feature-structure.md)       | Feature ownership, public APIs, and translations     |
-| [State management](./docs/state-management.md)         | Local, client, server, form, and URL state           |
-| [API design](./docs/api-design.md)                     | API clients, queries, mutations, errors, and jobs    |
-| [Component guidelines](./docs/component-guidelines.md) | Reusable UI, hooks, accessibility, and Storybook     |
-| [Performance](./docs/performance.md)                   | Profiling, complexity, rendering, and loading limits |
-| [Testing strategy](./docs/testing-strategy.md)         | Test coverage, local checks, CI, and release checks  |
-| [Security](./docs/security.md)                         | Authorization, credentials, and data handling        |
+- [React App Guardrails](./docs/react-app-guardrails/README.md) covers architecture,
+  React, TypeScript, Tailwind CSS, forms, and validation.
+- [Engineering rules](./RULES.md) cover code navigation, quality, and verification.
+- [Shared UI README](./packages/ui/README.md) lists package exports, tokens, and
+  Storybook usage.
+- [CI](./.github/workflows/ci.yml), [GitHub Pages](./.github/workflows/deploy.yml),
+  and [Vercel](./vercel.json) define the validation and deployment workflows.
 
 ## Contributing
 
-Follow the [coding standards](./docs/coding-standards.md) and
-[workspace boundaries](./docs/architecture.md#application-layers-and-dependency-rules).
+Follow the [engineering rules](./RULES.md) and the
+[React architecture guardrails](./docs/react-app-guardrails/architecture.md).
 Keep the root lockfile and add dependencies to the owning workspace. Update
 English and Filipino copy together in the portfolio.
 
