@@ -10,11 +10,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary
       fallback={({ resetErrorBoundary }) => (
-        <div className="flex min-h-screen items-center bg-ui-canvas py-16 text-ui-text">
+        <div className="relative isolate flex min-h-screen items-center py-16 text-ui-text">
+          <div
+            aria-hidden="true"
+            className="portfolio-ambient-backdrop pointer-events-none fixed inset-0 -z-10"
+          />
           <PageContainer>
             <div
               role="alert"
-              className="mx-auto max-w-xl rounded-ui-lg border border-ui-border bg-ui-surface p-6 shadow-ui-card sm:p-8"
+              className="portfolio-glass-card mx-auto max-w-xl rounded-ui-lg border p-6 sm:p-8"
             >
               <h1 className="font-sans text-2xl font-semibold tracking-tight text-ui-text">
                 {i18n.t('errorBoundary.title')}

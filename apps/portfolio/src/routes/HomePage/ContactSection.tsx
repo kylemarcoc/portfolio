@@ -14,7 +14,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Card,
   Dropdown,
   DropdownOption,
   Link,
@@ -22,6 +21,7 @@ import {
   TextArea,
   TextInput,
 } from '@portfolio/ui';
+import { GlassCard } from '@/shared/components/GlassCard';
 import { contactCards, profile } from '@/shared/content/portfolio-data';
 import { buildContactDraft, type ContactFormValues } from './contactMailto';
 import { createContactFormResolver } from './schemas/contactFormSchema';
@@ -201,7 +201,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   target={isExternal ? '_blank' : undefined}
                   rel={isExternal ? 'noopener noreferrer' : undefined}
                   aria-describedby={isExternal ? newTabHintId : undefined}
-                  className="group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text! no-underline! transition-colors hover:border-ui-border/80 hover:bg-ui-surface/80 hover:text-ui-text! focus-visible:outline-offset-2! motion-reduce:transition-none"
+                  className="portfolio-glass-hover group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text! no-underline! transition-colors hover:text-ui-text! hover:backdrop-blur-xs focus-visible:outline-offset-2! motion-reduce:transition-none"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
                     {card.id === 'linkedin' ? (
@@ -234,7 +234,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
           </div>
         </div>
 
-        <Card className="border-ui-border! ring-0! shadow-ui-card" style={{ marginBlock: 0 }}>
+        <GlassCard>
           <div className="mb-6 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent">
               <MessageSquareText aria-hidden="true" focusable="false" className="h-5 w-5" />
@@ -259,7 +259,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   autoComplete="name"
                   aria-describedby={errors.name ? `${nameFieldId}-error` : undefined}
                   aria-invalid={Boolean(errors.name)}
-                  className="mt-2 min-h-11"
+                  className="portfolio-glass-field mt-2 min-h-11"
                   placeholder={t('home.namePlaceholder')}
                   required
                   {...register('name')}
@@ -271,7 +271,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   autoComplete="email"
                   aria-describedby={errors.email ? `${emailFieldId}-error` : undefined}
                   aria-invalid={Boolean(errors.email)}
-                  className="mt-2 min-h-11"
+                  className="portfolio-glass-field mt-2 min-h-11"
                   placeholder={t('home.emailPlaceholder')}
                   required
                   type="email"
@@ -288,7 +288,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                 id={subjectFieldId}
                 aria-describedby={errors.subject ? `${subjectFieldId}-error` : undefined}
                 aria-invalid={Boolean(errors.subject)}
-                className="mt-2"
+                className="portfolio-glass-field mt-2"
                 required
                 {...register('subject')}
               >
@@ -308,7 +308,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                 id={messageFieldId}
                 aria-describedby={errors.message ? `${messageFieldId}-error` : undefined}
                 aria-invalid={Boolean(errors.message)}
-                className="mt-2 min-h-28"
+                className="portfolio-glass-field mt-2 min-h-28"
                 placeholder={t('home.messagePlaceholder')}
                 required
                 rows={4}
@@ -321,7 +321,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
               aria-live="polite"
               className={
                 draftState
-                  ? 'rounded-ui-md border border-ui-border bg-ui-success-surface p-3.5 text-sm text-ui-text'
+                  ? 'rounded-ui-md border border-ui-accent/25 bg-ui-accent/8 p-3.5 text-sm text-ui-text dark:bg-ui-accent/10'
                   : 'sr-only'
               }
             >
@@ -377,7 +377,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
               </Button>
             </div>
           </form>
-        </Card>
+        </GlassCard>
       </div>
     </RevealSection>
   );

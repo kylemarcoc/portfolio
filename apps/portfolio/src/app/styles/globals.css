@@ -10,3 +10,160 @@
     color: var(--ui-text-default);
   }
 }
+
+:root,
+[data-ui-theme='light'] {
+  --portfolio-ambient-image:
+    radial-gradient(
+      ellipse 75% 48% at 50% -6%,
+      color-mix(in oklab, var(--ui-accent) 13%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      circle 34rem at 86% 48%,
+      color-mix(in oklab, var(--ui-accent) 11%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      circle 36rem at 14% 82%,
+      color-mix(in oklab, var(--ui-accent) 10%, transparent),
+      transparent 72%
+    );
+  --portfolio-glass-bg: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 76%) 0%,
+    rgb(255 255 255 / 54%) 100%
+  );
+  --portfolio-glass-bg-hover: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 84%) 0%,
+    rgb(255 255 255 / 62%) 100%
+  );
+  --portfolio-glass-border: color-mix(in oklab, var(--ui-accent) 20%, var(--ui-border-default));
+  --portfolio-glass-border-hover: color-mix(in oklab, var(--ui-accent) 46%, transparent);
+  --portfolio-glass-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 92%), inset 0 0 0 1px rgb(255 255 255 / 45%),
+    0 16px 36px -12px rgb(11 15 13 / 10%), 0 4px 14px -4px rgb(20 90 67 / 8%);
+  --portfolio-glass-shadow-hover:
+    inset 0 1px 0 0 rgb(255 255 255 / 96%), inset 0 0 0 1px rgb(255 255 255 / 55%),
+    0 20px 40px -12px rgb(11 15 13 / 13%), 0 6px 18px -4px rgb(20 90 67 / 12%);
+  --portfolio-glass-hover-bg: rgb(255 255 255 / 62%);
+  --portfolio-glass-field-bg: rgb(255 255 255 / 76%);
+  --portfolio-glass-field-border: color-mix(
+    in oklab,
+    var(--ui-border-default) 85%,
+    var(--ui-accent) 15%
+  );
+  --portfolio-glass-fallback-bg: rgb(255 255 255 / 92%);
+}
+
+[data-ui-theme='dark'] {
+  --portfolio-ambient-image:
+    radial-gradient(
+      ellipse 75% 48% at 50% -6%,
+      color-mix(in oklab, var(--ui-accent) 12%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(circle 36rem at 84% 48%, rgb(20 90 67 / 22%), transparent 72%),
+    radial-gradient(
+      circle 38rem at 16% 80%,
+      color-mix(in oklab, var(--ui-accent) 9%, transparent),
+      transparent 72%
+    );
+  --portfolio-glass-bg: linear-gradient(155deg, rgb(32 46 40 / 60%) 0%, rgb(17 25 22 / 48%) 100%);
+  --portfolio-glass-bg-hover: linear-gradient(
+    155deg,
+    rgb(38 55 47 / 66%) 0%,
+    rgb(20 30 26 / 54%) 100%
+  );
+  --portfolio-glass-border: rgb(167 243 208 / 18%);
+  --portfolio-glass-border-hover: color-mix(in oklab, var(--ui-accent) 48%, transparent);
+  --portfolio-glass-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 16%), inset 0 0 0 1px rgb(255 255 255 / 5%),
+    0 22px 48px -12px rgb(0 0 0 / 68%), 0 4px 16px -4px rgb(0 0 0 / 40%);
+  --portfolio-glass-shadow-hover:
+    inset 0 1px 0 0 rgb(255 255 255 / 22%), inset 0 0 0 1px rgb(110 231 183 / 10%),
+    0 26px 54px -12px rgb(0 0 0 / 74%), 0 6px 20px -4px rgb(20 90 67 / 22%);
+  --portfolio-glass-hover-bg: rgb(32 46 40 / 52%);
+  --portfolio-glass-field-bg: rgb(11 15 13 / 55%);
+  --portfolio-glass-field-border: rgb(167 243 208 / 18%);
+  --portfolio-glass-fallback-bg: rgb(20 29 25 / 94%);
+}
+
+.portfolio-ambient-backdrop {
+  background-color: var(--ui-canvas-default);
+  background-image: var(--portfolio-ambient-image);
+}
+
+.portfolio-glass-card {
+  border-color: var(--portfolio-glass-border);
+  background: var(--portfolio-glass-bg);
+  box-shadow: var(--portfolio-glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.portfolio-glass-card[data-glass-interactive='true'] {
+  transition:
+    border-color 200ms ease-out,
+    background 200ms ease-out,
+    box-shadow 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.portfolio-glass-card[data-glass-interactive='true']:hover,
+.portfolio-glass-card[data-glass-interactive='true']:focus-within {
+  border-color: var(--portfolio-glass-border-hover);
+  background: var(--portfolio-glass-bg-hover);
+  box-shadow: var(--portfolio-glass-shadow-hover);
+}
+
+@media (hover: hover) {
+  .portfolio-glass-card[data-glass-interactive='true']:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.portfolio-glass-hover:hover,
+.portfolio-glass-hover:focus-visible {
+  border-color: var(--portfolio-glass-border);
+  background-color: var(--portfolio-glass-hover-bg);
+}
+
+.portfolio-glass-field:not(:disabled) {
+  background-color: var(--portfolio-glass-field-bg);
+}
+
+.portfolio-glass-field:not(:disabled):not([aria-invalid='true']):not(:focus-visible) {
+  border-color: var(--portfolio-glass-field-border);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .portfolio-glass-card {
+    background: var(--portfolio-glass-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .portfolio-glass-card {
+    background: var(--portfolio-glass-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .portfolio-glass-field:not(:disabled) {
+    background-color: var(--ui-surface-default);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-glass-card[data-glass-interactive='true'] {
+    transition: none;
+  }
+
+  .portfolio-glass-card[data-glass-interactive='true']:hover {
+    transform: none;
+  }
+}

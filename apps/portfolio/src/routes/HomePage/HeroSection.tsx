@@ -175,14 +175,14 @@ export function HeroSection({ newTabHintId }: { newTabHintId: string }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-describedby={newTabHintId}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md border border-ui-border bg-ui-surface/80 px-5 text-sm font-medium text-ui-text! no-underline! transition-colors hover:border-ui-accent/50 hover:bg-ui-surface hover:text-ui-text! focus-visible:outline-offset-4! motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md border border-ui-border bg-ui-surface/70 px-5 text-sm font-medium text-ui-text! no-underline! backdrop-blur-sm transition-colors hover:border-ui-accent/50 hover:bg-ui-surface/90 hover:text-ui-text! focus-visible:outline-offset-4! motion-reduce:transition-none"
             >
               <FileText aria-hidden="true" focusable="false" className="h-4 w-4 text-ui-accent" />
               {t('home.resumeLink')}
             </Link>
           </div>
         </div>
-        <div className="hidden rounded-full border border-ui-border/80 bg-ui-surface/60 p-1.5 shadow-ui-card lg:block lg:justify-self-end">
+        <div className="portfolio-glass-card hidden rounded-full border p-1.5 lg:block lg:justify-self-end">
           <picture className="block overflow-hidden rounded-full">
             <source
               media="(max-width: 1023px)"

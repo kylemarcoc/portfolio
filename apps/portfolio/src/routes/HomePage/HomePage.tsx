@@ -30,14 +30,10 @@ export default function HomePage() {
   );
 
   return (
-    <PageContainer className="relative isolate">
+    <PageContainer>
       <span id={newTabHintId} className="sr-only">
         {t('home.opensInNewTab')}
       </span>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,color-mix(in_oklab,var(--ui-accent)_10%,transparent),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,color-mix(in_oklab,var(--ui-accent)_9%,transparent),transparent_72%)]"
-      />
       <HeroSection newTabHintId={newTabHintId} />
       <AboutSection newTabHintId={newTabHintId} formatMonthYear={formatMonthYear} />
       <ExperienceSection formatMonthYear={formatMonthYear} />

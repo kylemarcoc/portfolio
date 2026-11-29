@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Card, RevealSection } from '@portfolio/ui';
+import { RevealSection } from '@portfolio/ui';
+import { GlassCard } from '@/shared/components/GlassCard';
 import { experiences } from '@/shared/content/portfolio-data';
 import { SectionHeading } from './HomeShared';
 
@@ -28,9 +29,9 @@ export function ExperienceSection({
 
           return (
             <article key={experience.id} aria-labelledby={`experience-company-${experience.id}`}>
-              <Card
-                className="grid gap-6 border-ui-border! ring-0! shadow-ui-card transition-colors duration-200 hover:border-ui-accent/45! motion-reduce:transition-none sm:grid-cols-[minmax(12.5rem,0.68fr)_1.32fr] sm:gap-10"
-                style={{ marginBlock: 0 }}
+              <GlassCard
+                interactive
+                className="grid gap-6 sm:grid-cols-[minmax(12.5rem,0.68fr)_1.32fr] sm:gap-10"
               >
                 <div className="sm:sticky sm:top-24 sm:self-start">
                   <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-ui-text-muted">
@@ -61,7 +62,7 @@ export function ExperienceSection({
                   </p>
                 </div>
                 <div>
-                  <ul className="space-y-3 border-l border-ui-border/80 pl-5">
+                  <ul className="space-y-3 border-l border-ui-border/80 pl-5 dark:border-white/12">
                     {experience.highlights.map((highlightKey) => (
                       <li key={highlightKey} className="relative text-sm leading-6 text-ui-text/85">
                         <span
@@ -72,7 +73,7 @@ export function ExperienceSection({
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-6 border-t border-ui-border/80 pt-4">
+                  <div className="mt-6 border-t border-ui-border/80 pt-4 dark:border-white/12">
                     <h4
                       id={`experience-technologies-${experience.id}`}
                       className="text-xs font-semibold uppercase tracking-[0.12em] text-ui-text-muted"
@@ -86,7 +87,7 @@ export function ExperienceSection({
                       {experience.technologies.map((technology) => (
                         <li
                           key={technology}
-                          className="rounded-ui-sm border border-ui-border/80 bg-ui-surface-muted px-2.5 py-0.5 text-xs font-medium leading-5 text-ui-text/90"
+                          className="rounded-ui-sm border border-ui-border/85 bg-ui-surface/65 px-2.5 py-0.5 text-xs font-medium leading-5 text-ui-text/90 backdrop-blur-xs dark:border-white/12 dark:bg-white/[0.06]"
                         >
                           {technology}
                         </li>
@@ -94,7 +95,7 @@ export function ExperienceSection({
                     </ul>
                   </div>
                 </div>
-              </Card>
+              </GlassCard>
             </article>
           );
         })}

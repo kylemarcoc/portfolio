@@ -49,7 +49,11 @@ export default function AppLayout() {
   }, [pathname, hash, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-ui-canvas text-ui-text">
+    <div className="relative isolate flex min-h-screen flex-col text-ui-text">
+      <div
+        aria-hidden="true"
+        className="portfolio-ambient-backdrop pointer-events-none fixed inset-0 -z-10"
+      />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-ui-md focus:bg-ui-action focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ui-on-action focus:outline-2 focus:outline-offset-2 focus:outline-ui-focus"
@@ -64,7 +68,7 @@ export default function AppLayout() {
             <PageContainer className="py-16 sm:py-24">
               <div
                 role="alert"
-                className="mx-auto max-w-xl rounded-ui-lg border border-ui-border bg-ui-surface p-6 shadow-ui-card sm:p-8"
+                className="portfolio-glass-card mx-auto max-w-xl rounded-ui-lg border p-6 sm:p-8"
               >
                 <h1 className="font-sans text-2xl font-semibold tracking-tight text-ui-text">
                   {t('errorBoundary.title')}
