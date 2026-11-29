@@ -1,6 +1,6 @@
 # Kyle Marco Cabiling — frontend monorepo
 
-An npm-workspaces monorepo with three independently built apps and a Storybook
+An npm-workspaces monorepo with two independently built apps and a Storybook
 catalog.
 
 - **Portfolio** ([workspace README](./apps/portfolio/README.md)) presents Kyle
@@ -9,10 +9,6 @@ catalog.
 - **Tic Tac Toe** ([workspace README](./apps/tic-tac-toe/README.md)) offers solo
   AI play and online multiplayer powered by Supabase Realtime, with light and
   dark themes and English/Filipino localization.
-- **Sanitiser** ([workspace README](./apps/sanitiser/README.md)) lets users
-  review findings in PDFs and export redacted or anonymised copies. Documents
-  and sessions are temporary. Automatic detection can miss sensitive details, so
-  review the full document before export.
 - **Storybook** previews shared [`@portfolio/ui`](./packages/ui/README.md)
   components and their states in isolation.
 
@@ -23,8 +19,6 @@ catalog.
   Portfolio). Storybook uses its React/Vite framework.
 - **App state and data** — React state, reducers, and context, plus React Hook
   Form for the portfolio contact form.
-- **Sanitiser** — Next.js App Router and a Node.js API, with Supabase
-  PostgreSQL and private Storage, Inngest background jobs, and Zod validation.
 - **Tooling** — npm workspaces and Turborepo, Vitest and React Testing Library
   for frontend tests, Oxlint, and Prettier. Versions are recorded in the
   [root lockfile](./package-lock.json).
@@ -46,19 +40,17 @@ If PowerShell blocks the npm or npx launchers, use `npm.cmd` or `npx.cmd`.
 
 ## Development
 
-Run `npm run dev` from the root to start all four workspaces. To start just one,
+Run `npm run dev` from the root to start both apps and Storybook. To start just one,
 use its command below.
 
 | Workspace                | Command                   | Local URL                                      |
 | ------------------------ | ------------------------- | ---------------------------------------------- |
 | `@portfolio/site`        | `npm run dev:portfolio`   | <http://localhost:5173/portfolio/>             |
 | `@portfolio/tic-tac-toe` | `npm run dev:tic-tac-toe` | <http://localhost:5174/portfolio/tic-tac-toe/> |
-| `@portfolio/sanitiser`   | `npm run dev:sanitiser`   | <http://localhost:3000/portfolio/sanitiser/>   |
 | `@portfolio/storybook`   | `npm run dev:storybook`   | <http://localhost:6006/>                       |
 
 Vite requires ports 5173 (`@portfolio/site`) and 5174 (`@portfolio/tic-tac-toe`)
-to be available. Use the URL printed by Next.js or Storybook if either selects a
-different port.
+to be available. Use the URL printed by Storybook if it selects a different port.
 
 ### Environment configuration
 
@@ -76,14 +68,6 @@ deployed builds.
 Storybook's optional `STORYBOOK_BASE_PATH` sets its asset base, and `VERCEL=1`
 selects `/portfolio/storybook/` when `STORYBOOK_BASE_PATH` is unset.
 
-For a working sanitiser session, use the
-[environment template](./apps/sanitiser/.env.example) and follow the
-[local setup guide](./apps/sanitiser/README.md#local-development-and-checks) to
-configure `apps/sanitiser/.env.local`, initialise a development Supabase project,
-and start the Inngest dev server. Keep the sanitiser's Supabase and Inngest
-credentials server-side. Treat `VITE_*` and `NEXT_PUBLIC_*` values as public.
-The sanitiser build and tests can run without live credentials.
-
 ## Project structure
 
 ```text
@@ -92,8 +76,6 @@ apps/
                         content, and helpers
   tic-tac-toe/src/      app/ shell, features/tic-tac-toe/ game module, and
                         shared/ language and storage helpers
-  sanitiser/src/        app/ for Next.js pages and API routes, features/workflow/,
-                        server/ for Node.js integrations, lib/ for app helpers
   storybook/.storybook/ catalog configuration
 packages/
   ui/src/               shared components, styles, tests, and stories
@@ -108,27 +90,25 @@ when multiple parts of one app need the same feature-independent code. See
 and [Feature structure](./docs/feature-structure.md#stack-conventions).
 
 For app-specific rules, contracts, and release checks, see the
-[portfolio README](./apps/portfolio/README.md),
-[Tic Tac Toe README](./apps/tic-tac-toe/README.md), and
-[sanitiser README](./apps/sanitiser/README.md). For portfolio content changes,
+[portfolio README](./apps/portfolio/README.md) and
+[Tic Tac Toe README](./apps/tic-tac-toe/README.md). For portfolio content changes,
 start with [portfolio-data.ts](./apps/portfolio/src/shared/content/portfolio-data.ts)
 and the [locale files](./apps/portfolio/src/app/locales/).
 
 ## Checks and builds
 
-| Command                | Purpose                                                                     |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `npm run lint`         | Lint the repository with Oxlint                                             |
-| `npm run format:check` | Check formatting with Prettier                                              |
-| `npm run test`         | Run the portfolio, Tic Tac Toe, sanitiser, and shared UI suites with Vitest |
-| `npm run typecheck`    | Type-check the apps, Storybook, and shared UI                               |
-| `npm run build`        | Build the apps and Storybook with Turbo                                     |
-| `npm run preview`      | Serve the built portfolio at `http://localhost:4173/portfolio/`             |
-| `npm run format`       | Format the repository with Prettier                                         |
+| Command                | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `npm run lint`         | Lint the repository with Oxlint                                  |
+| `npm run format:check` | Check formatting with Prettier                                   |
+| `npm run test`         | Run the portfolio, Tic Tac Toe, and shared UI suites with Vitest |
+| `npm run typecheck`    | Type-check the apps, Storybook, and shared UI                    |
+| `npm run build`        | Build the apps and Storybook with Turbo                          |
+| `npm run preview`      | Serve the built portfolio at `http://localhost:4173/portfolio/`  |
+| `npm run format`       | Format the repository with Prettier                              |
 
 Build before previewing. To build one workspace, use `npm run build:portfolio`,
-`npm run build:tic-tac-toe`, `npm run build:sanitiser`, or
-`npm run build:storybook`.
+`npm run build:tic-tac-toe`, or `npm run build:storybook`.
 
 For a focused test run, pass the package name from the workspace manifest, as in
 `npm run test --workspace=@portfolio/site`. Format changed files with
@@ -143,21 +123,18 @@ formatting checks, tests, type-checking, and the production build.
 ## Deployment
 
 `npm run build` writes `dist/` in the portfolio, Tic Tac Toe, and Storybook
-workspaces, and `.next/` in the sanitiser workspace. Apps compile the shared UI
-package from source.
+workspaces. Apps compile the shared UI package from source.
 
 After CI succeeds for a push to `main`, the
 [Pages workflow](./.github/workflows/deploy.yml) rebuilds the validated commit
 and publishes it to [GitHub Pages](https://kylemarcoc.github.io/portfolio/).
 The artifact contains the portfolio at its root, the portfolio's `404.html`
-fallback, Tic Tac Toe under `tic-tac-toe/`, Storybook under `storybook/`, and
-the Node.js app handoff under `sanitiser/`. The optional repository Actions
-variable `SANITISER_PUBLIC_URL` points the handoff to the hosted sanitiser.
+fallback, Tic Tac Toe under `tic-tac-toe/`, and Storybook under `storybook/`.
 
-The root [`vercel.json`](./vercel.json) configures all four workspaces as
+The root [`vercel.json`](./vercel.json) configures the apps and Storybook as
 services in a single Vercel project. See the
 [routing and deployment guide](./docs/architecture.md#routing-and-deployment)
-for public paths, release steps, and standalone sanitiser hosting.
+for public paths and release steps.
 
 ## Documentation
 

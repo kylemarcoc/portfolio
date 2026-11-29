@@ -43,14 +43,11 @@ jobs:
 
       - name: Stage Pages artifact
         run: |
-          mkdir -p dist/storybook dist/sanitiser dist/tic-tac-toe
+          mkdir -p dist/storybook dist/tic-tac-toe
           cp -R apps/portfolio/dist/. dist/
           cp -R apps/storybook/dist/. dist/storybook/
           cp -R apps/tic-tac-toe/dist/. dist/tic-tac-toe/
-          node apps/sanitiser/scripts/create-pages-handoff.mjs dist/sanitiser/index.html
           cp dist/index.html dist/404.html
-        env:
-          SANITISER_PUBLIC_URL: ${{ vars.SANITISER_PUBLIC_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

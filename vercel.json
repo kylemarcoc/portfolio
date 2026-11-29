@@ -23,13 +23,6 @@
         }
       ]
     },
-    "sanitiser": {
-      "root": "apps/sanitiser",
-      "framework": "nextjs",
-      "installCommand": "cd ../.. && npm ci",
-      "buildCommand": "npm run build",
-      "outputDirectory": ".next"
-    },
     "storybook": {
       "root": "apps/storybook",
       "framework": "storybook",
@@ -82,18 +75,6 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/portfolio/sanitiser/",
-      "destination": {
-        "service": "sanitiser"
-      }
-    },
-    {
-      "source": "/portfolio/sanitiser/:path(.*)",
-      "destination": {
-        "service": "sanitiser"
-      }
-    },
     {
       "source": "/portfolio/storybook/",
       "destination": {

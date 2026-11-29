@@ -12,12 +12,10 @@
     "dev": "turbo run dev",
     "dev:portfolio": "turbo run dev --filter=@portfolio/site",
     "dev:storybook": "turbo run dev --filter=@portfolio/storybook",
-    "dev:sanitiser": "turbo run dev --filter=@portfolio/sanitiser",
     "dev:tic-tac-toe": "turbo run dev --filter=@portfolio/tic-tac-toe",
     "build": "turbo run build",
     "build:portfolio": "turbo run build --filter=@portfolio/site",
     "build:storybook": "turbo run build --filter=@portfolio/storybook",
-    "build:sanitiser": "turbo run build --filter=@portfolio/sanitiser",
     "build:tic-tac-toe": "turbo run build --filter=@portfolio/tic-tac-toe",
     "typecheck": "turbo run typecheck",
     "lint": "oxlint .",
@@ -37,9 +35,6 @@
   "overrides": {
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "^14.0.2"
-    },
-    "inngest": {
-      "zod": "^4.6.7"
     },
     "rimraf": {
       "glob": "^14.0.2"
