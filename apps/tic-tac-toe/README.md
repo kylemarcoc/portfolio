@@ -33,9 +33,11 @@ multiplayer with Supabase Realtime, copy [.env.example](.env.example) to
   Supabase Connect snippets is also supported)
 
 Treat all `VITE_*` variables as public client build values; keep secret and
-service-role keys server-side. The committed Turbo build inputs and GitHub Pages
-workflow omit these variables; the Vercel `tic-tac-toe` service calls its
-workspace build directly and can receive them as build environment variables.
+service-role keys server-side. The [workspace Turbo config](turbo.json) tracks
+Vite's production env files so changes invalidate the local build cache. The
+GitHub Pages workflow runs without Supabase configuration. The Vercel
+`tic-tac-toe` service builds the workspace directly and can receive the public
+variables from its build environment.
 
 ## Source structure and conventions
 
