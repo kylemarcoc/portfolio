@@ -1,139 +1,141 @@
-:root {
-  font-family: var(--ui-font-sans);
-  line-height: var(--ui-line-height-normal);
-  font-weight: var(--ui-font-weight-normal);
-  color: var(--ui-text-default);
-  background: var(--ui-surface-canvas);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-}
-
-button,
-a,
-[role='button'],
-input[type='button'],
-input[type='submit'],
-input[type='reset'],
-select,
-summary {
-  cursor: pointer;
-}
-
-button,
-a,
-input,
-textarea,
-select,
-summary {
-  -webkit-tap-highlight-color: transparent;
-}
-
-button,
-a,
-[role='button'] {
-  touch-action: manipulation;
-}
-
-a {
-  color: var(--ui-accent);
-}
-
-[hidden] {
-  display: none !important;
-}
-
-button:disabled,
-input:disabled,
-select:disabled,
-textarea:disabled {
-  cursor: not-allowed;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-h1,
-h2,
-h3,
-p,
-ul,
-li {
-  margin-top: 0;
-}
-
-:where(a, button, [role='button'], select) {
-  transition-duration: 180ms;
-  transition-timing-function: ease-out;
-}
-
-:where(a, button, [role='button'], input, textarea, select, summary):focus-visible {
-  outline: 3px solid var(--ui-focus-color);
-  outline-offset: 4px;
-}
-
-:where(a, button, [role='button']):not(:disabled):active {
-  transform: scale(0.98);
-}
-
-[data-interactive-card] {
-  transition:
-    transform 180ms ease-out,
-    border-color 180ms ease-out,
-    box-shadow 180ms ease-out;
-}
-
-@media (hover: hover) {
-  [data-interactive-card]:hover,
-  [data-interactive-card]:focus-within {
-    transform: translateY(-2px);
-    border-color: var(--ui-border-default);
-    box-shadow: var(--ui-shadow-card);
+@layer base {
+  :root {
+    font-family: var(--ui-font-sans);
+    line-height: var(--ui-line-height-normal);
+    font-weight: var(--ui-font-weight-normal);
+    color: var(--ui-text-default);
+    background: var(--ui-surface-canvas);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  [data-interactive-card]:active {
-    transform: scale(0.99);
+  * {
+    box-sizing: border-box;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
   }
 
-  :where(a, button, [role='button'], select),
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button,
+  a,
+  [role='button'],
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  a {
+    color: var(--ui-accent);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  li {
+    margin-top: 0;
+  }
+
+  :where(a, button, [role='button'], select) {
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(a, button, [role='button'], input, textarea, select, summary):focus-visible {
+    outline: 3px solid var(--ui-focus-color);
+    outline-offset: 4px;
+  }
+
+  :where(a, button, [role='button']):not(:disabled):active {
+    transform: scale(0.98);
+  }
+
   [data-interactive-card] {
-    transition-duration: 0.01ms;
+    transition:
+      transform 180ms ease-out,
+      border-color 180ms ease-out,
+      box-shadow 180ms ease-out;
   }
 
-  :where(a, button, [role='button']):not(:disabled):active,
-  [data-interactive-card]:hover,
-  [data-interactive-card]:focus-within,
-  [data-interactive-card]:active {
-    transform: none;
+  @media (hover: hover) {
+    [data-interactive-card]:hover,
+    [data-interactive-card]:focus-within {
+      transform: translateY(-2px);
+      border-color: var(--ui-border-default);
+      box-shadow: var(--ui-shadow-card);
+    }
+
+    [data-interactive-card]:active {
+      transform: scale(0.99);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    :where(a, button, [role='button'], select),
+    [data-interactive-card] {
+      transition-duration: 0.01ms;
+    }
+
+    :where(a, button, [role='button']):not(:disabled):active,
+    [data-interactive-card]:hover,
+    [data-interactive-card]:focus-within,
+    [data-interactive-card]:active {
+      transform: none;
+    }
   }
 }

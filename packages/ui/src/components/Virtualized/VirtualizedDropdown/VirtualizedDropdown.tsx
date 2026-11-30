@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -12,7 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { fieldBaseStyles } from '../../fieldStyles';
+import { fieldStyles } from '../../fieldStyles';
 import { VirtualizedDropdownOptionList } from './VirtualizedDropdownOptionList';
 import {
   findBoundaryOptionIndex,
@@ -53,7 +52,7 @@ export type VirtualizedDropdownProps = Omit<
   overscan?: number;
 };
 
-const triggerStyles = `flex items-center justify-between gap-ui-2 text-start ${fieldBaseStyles}`;
+const triggerStyles = `${fieldStyles.field} ${fieldStyles.virtualizedTrigger}`;
 
 /** Accessible, virtualized single-select combobox for large option collections. */
 export function VirtualizedDropdown({
@@ -118,7 +117,26 @@ export function VirtualizedDropdown({
   const rowHeight = Math.max(1, optionHeight);
   const popupHeight = Math.max(1, height);
 
-  useImperativeHandle(ref, () => triggerRef.current!);
+  const setTriggerRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      triggerRef.current = node;
+      if (typeof ref === 'function') {
+        const cleanup = ref(node);
+        if (typeof cleanup === 'function') {
+          return () => {
+            triggerRef.current = null;
+            cleanup();
+          };
+        }
+        return undefined;
+      }
+      if (ref) {
+        ref.current = node;
+      }
+      return undefined;
+    },
+    [ref],
+  );
 
   const close = useCallback(() => {
     setMenu(null);
@@ -271,7 +289,7 @@ export function VirtualizedDropdown({
     <div ref={rootRef} className="relative min-w-0">
       <button
         {...props}
-        ref={triggerRef}
+        ref={setTriggerRef}
         id={triggerId}
         type="button"
         form={form}

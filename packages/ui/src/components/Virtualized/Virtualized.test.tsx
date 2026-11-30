@@ -37,7 +37,8 @@ describe('VirtualizedList', () => {
     );
 
     expect(screen.getByRole('list', { name: 'Records' })).toBeTruthy();
-    const firstItem = screen.getAllByRole('listitem')[0]!;
+    const [firstItem] = screen.getAllByRole('listitem');
+    if (!firstItem) throw new Error('Expected at least one rendered listitem.');
 
     expect(firstItem.textContent).toBe('Record 1');
     expect(firstItem.getAttribute('aria-posinset')).toBe('1');

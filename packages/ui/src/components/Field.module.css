@@ -1,0 +1,80 @@
+@layer components {
+  .field {
+    width: 100%;
+    min-width: 0;
+    padding: 0.625rem;
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-field);
+    background-color: var(--ui-surface-default);
+    color: var(--ui-text-default);
+    font-family: var(--ui-font-sans);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .field::placeholder {
+    color: var(--ui-text-muted);
+  }
+
+  .field:focus-visible {
+    border-color: var(--ui-focus-color);
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 2px var(--ui-focus-color);
+  }
+
+  .field:disabled {
+    border-color: var(--ui-border-default);
+    background-color: var(--ui-disabled-background);
+    color: var(--ui-disabled-text);
+    cursor: not-allowed;
+  }
+
+  .field[aria-invalid='true'] {
+    border-color: var(--ui-status-error-border);
+    color: var(--ui-status-error);
+  }
+
+  .field[aria-invalid='true']:focus-visible {
+    border-color: var(--ui-status-error-border);
+    box-shadow: 0 0 0 2px var(--ui-status-error-border);
+  }
+
+  .dropdown {
+    cursor: pointer;
+  }
+
+  .textarea {
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  .virtualizedTrigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    text-align: start;
+  }
+
+  .fileUpload {
+    cursor: pointer;
+  }
+
+  .fileUpload::file-selector-button {
+    margin-inline-end: var(--ui-space-3);
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-action-background);
+    color: var(--ui-action-text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fileUpload:disabled::file-selector-button {
+    border-color: var(--ui-border-default);
+    background-color: var(--ui-surface-canvas);
+    color: var(--ui-disabled-text);
+    cursor: not-allowed;
+  }
+}

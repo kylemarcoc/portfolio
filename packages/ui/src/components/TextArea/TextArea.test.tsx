@@ -29,9 +29,9 @@ describe('TextArea', () => {
     expect(input.rows).toBe(6);
     expect(input.checkValidity()).toBe(false);
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'Enter a message.',
-    );
+    const describedById = input.getAttribute('aria-describedby');
+    if (!describedById) throw new Error('Expected aria-describedby on textarea.');
+    expect(document.getElementById(describedById)?.textContent).toBe('Enter a message.');
     ref.current?.focus();
     expect(document.activeElement).toBe(input);
     fireEvent.change(input, { target: { value: 'Hello\nMarco' } });

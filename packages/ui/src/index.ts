@@ -7,6 +7,11 @@ export {
   DropdownOption,
   type DropdownOptionProps,
 } from './components/Dropdown';
+export {
+  ErrorBoundary,
+  type ErrorBoundaryFallbackProps,
+  type ErrorBoundaryProps,
+} from './components/ErrorBoundary';
 export { FileUpload, type FileUploadProps } from './components/FileUpload';
 export { Footer, type FooterProps } from './components/Footer';
 export { Header, type HeaderProps } from './components/Header';

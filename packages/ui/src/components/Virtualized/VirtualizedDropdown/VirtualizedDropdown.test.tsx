@@ -49,10 +49,11 @@ afterEach(() => {
 
 function activeOption(trigger = screen.getByRole('combobox')) {
   const id = trigger.getAttribute('aria-activedescendant');
-  expect(id).toBeTruthy();
-  const option = document.getElementById(id!);
-  expect(option?.getAttribute('role')).toBe('option');
-  return option!;
+  if (!id) throw new Error('Expected aria-activedescendant on combobox trigger.');
+  const option = document.getElementById(id);
+  if (!option) throw new Error(`Expected option element #${id} to exist.`);
+  expect(option.getAttribute('role')).toBe('option');
+  return option;
 }
 
 describe('VirtualizedDropdown', () => {
@@ -308,9 +309,9 @@ describe('VirtualizedDropdown', () => {
     expect(trigger.getAttribute('aria-required')).toBe('true');
     expect(trigger.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(trigger);
-    expect(
-      document.getElementById(trigger.getAttribute('aria-describedby')!)?.textContent,
-    ).toBeTruthy();
+    const describedById = trigger.getAttribute('aria-describedby');
+    if (!describedById) throw new Error('Expected aria-describedby on combobox trigger.');
+    expect(document.getElementById(describedById)?.textContent).toBeTruthy();
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('option', { name: 'Apple' }));
     expect(trigger.getAttribute('aria-invalid')).toBeNull();

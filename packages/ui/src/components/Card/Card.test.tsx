@@ -18,13 +18,13 @@ describe('Card', () => {
     expect(ref.current).toBe(card);
     expect(card.textContent).toBe('Card content');
     expect(card.classList.contains('custom-card')).toBe(true);
-    expect(card.classList.contains('shadow-ui-card')).toBe(false);
+    expect(card.getAttribute('data-variant')).toBe('outlined');
 
     rerender(
       <Card ref={ref} data-testid="card" variant="elevated">
         Card content
       </Card>,
     );
-    expect(card.classList.contains('shadow-ui-card')).toBe(true);
+    expect(card.getAttribute('data-variant')).toBe('elevated');
   });
 });

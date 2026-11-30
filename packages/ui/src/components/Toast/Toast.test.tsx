@@ -157,7 +157,8 @@ describe('ToastProvider', () => {
     expect(container.contains(status)).toBe(false);
     expect(document.body.contains(status)).toBe(true);
 
-    const toastCard = status.parentElement!;
+    const toastCard = status.parentElement;
+    if (!toastCard) throw new Error('Expected toast status to have a parent card element.');
     act(() => vi.advanceTimersByTime(1000));
     fireEvent.mouseEnter(toastCard);
     act(() => vi.advanceTimersByTime(3000));

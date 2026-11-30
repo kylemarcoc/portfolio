@@ -6,19 +6,14 @@ import { Container, type ContainerSize } from '@portfolio/ui';
 afterEach(cleanup);
 
 describe('Container', () => {
-  it.each<[ContainerSize, string]>([
-    ['sm', 'max-w-3xl'],
-    ['md', 'max-w-5xl'],
-    ['lg', 'max-w-7xl'],
-    ['full', 'max-w-none'],
-  ])('applies width class for size=%s', (size, expectedClass) => {
+  it.each<ContainerSize>(['sm', 'md', 'lg', 'full'])('applies data-size for size=%s', (size) => {
     render(
       <Container data-testid="container" size={size}>
         Content
       </Container>,
     );
 
-    expect(screen.getByTestId('container').classList.contains(expectedClass)).toBe(true);
+    expect(screen.getByTestId('container').getAttribute('data-size')).toBe(size);
   });
 
   it('defaults to lg and forwards native props and ref', () => {
@@ -31,7 +26,7 @@ describe('Container', () => {
 
     const container = screen.getByTestId('container');
     expect(ref.current).toBe(container);
-    expect(container.classList.contains('max-w-7xl')).toBe(true);
+    expect(container.getAttribute('data-size')).toBe('lg');
     expect(container.classList.contains('custom-container')).toBe(true);
   });
 });

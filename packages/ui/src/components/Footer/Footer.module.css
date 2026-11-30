@@ -1,0 +1,10 @@
+@layer components {
+  .footer {
+    margin-top: var(--ui-space-8);
+    padding-block: var(--ui-space-6);
+    border-top: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-default);
+    color: var(--ui-text-default);
+    font-family: var(--ui-font-sans);
+  }
+}

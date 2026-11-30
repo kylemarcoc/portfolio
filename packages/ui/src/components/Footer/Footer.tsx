@@ -1,12 +1,8 @@
 import type { ComponentPropsWithRef } from 'react';
+import styles from './Footer.module.css';
 
 export type FooterProps = ComponentPropsWithRef<'footer'>;
 
 export function Footer({ className = '', ...props }: FooterProps) {
-  return (
-    <footer
-      {...props}
-      className={`mt-ui-8 border-t border-ui-border bg-ui-surface py-ui-6 font-ui-sans text-ui-text ${className}`.trim()}
-    />
-  );
+  return <footer {...props} className={`${styles.footer} ${className}`.trim()} />;
 }

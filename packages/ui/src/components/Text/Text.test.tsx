@@ -11,8 +11,8 @@ describe('Text', () => {
 
     const text = screen.getByText('Profile details');
     expect(text.tagName).toBe('SPAN');
-    expect(text.classList.contains('text-base')).toBe(true);
-    expect(text.classList.contains('text-ui-text')).toBe(true);
+    expect(text.getAttribute('data-variant')).toBe('body');
+    expect(text.className).toBeTruthy();
   });
 
   it('supports semantic elements, native attributes, variants, and custom classes', () => {
@@ -26,8 +26,7 @@ describe('Text', () => {
     expect(text.tagName).toBe('P');
     expect(text.getAttribute('id')).toBe('description');
     expect(text.getAttribute('aria-live')).toBe('polite');
-    expect(text.classList.contains('text-sm')).toBe(true);
-    expect(text.classList.contains('text-ui-text-muted')).toBe(true);
+    expect(text.getAttribute('data-variant')).toBe('caption');
     expect(text.classList.contains('mt-2')).toBe(true);
   });
 
@@ -54,6 +53,6 @@ describe('Text', () => {
 
     expect(ref.current).toBe(screen.getByText('Email address'));
     expect(ref.current?.tagName).toBe('P');
-    expect(ref.current?.classList.contains('font-semibold')).toBe(true);
+    expect(ref.current?.getAttribute('data-variant')).toBe('label');
   });
 });

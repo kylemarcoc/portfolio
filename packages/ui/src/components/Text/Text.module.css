@@ -1,0 +1,24 @@
+@layer components {
+  .text {
+    font-family: var(--ui-font-sans);
+  }
+
+  .body {
+    color: var(--ui-text-default);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .caption {
+    color: var(--ui-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .label {
+    color: var(--ui-text-default);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+}

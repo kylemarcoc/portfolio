@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, type ReactElement } from 'react';
+import styles from './Text.module.css';
 
 export type TextVariant = 'body' | 'caption' | 'label';
 
@@ -12,16 +13,16 @@ type TextOwnProps<T extends TextElement> = {
 export type TextProps<T extends TextElement = 'span'> = TextOwnProps<T> &
   Omit<ComponentPropsWithRef<T>, keyof TextOwnProps<T>>;
 
-const variants: Record<TextVariant, string> = {
-  body: 'font-ui-sans text-base leading-[1.7] text-ui-text',
-  caption: 'font-ui-sans text-sm leading-normal text-ui-text-muted',
-  label: 'font-ui-sans text-sm font-semibold leading-normal text-ui-text',
-};
-
 function TextBase({ as, variant = 'body', className = '', ...props }: TextProps<'span'>) {
   const Component = (as ?? 'span') as 'span';
 
-  return <Component {...props} className={`${variants[variant]} ${className}`.trim()} />;
+  return (
+    <Component
+      {...props}
+      data-variant={variant}
+      className={`${styles.text} ${styles[variant]} ${className}`.trim()}
+    />
+  );
 }
 
 type PolymorphicText = <T extends TextElement = 'span'>(props: TextProps<T>) => ReactElement | null;

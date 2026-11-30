@@ -29,7 +29,9 @@ describe('TextInput', () => {
     expect(input.type).toBe('email');
     expect(input.checkValidity()).toBe(false);
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
+    const describedById = input.getAttribute('aria-describedby');
+    if (!describedById) throw new Error('Expected aria-describedby on input.');
+    expect(document.getElementById(describedById)?.textContent).toBe(
       'Enter a valid email address.',
     );
     ref.current?.focus();
