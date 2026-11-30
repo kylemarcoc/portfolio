@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
-import { ThemePreview } from './ThemePreview';
 import './preview.css';
+import { ThemePreview } from './ThemePreview';
 
 const preview: Preview = {
   initialGlobals: { theme: 'light' },
