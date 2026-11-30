@@ -336,7 +336,7 @@ Each consuming app imports Tailwind once, followed by the UI stylesheet, and reg
 @import 'tailwindcss';
 @import '@portfolio/ui/styles.css';
 /* Optional: document defaults and shared interactive-card behavior */
-@import '@portfolio/ui/base.css' layer(base);
+@import '@portfolio/ui/base.css';
 
 /* Relative to this stylesheet; adjust the depth for each app */
 @source '../../../../../packages/ui/src/components';
