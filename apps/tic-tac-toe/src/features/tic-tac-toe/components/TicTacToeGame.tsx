@@ -217,10 +217,7 @@ export function TicTacToeGame({
 
       {isSinglePlayer ? (
         <div className="space-y-4">
-          <Card
-            className="[--ui-surface-default:var(--ui-surface-muted)]"
-            style={{ marginBlock: 0 }}
-          >
+          <Card className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ui-text-muted">
@@ -259,7 +256,7 @@ export function TicTacToeGame({
                   variant="secondary"
                   aria-haspopup="dialog"
                   onClick={handleOpenProfileEditor}
-                  className="min-h-9! px-3! py-1.5! text-xs!"
+                  className="min-h-9 px-3 py-1.5 text-xs"
                 >
                   <span
                     aria-hidden="true"
@@ -274,7 +271,7 @@ export function TicTacToeGame({
                   variant="secondary"
                   aria-pressed={game.soundEnabled}
                   onClick={game.toggleSound}
-                  className="min-h-9! px-3! py-1.5! text-xs!"
+                  className="min-h-9 px-3 py-1.5 text-xs"
                 >
                   {game.soundEnabled ? (
                     <Volume2 aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
@@ -333,13 +330,13 @@ export function TicTacToeGame({
             <Button
               variant="secondary"
               onClick={handleRequestLeaveRoom}
-              className="min-h-9! border-rose-500/35! bg-rose-500/10! px-3! py-1.5! text-xs! text-rose-700! hover:border-rose-500/55! hover:bg-rose-500/15! dark:text-rose-300!"
+              className="min-h-9 border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-700 hover:border-rose-500/55 hover:bg-rose-500/15 dark:text-rose-300"
             >
               <span
                 aria-hidden="true"
                 className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400"
               >
-                <DoorOpen focusable="false" className="h-3.5! w-3.5!" strokeWidth={2.25} />
+                <DoorOpen focusable="false" className="h-3.5 w-3.5" strokeWidth={2.25} />
               </span>
               {t('ticTacToe.online.leaveRoom')}
             </Button>

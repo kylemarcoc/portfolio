@@ -47,8 +47,8 @@ export function ConfirmActionDialog({
 
   const confirmButtonClassName =
     tone === 'danger'
-      ? 'min-h-10! border-rose-600! bg-rose-600! px-4! py-2! text-xs! text-white! hover:border-rose-700! hover:bg-rose-700! dark:border-rose-500! dark:bg-rose-600! dark:hover:bg-rose-500!'
-      : 'min-h-10! px-4! py-2! text-xs!';
+      ? 'min-h-10 border-rose-600 bg-rose-600 px-4 py-2 text-xs text-white hover:border-rose-700 hover:bg-rose-700 dark:border-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500'
+      : 'min-h-10 px-4 py-2 text-xs';
 
   return (
     <PopupDialog
@@ -93,7 +93,7 @@ export function ConfirmActionDialog({
           ref={cancelButtonRef}
           variant="secondary"
           onClick={onCancel}
-          className="min-h-10! px-4! py-2! text-xs!"
+          className="min-h-10 px-4 py-2 text-xs"
         >
           {cancelLabel}
         </Button>

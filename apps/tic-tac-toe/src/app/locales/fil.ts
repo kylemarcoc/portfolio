@@ -18,6 +18,12 @@ export const fil: LocaleShape<typeof en> = {
       switchToDark: 'Lumipat sa madilim na mode',
       switchToLight: 'Lumipat sa maliwanag na mode',
     },
+    errorBoundary: {
+      title: 'May nangyaring problema',
+      description:
+        'Nagkaroon ng hindi inaasahang aberya sa laro. Subukan muli upang maibalik ang pahina.',
+      retry: 'Subukan muli',
+    },
     ticTacToe: {
       eyebrow: 'Realtime na Demo',
       title: 'Tic Tac Toe',

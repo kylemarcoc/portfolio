@@ -112,14 +112,10 @@ export function JoinRoomDialog({ isOpen, errorCode, onJoinRoom, onClose }: JoinR
         )}
 
         <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
-          <Button
-            variant="secondary"
-            onClick={handleClose}
-            className="min-h-10! px-4! py-2! text-xs!"
-          >
+          <Button variant="secondary" onClick={handleClose} className="min-h-10 px-4 py-2 text-xs">
             {t('ticTacToe.dialogs.joinRoom.cancel')}
           </Button>
-          <Button type="submit" variant="primary" className="min-h-10! px-4! py-2! text-xs!">
+          <Button type="submit" variant="primary" className="min-h-10 px-4 py-2 text-xs">
             <LogIn aria-hidden="true" focusable="false" className="h-4 w-4" />
             {t('ticTacToe.online.joinRoom')}
           </Button>

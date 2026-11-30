@@ -8,6 +8,11 @@ export const en = {
       switchToDark: 'Switch to dark mode',
       switchToLight: 'Switch to light mode',
     },
+    errorBoundary: {
+      title: 'Something went wrong',
+      description: 'The game encountered an unexpected error. Try again to reload the view.',
+      retry: 'Try again',
+    },
     ticTacToe: {
       eyebrow: 'Realtime Demo',
       title: 'Tic Tac Toe',

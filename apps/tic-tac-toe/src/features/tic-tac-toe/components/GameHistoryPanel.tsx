@@ -60,7 +60,7 @@ export function GameHistoryPanel({
         </div>
       )}
 
-      <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
+      <Card className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ui-accent">
@@ -113,7 +113,7 @@ export function GameHistoryPanel({
         </div>
       </Card>
 
-      <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
+      <Card className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-ui-text">
             {t('ticTacToe.history.moveLogTitle')}
@@ -215,7 +215,7 @@ export function GameHistoryPanel({
         )}
       </Card>
 
-      <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
+      <Card className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <History aria-hidden="true" focusable="false" className="h-4 w-4 text-ui-accent" />
@@ -233,7 +233,7 @@ export function GameHistoryPanel({
             <Button
               variant="secondary"
               onClick={onClearMatchHistory}
-              className="min-h-8! px-2.5! py-1! text-xs!"
+              className="min-h-8 px-2.5 py-1 text-xs"
             >
               <Trash2 aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
               {t('ticTacToe.history.clearHistory')}

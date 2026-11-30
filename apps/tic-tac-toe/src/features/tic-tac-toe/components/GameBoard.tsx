@@ -179,7 +179,7 @@ export function GameBoard({
     : '';
 
   return (
-    <Card className="[--ui-surface-default:var(--ui-surface-muted)]" style={{ marginBlock: 0 }}>
+    <Card className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div
           role="status"
@@ -399,7 +399,7 @@ export function GameBoard({
                 variant="secondary"
                 aria-haspopup="dialog"
                 onClick={onOpenProfileEditor}
-                className="min-h-10! px-3.5! py-2! text-xs!"
+                className="min-h-10 px-3.5 py-2 text-xs"
               >
                 <span
                   aria-hidden="true"
@@ -419,7 +419,7 @@ export function GameBoard({
               variant="secondary"
               disabled={!canUndo}
               onClick={onUndoMove}
-              className="min-h-10! px-4! py-2! text-xs!"
+              className="min-h-10 px-4 py-2 text-xs"
             >
               <Undo2 aria-hidden="true" focusable="false" className="h-4 w-4" />
               {t('ticTacToe.board.undo')}
@@ -470,7 +470,7 @@ export function GameBoard({
             variant={status === 'playing' ? 'secondary' : 'primary'}
             disabled={!canStartNewRound}
             onClick={onNewRound}
-            className="min-h-10! px-4! py-2! text-xs!"
+            className="min-h-10 px-4 py-2 text-xs"
           >
             <RotateCcw aria-hidden="true" focusable="false" className="h-4 w-4" />
             {status === 'playing'

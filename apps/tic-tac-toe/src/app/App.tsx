@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '@portfolio/theme';
 import { Button, Container, Dropdown, DropdownOption, Header, Link, Text } from '@portfolio/ui';
 import { TicTacToeGame } from '@/features/tic-tac-toe';
 import { normalizeLanguage } from '@/shared/lib/language';
 import { persistLanguage } from './i18n';
-import { useTheme } from './providers/themeContext';
 
-const CONTAINER_CLASS = 'max-w-6xl! px-5! sm:px-8! lg:px-10!';
+const CONTAINER_CLASS = 'my-0 py-0 max-w-6xl px-5 sm:px-8 lg:px-10';
 const PORTFOLIO_HOME_URL = '/portfolio/';
 
 function readRoomCodeFromLocation(): string | null {
@@ -54,17 +54,13 @@ export default function App() {
         {t('navigation.skipToContent')}
       </a>
 
-      <Header className="sticky top-0 z-10" style={{ marginBlock: 0, paddingBlock: 0 }}>
-        <Container
-          size="full"
-          className={CONTAINER_CLASS}
-          style={{ marginBlock: 0, paddingBlock: 0 }}
-        >
+      <Header className="sticky top-0 z-10 my-0 py-0">
+        <Container size="full" className={CONTAINER_CLASS}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5 sm:py-4">
             <Link
               href={PORTFOLIO_HOME_URL}
               aria-label={t('navigation.backToPortfolioLabel')}
-              className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight text-ui-text! no-underline! hover:text-ui-accent! hover:underline! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus sm:text-base"
+              className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight text-ui-text no-underline hover:text-ui-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus sm:text-base"
             >
               <ArrowLeft aria-hidden="true" focusable="false" className="h-4 w-4 shrink-0" />
               <span>{t('navigation.backToPortfolio')}</span>
@@ -95,7 +91,7 @@ export default function App() {
                   persistLanguage(nextLanguage);
                   void i18n.changeLanguage(nextLanguage);
                 }}
-                className="w-auto! px-2 py-1 text-xs sm:px-2.5"
+                className="w-auto px-2 py-1 text-xs sm:px-2.5"
               >
                 <DropdownOption value="en">English</DropdownOption>
                 <DropdownOption value="fil">Filipino</DropdownOption>
@@ -106,11 +102,7 @@ export default function App() {
       </Header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <Container
-          size="full"
-          className={`${CONTAINER_CLASS} relative isolate`}
-          style={{ marginBlock: 0, paddingBlock: 0 }}
-        >
+        <Container size="full" className={`${CONTAINER_CLASS} relative isolate`}>
           <div
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"

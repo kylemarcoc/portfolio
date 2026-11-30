@@ -66,9 +66,9 @@ export function OnlineRoomLobby({
           <Button
             variant="primary"
             onClick={() => onJoinRoom(online.invitedRoomCode ?? '')}
-            className="min-h-12! w-full px-6! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="min-h-12 w-full px-6 py-3 text-sm font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
-            <LogIn aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+            <LogIn aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
             {t('ticTacToe.online.joinRoom')}
           </Button>
 
@@ -133,9 +133,9 @@ export function OnlineRoomLobby({
             <Button
               variant="primary"
               onClick={() => onCreateRoom(online.visibility)}
-              className="min-h-12! w-full px-5! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              className="min-h-12 w-full px-5 py-3 text-sm font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
-              <Radio aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+              <Radio aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
               {t('ticTacToe.online.createRoom')}
             </Button>
 
@@ -143,9 +143,9 @@ export function OnlineRoomLobby({
               variant="secondary"
               aria-haspopup="dialog"
               onClick={handleOpenJoinDialog}
-              className="min-h-12! w-full px-5! py-3! text-sm! font-semibold"
+              className="min-h-12 w-full px-5 py-3 text-sm font-semibold"
             >
-              <LogIn aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+              <LogIn aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
               {t('ticTacToe.online.joinRoom')}
             </Button>
           </div>

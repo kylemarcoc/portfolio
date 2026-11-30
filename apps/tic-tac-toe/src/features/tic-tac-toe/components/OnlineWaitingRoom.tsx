@@ -93,11 +93,7 @@ export function OnlineWaitingRoom({
     : t('ticTacToe.online.statusWaitingOpponent', { code: online.roomCode });
 
   return (
-    <Card
-      variant="elevated"
-      className="[--ui-surface-default:var(--ui-surface-muted)]"
-      style={{ marginBlock: 0 }}
-    >
+    <Card variant="elevated" className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ui-border pb-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-2 rounded-full border border-ui-border bg-ui-surface px-3 py-1 font-mono text-xs font-semibold tracking-wider text-ui-text">
@@ -154,13 +150,13 @@ export function OnlineWaitingRoom({
         <Button
           variant="secondary"
           onClick={onLeaveRoom}
-          className="min-h-9! border-rose-500/35! bg-rose-500/10! px-3! py-1.5! text-xs! text-rose-700! hover:border-rose-500/55! hover:bg-rose-500/15! dark:text-rose-300!"
+          className="min-h-9 border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-700 hover:border-rose-500/55 hover:bg-rose-500/15 dark:text-rose-300"
         >
           <span
             aria-hidden="true"
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400"
           >
-            <DoorOpen focusable="false" className="h-3.5! w-3.5!" strokeWidth={2.25} />
+            <DoorOpen focusable="false" className="h-3.5 w-3.5" strokeWidth={2.25} />
           </span>
           {t('ticTacToe.online.leaveRoom')}
         </Button>
@@ -295,9 +291,9 @@ export function OnlineWaitingRoom({
           <Button
             variant="primary"
             onClick={onReconnect}
-            className="min-h-12! w-full px-6! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="min-h-12 w-full px-6 py-3 text-sm font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
-            <RefreshCw aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+            <RefreshCw aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
             {t('ticTacToe.online.reconnect')}
           </Button>
         </div>
@@ -308,19 +304,19 @@ export function OnlineWaitingRoom({
           <Button
             variant="primary"
             onClick={() => void handleCopyInviteLink()}
-            className="min-h-12! flex-1 px-5! py-3! text-sm! font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="min-h-12 flex-1 px-5 py-3 text-sm font-semibold tracking-wide shadow-md shadow-ui-accent/20 ring-1 ring-ui-action/20 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             {copiedLink ? (
-              <Check aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+              <Check aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
             ) : (
-              <Copy aria-hidden="true" focusable="false" className="h-4.5! w-4.5!" />
+              <Copy aria-hidden="true" focusable="false" className="h-4.5 w-4.5" />
             )}
             {copiedLink ? t('ticTacToe.online.copiedLink') : t('ticTacToe.online.copyLink')}
           </Button>
           <Button
             variant="secondary"
             onClick={() => void handleCopyRoomCode()}
-            className="min-h-12! shrink-0 px-4! py-3! text-xs! font-semibold"
+            className="min-h-12 shrink-0 px-4 py-3 text-xs font-semibold"
           >
             {copiedCode ? (
               <Check aria-hidden="true" focusable="false" className="h-4 w-4" />

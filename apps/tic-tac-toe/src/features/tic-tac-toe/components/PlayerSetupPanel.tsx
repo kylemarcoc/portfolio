@@ -128,11 +128,7 @@ export function PlayerSetupPanel({
   const { t } = useTranslation();
 
   return (
-    <Card
-      variant="elevated"
-      className="[--ui-surface-default:var(--ui-surface-muted)]"
-      style={{ marginBlock: 0 }}
-    >
+    <Card variant="elevated" className="my-0 [--ui-surface-default:var(--ui-surface-muted)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-ui-text-muted">
           <Globe aria-hidden="true" focusable="false" className="h-3.5 w-3.5 text-ui-accent" />
@@ -143,7 +139,7 @@ export function PlayerSetupPanel({
           variant="secondary"
           aria-pressed={soundEnabled}
           onClick={onToggleSound}
-          className="min-h-9! px-3! py-1.5! text-xs!"
+          className="min-h-9 px-3 py-1.5 text-xs"
         >
           {soundEnabled ? (
             <Volume2 aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />

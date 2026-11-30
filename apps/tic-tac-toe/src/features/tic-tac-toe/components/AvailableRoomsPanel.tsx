@@ -18,8 +18,7 @@ export function AvailableRoomsPanel({ rooms, status, onJoinRoom }: AvailableRoom
   return (
     <Card
       aria-labelledby="tic-tac-toe-available-rooms-title"
-      className="[--ui-surface-default:var(--ui-surface-muted)]"
-      style={{ marginBlock: 0 }}
+      className="my-0 [--ui-surface-default:var(--ui-surface-muted)]"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +113,7 @@ export function AvailableRoomsPanel({ rooms, status, onJoinRoom }: AvailableRoom
                     code: room.roomCode,
                   })}
                   onClick={() => onJoinRoom(room.roomCode)}
-                  className="min-h-9! shrink-0 px-3.5! py-1.5! text-xs! font-semibold"
+                  className="min-h-9 shrink-0 px-3.5 py-1.5 text-xs font-semibold"
                 >
                   <LogIn aria-hidden="true" focusable="false" className="h-3.5 w-3.5" />
                   {t('ticTacToe.online.joinListedRoom')}
