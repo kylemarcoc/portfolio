@@ -10,7 +10,7 @@ const TIC_TAC_TOE_URL = `${publicEnv.BASE_URL}tic-tac-toe/`;
 export default function AppFooter() {
   const { t } = useTranslation();
   return (
-    <Footer className="bg-transparent!" style={{ marginTop: 0 }}>
+    <Footer className="mt-0 bg-transparent">
       <PageContainer>
         <div className="flex flex-col gap-2 text-xs text-ui-text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>
@@ -19,7 +19,7 @@ export default function AppFooter() {
           </span>
           <Link
             href={TIC_TAC_TOE_URL}
-            className="inline-flex w-fit items-center gap-1.5 font-medium text-ui-text-muted! no-underline! transition-colors motion-reduce:transition-none hover:text-ui-text! hover:underline! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus"
+            className="inline-flex w-fit items-center gap-1.5 font-medium text-ui-text-muted no-underline transition-colors motion-reduce:transition-none hover:text-ui-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus"
           >
             {t('footer.realtimeDemo')}
           </Link>

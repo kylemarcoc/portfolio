@@ -1,8 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@portfolio/ui';
-import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
+import { Button, ErrorBoundary } from '@portfolio/ui';
 import { PageContainer } from '@/shared/components/PageContainer';
 import AppHeader from './AppHeader';
 import AppFooter from './AppFooter';
@@ -64,6 +63,7 @@ export default function AppLayout() {
       <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <ErrorBoundary
           resetKeys={[pathname]}
+          chunkReloadKeyPrefix="portfolio-chunk-reload:"
           fallback={({ resetErrorBoundary }) => (
             <PageContainer className="py-16 sm:py-24">
               <div

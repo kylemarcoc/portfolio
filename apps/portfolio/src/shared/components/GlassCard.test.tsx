@@ -13,9 +13,9 @@ describe('GlassCard', () => {
 
     const card = screen.getByTestId('glass-card');
     expect(card.classList.contains('portfolio-glass-card')).toBe(true);
+    expect(card.classList.contains('my-0')).toBe(true);
     expect(card.classList.contains('custom-grid')).toBe(true);
     expect(card.hasAttribute('data-glass-interactive')).toBe(false);
-    expect(card.style.marginBlock).toBe('0px');
   });
 
   it('sets interactive attribute when enabled and allows style overrides', () => {

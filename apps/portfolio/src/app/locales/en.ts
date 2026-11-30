@@ -20,26 +20,6 @@ export const en = {
       description: 'This view encountered an unexpected error. Try again to reload the section.',
       retry: 'Try again',
     },
-    about: {
-      label: 'About',
-      builtWith: 'Built with',
-      backHome: 'Back home',
-      highlights: {
-        experience: {
-          title: 'Professional experience',
-          description: 'Browse my frontend career, from early React projects to product team work.',
-        },
-        toolkit: {
-          title: 'Frontend toolkit',
-          description:
-            'Explore the stack behind my interfaces, from React and TypeScript to testing tools.',
-        },
-        education: {
-          title: 'Education and interests',
-          description: 'See my education and interests beyond frontend development.',
-        },
-      },
-    },
     home: {
       pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',

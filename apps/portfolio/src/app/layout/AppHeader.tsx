@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useTheme } from '@portfolio/theme';
 import { Button, Dropdown, DropdownOption, Header, Text } from '@portfolio/ui';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { profile } from '@/shared/content/portfolio-data';
 import { useScroll } from '@/shared/hooks/useScroll';
 import { normalizeLanguage } from '@/shared/lib/language';
 import { persistLanguage } from '../i18n';
-import { useTheme } from '../providers/themeContext';
 
 function shouldRevealHeaderBrand(
   headerElement: HTMLElement | null,
@@ -47,24 +47,14 @@ export default function AppHeader() {
     window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
   };
 
-  /* Reserved for primary navigation links when enabled (import NavLink from 'react-router-dom'):
-  const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex min-h-9 items-center rounded-ui-sm px-2.5 py-1 text-xs font-medium no-underline! transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus sm:px-3 sm:text-sm ${
-      isActive
-        ? 'bg-ui-accent/15 text-ui-accent! font-semibold'
-        : 'text-ui-text-muted! hover:bg-ui-surface-muted hover:text-ui-text!'
-    }`;
-  */
-
   return (
     <Header
       ref={headerRef}
-      className={`sticky top-0 z-10 backdrop-blur-md transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none ${
+      className={`sticky top-0 z-10 my-0 py-0 backdrop-blur-md transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none ${
         isBrandRevealed
-          ? 'border-ui-border/70! bg-ui-canvas/85!'
-          : 'border-transparent! bg-ui-canvas/60!'
+          ? 'border-ui-border/70 bg-ui-canvas/85'
+          : 'border-transparent bg-ui-canvas/60'
       }`}
-      style={{ marginBlock: 0, paddingBlock: 0 }}
     >
       <PageContainer>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5 sm:py-4">
@@ -76,7 +66,7 @@ export default function AppHeader() {
               })}
               data-brand-state={isBrandRevealed ? 'visible' : 'hidden'}
               onClick={scrollToTop}
-              className={`group inline-flex min-w-0 origin-left items-center gap-2.5 text-left text-sm font-semibold tracking-tight text-ui-text no-underline! transition-[opacity,transform,filter,color] duration-300 ease-out hover:text-ui-accent focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:scale-100 focus-visible:opacity-100 focus-visible:blur-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:blur-none sm:text-base ${
+              className={`group inline-flex min-w-0 origin-left items-center gap-2.5 text-left text-sm font-semibold tracking-tight text-ui-text no-underline transition-[opacity,transform,filter,color] duration-300 ease-out hover:text-ui-accent focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:scale-100 focus-visible:opacity-100 focus-visible:blur-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ui-focus motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:blur-none sm:text-base ${
                 isBrandRevealed
                   ? 'translate-y-0 scale-100 opacity-100 blur-none'
                   : 'pointer-events-none translate-y-2 scale-95 opacity-0 blur-[2px]'
@@ -92,14 +82,6 @@ export default function AppHeader() {
                 {profile.firstName} {profile.lastName}
               </span>
             </RouterLink>
-            {/* <nav
-              aria-label={t('navigation.primary')}
-              className="flex items-center gap-1 sm:gap-1.5"
-            >
-              <NavLink to="/" end className={navLinkClassName}>
-                {t('navigation.home')}
-              </NavLink>
-            </nav> */}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Button
@@ -108,7 +90,7 @@ export default function AppHeader() {
               aria-label={t(isDark ? 'navigation.switchToLight' : 'navigation.switchToDark')}
               aria-pressed={isDark}
               onClick={toggleTheme}
-              className="h-9! w-9! rounded-ui-field! border-ui-border! bg-ui-surface/80! hover:border-ui-accent/50!"
+              className="h-9 w-9 rounded-ui-field border-ui-border bg-ui-surface/80 hover:border-ui-accent/50"
             >
               {isDark ? (
                 <Sun aria-hidden="true" focusable="false" className="h-4 w-4" />
@@ -127,7 +109,7 @@ export default function AppHeader() {
                 persistLanguage(nextLanguage);
                 void i18n.changeLanguage(nextLanguage);
               }}
-              className="h-9! w-auto! bg-ui-surface/80! px-2.5! py-0! text-xs! hover:border-ui-accent/50! sm:px-3!"
+              className="h-9 w-auto bg-ui-surface/80 px-2.5 py-0 text-xs hover:border-ui-accent/50 sm:px-3"
             >
               <DropdownOption value="en">English</DropdownOption>
               <DropdownOption value="fil">Filipino</DropdownOption>

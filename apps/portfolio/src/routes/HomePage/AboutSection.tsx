@@ -3,6 +3,20 @@ import { RevealSection, Text } from '@portfolio/ui';
 import { education, experiences, skillGroups } from '@/shared/content/portfolio-data';
 import { EmployerLink, SectionHeading } from './HomeShared';
 
+type ExperienceId = (typeof experiences)[number]['id'];
+
+function getExperienceById<T extends ExperienceId>(
+  id: T,
+): Extract<(typeof experiences)[number], { id: T }> {
+  const entry = experiences.find(
+    (item): item is Extract<(typeof experiences)[number], { id: T }> => item.id === id,
+  );
+  if (!entry) {
+    throw new Error(`Missing experience entry for id "${id}".`);
+  }
+  return entry;
+}
+
 /** Biography, education, and categorized technical expertise section. */
 export function AboutSection({
   newTabHintId,
@@ -12,7 +26,9 @@ export function AboutSection({
   formatMonthYear: (date: { year: number; month: number }) => string;
 }) {
   const { t } = useTranslation();
-  const [currentExperience, felixExperience, fujitsuExperience] = experiences;
+  const currentExperience = getExperienceById('kpmg');
+  const felixExperience = getExperienceById('felix');
+  const fujitsuExperience = getExperienceById('fujitsu');
 
   return (
     <RevealSection
@@ -27,10 +43,10 @@ export function AboutSection({
           id="about-title"
         />
         <div className="max-w-prose space-y-5">
-          <Text as="p" className="leading-8! text-ui-text-muted!">
+          <Text as="p" className="leading-8 text-ui-text-muted">
             {t('home.aboutDescription')}
           </Text>
-          <Text as="p" className="leading-8! text-ui-text-muted!">
+          <Text as="p" className="leading-8 text-ui-text-muted">
             <Trans
               t={t}
               i18nKey="home.currentExperience"
@@ -44,7 +60,7 @@ export function AboutSection({
               }}
             />
           </Text>
-          <Text as="p" className="leading-8! text-ui-text-muted!">
+          <Text as="p" className="leading-8 text-ui-text-muted">
             <Trans
               t={t}
               i18nKey="home.previousExperience"

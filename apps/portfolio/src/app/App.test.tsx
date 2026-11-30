@@ -119,7 +119,7 @@ describe('App shared UI integration', () => {
     );
 
     const header = screen.getByRole('banner');
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('main').contains(header)).toBe(false);
     const homeLink = within(header).getByRole('link', { name: 'Kyle Marco Cabiling, home' });

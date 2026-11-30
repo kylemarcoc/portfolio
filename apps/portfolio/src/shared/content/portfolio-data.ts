@@ -1,20 +1,8 @@
-import { publicEnv } from '@/shared/config/env';
-
 export const profile = {
   firstName: 'Kyle Marco',
   lastName: 'Cabiling',
   email: 'kylemarcocabiling@gmail.com',
 } as const;
-
-export const projects = [
-  {
-    id: 'portfolio',
-    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS'],
-    screenshot: 'images/portfolio-home.png',
-    demoHref: publicEnv.BASE_URL,
-    sourceHref: 'https://github.com/kylemarcoc/portfolio',
-  },
-] as const;
 
 export const experiences = [
   {

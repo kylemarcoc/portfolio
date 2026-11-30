@@ -1,8 +1,10 @@
+import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import HomePage from '@/routes/HomePage/HomePage';
-import NotFoundPage from '@/routes/NotFoundPage/NotFoundPage';
 import { publicEnv } from '@/shared/config/env';
 import AppLayout from '../layout/AppLayout';
+
+const NotFoundPage = lazy(() => import('@/routes/NotFoundPage/NotFoundPage'));
 
 function AppRouter() {
   return (

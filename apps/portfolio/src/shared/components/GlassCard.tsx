@@ -5,18 +5,12 @@ export type GlassCardProps = CardProps & {
 };
 
 /** Portfolio frosted-glass surface wrapping @portfolio/ui Card with theme-aware contrast. */
-export function GlassCard({
-  interactive = false,
-  className = '',
-  style,
-  ...props
-}: GlassCardProps) {
+export function GlassCard({ interactive = false, className = '', ...props }: GlassCardProps) {
   return (
     <Card
       {...props}
       data-glass-interactive={interactive ? 'true' : undefined}
-      className={`portfolio-glass-card ${className}`.trim()}
-      style={{ marginBlock: 0, ...style }}
+      className={`portfolio-glass-card my-0 ${className}`.trim()}
     />
   );
 }

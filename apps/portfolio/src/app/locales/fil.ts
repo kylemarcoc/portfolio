@@ -31,28 +31,6 @@ export const fil: LocaleShape<typeof en> = {
         'Nagkaroon ng hindi inaasahang aberya sa pahinang ito. Subukan muli upang maibalik ang nilalaman.',
       retry: 'Subukan muli',
     },
-    about: {
-      label: 'Tungkol',
-      builtWith: 'Ginamit na teknolohiya',
-      backHome: 'Bumalik sa home',
-      highlights: {
-        experience: {
-          title: 'Propesyonal na karanasan',
-          description:
-            'Tingnan ang takbo ng aking karera sa frontend, mula sa mga unang proyekto sa React hanggang sa trabaho sa mga product team.',
-        },
-        toolkit: {
-          title: 'Mga gamit sa frontend',
-          description:
-            'Tuklasin ang mga teknolohiyang ginagamit ko sa paggawa ng mga interface, mula sa React at TypeScript hanggang sa mga testing tool.',
-        },
-        education: {
-          title: 'Edukasyon at mga interes',
-          description:
-            'Tingnan ang aking edukasyon at mga interes sa labas ng frontend development.',
-        },
-      },
-    },
     home: {
       pageTitle: '{{name}} - Portfolio',
       heroEyebrow: 'Frontend development',

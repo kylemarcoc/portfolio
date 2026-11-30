@@ -201,7 +201,7 @@ export function ContactSection({ newTabHintId }: { newTabHintId: string }) {
                   target={isExternal ? '_blank' : undefined}
                   rel={isExternal ? 'noopener noreferrer' : undefined}
                   aria-describedby={isExternal ? newTabHintId : undefined}
-                  className="portfolio-glass-hover group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text! no-underline! transition-colors hover:text-ui-text! hover:backdrop-blur-xs focus-visible:outline-offset-2! motion-reduce:transition-none"
+                  className="portfolio-glass-hover group flex w-full items-center gap-3.5 rounded-ui-md border border-transparent px-3 py-2.5 text-ui-text no-underline transition-colors hover:text-ui-text hover:backdrop-blur-xs focus-visible:outline-offset-2 motion-reduce:transition-none"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui-md bg-ui-accent/10 text-ui-accent transition-colors group-hover:bg-ui-accent/15 motion-reduce:transition-none">
                     {card.id === 'linkedin' ? (
