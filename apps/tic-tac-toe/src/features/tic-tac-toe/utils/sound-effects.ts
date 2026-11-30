@@ -1,4 +1,5 @@
-import type { PlayerMark } from '../types/tic-tac-toe.types';
+import type { BoardState, PlayerMark } from '../types/tic-tac-toe.types';
+import { evaluateBoard } from './game-engine';
 
 let sharedAudioContext: AudioContext | null = null;
 
@@ -80,4 +81,14 @@ export function playGameEffectSound(event: 'move-x' | 'move-o' | 'win' | 'draw')
 
 export function getMoveSoundEvent(mark: PlayerMark): 'move-x' | 'move-o' {
   return mark === 'X' ? 'move-x' : 'move-o';
+}
+
+/** Plays the outcome or move chime resulting from placing `mark` at `index`. */
+export function playBoardMoveSound(board: BoardState, index: number, mark: PlayerMark): void {
+  const nextBoard = [...board];
+  nextBoard[index] = mark;
+  const nextEval = evaluateBoard(nextBoard);
+  if (nextEval.status === 'won') playGameEffectSound('win');
+  else if (nextEval.status === 'draw') playGameEffectSound('draw');
+  else playGameEffectSound(getMoveSoundEvent(mark));
 }

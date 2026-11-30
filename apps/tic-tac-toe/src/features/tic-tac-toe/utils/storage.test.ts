@@ -147,10 +147,10 @@ describe('tic-tac-toe storage', () => {
     expect(loadTicTacToeState()).toEqual(state);
 
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('Blocked');
+      throw new DOMException('Blocked', 'SecurityError');
     });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('Blocked');
+      throw new DOMException('Blocked', 'SecurityError');
     });
 
     expect(() => saveTicTacToeState(state)).not.toThrow();
