@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "packageManager": "npm@12.2.1",
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
