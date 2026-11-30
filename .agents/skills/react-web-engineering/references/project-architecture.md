@@ -14,10 +14,10 @@ project's conventions where they meet the requirement.
 2. Choose code organization, rendering per route where supported, and deployment
    independently. Use the decision table below and prefer the simplest combination
    that meets the requirements.
-3. Give the recommended combination, the evidence driving each choice, and a
-   short folder tree using the standard locations below or the project's
-   established conventions. Include the consequential tradeoff and what would
-   trigger a revisit.
+3. Output the recommended combination, the evidence and open assumptions behind
+   each choice, a short folder tree (using the standard locations below or the
+   project's established conventions), the tradeoff that decided it, and what
+   would trigger a revisit.
 
 ### Example
 
@@ -71,18 +71,18 @@ src/
 
 ## Choose rendering and module boundaries
 
-| Project evidence                                                                         | Architecture to evaluate                                                                                                                        |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public pages need discoverable HTML and their content can be produced ahead of time      | Prerender the relevant routes. Check how content updates trigger a rebuild or revalidation.                                                     |
-| The initial response needs request-specific HTML or server-only data                     | Evaluate server rendering for those routes. Verify the deployment runtime, auth and cache isolation, and the cost of server work and hydration. |
-| Authenticated, interaction-heavy UI with an existing API and static hosting              | Evaluate client rendering. Verify direct navigation and refresh, initial loading, and request waterfalls.                                       |
-| A small app or a single workflow                                                         | Colocate route UI, logic, and tests in the project's existing layout. Extract shared modules when consumers demonstrate a common need.          |
-| Multiple independently changing workflows                                                | Group code by route or business capability. Keep feature internals local and expose a small entry point when another feature needs them.        |
-| Multiple teams need consistent import rules across features and shared business entities | Evaluate Feature-Sliced Design when explicit layers and slice boundaries address that coordination need.                                        |
-| Complex business rules must run independently of React or a particular API               | Evaluate ports and adapters within the affected feature so the domain can be tested and reused independently.                                   |
-| One app can release its workflows together                                               | Start with one deployable app.                                                                                                                  |
-| Multiple apps need independent builds or releases and share stable code                  | Evaluate a workspace with explicit package boundaries. Verify build, test, and release ownership before moving code.                            |
-| Teams must release parts of the same user-facing app independently                       | Evaluate microfrontends. Verify integration, shared dependencies, and rollback ownership.                                                       |
+| Project evidence                                                                         | Architecture to evaluate                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public pages need discoverable HTML and their content can be produced ahead of time      | Prerender the relevant routes. Check how content updates trigger a rebuild or revalidation.                                                                                                                                                                                                                                                                       |
+| The initial response needs request-specific HTML or server-only data                     | Evaluate server rendering for those routes. Verify the deployment runtime, auth and cache isolation, and the cost of server work and hydration.                                                                                                                                                                                                                   |
+| Authenticated, interaction-heavy UI with an existing API and static hosting              | Evaluate client rendering. Verify direct navigation and refresh, initial loading, and request waterfalls.                                                                                                                                                                                                                                                         |
+| A small app or a single workflow                                                         | Colocate route UI, logic, and tests in the project's existing layout. Extract shared modules when consumers demonstrate a common need.                                                                                                                                                                                                                            |
+| Multiple independently changing workflows                                                | Group code by route or business capability. Keep feature internals local, coordinate sibling features upward in `routes/` (or via a minimal read-only contract / FSD `entities/` when 3+ features share a read model), and expose only route-facing entry points per [React architecture guardrails](../../../../docs/guardrails/foundations/architecture.md#do). |
+| Multiple teams need consistent import rules across features and shared business entities | Evaluate Feature-Sliced Design when explicit layers and slice boundaries address that coordination need.                                                                                                                                                                                                                                                          |
+| Complex business rules must run independently of React or a particular API               | Evaluate ports and adapters within the affected feature so the domain can be tested and reused independently.                                                                                                                                                                                                                                                     |
+| One app can release its workflows together                                               | Start with one deployable app.                                                                                                                                                                                                                                                                                                                                    |
+| Multiple apps need independent builds or releases and share stable code                  | Evaluate a workspace with explicit package boundaries. Verify build, test, and release ownership before moving code.                                                                                                                                                                                                                                              |
+| Teams must release parts of the same user-facing app independently                       | Evaluate microfrontends. Verify integration, shared dependencies, and rollback ownership.                                                                                                                                                                                                                                                                         |
 
 Evaluate a supported React framework when its routing, data loading, or
 rendering capabilities serve the project. A smaller setup can fit a bounded
@@ -92,13 +92,11 @@ resolve the demonstrated problem. Rendering choices can vary by route where
 the framework supports it. [Creating a React App](https://react.dev/learn/creating-a-react-app),
 [Building a React app from scratch](https://react.dev/learn/build-a-react-app-from-scratch)
 
-Keep route composition, feature behavior, and genuinely shared code in places
-that reflect their owners ([React app architecture guardrails](../../../../docs/react-app-guardrails/architecture.md)).
-Reuse shared UI and infrastructure without making them depend on feature
-internals. Keep server-only work behind the framework's server boundary. Trace
-data from source to owner to consumer and use the
-[state, requests, and forms guide](state-requests-and-forms.md) to choose a
-single owner for each kind of state. [Thinking in React](https://react.dev/learn/thinking-in-react),
+Enforce layer boundaries and server-only isolation per
+[React architecture guardrails](../../../../docs/guardrails/foundations/architecture.md),
+and assign a single owner for each kind of state via
+[state, requests, and forms](state-requests-and-forms.md).
+[Thinking in React](https://react.dev/learn/thinking-in-react),
 [Managing State](https://react.dev/learn/managing-state)
 
 ## Standard folder locations
@@ -118,29 +116,18 @@ Paths below are relative to `src/`. Angle brackets indicate a name to substitute
 | Feature-Sliced Design                | `app/`, `pages/<page>/ui/`, with reusable UI in the owning slice's `ui/`        | `<layer>/<slice>/api/` for the owning page, feature, or entity                                       | Form schemas in the owning slice's `model/` and response schemas in its `api/schemas/`            | The owning slice's `model/` or `lib/`, or `shared/lib/<purpose>/` across slices         |
 | Clean or hexagonal                   | `app/`, `routes/` composes `features/<feature>/adapters/react/components/`      | HTTP in `features/<feature>/adapters/http/`; queries in `features/<feature>/adapters/react/queries/` | Under the feature, `adapters/react/schemas/` for forms and `adapters/http/schemas/` for responses | `features/<feature>/adapters/react/hooks/`, `features/<feature>/adapters/react/stores/` |
 
-Keep API calls and schema declarations in their assigned locations. The API
-boundary can import a response schema to parse the payload. Query modules own
-query keys, options, and cache updates. Keep form drafts and local UI state in
-their owning React components. Put domain-agnostic primitives and infrastructure
-under `shared/` (`ui/`, `api/`, `config/`, `lib/`, `hooks/`, `types/`) in
-route-based, feature-based, and hexagonal layouts once reused across independent
-features, and `hooks/` / `components/` in a layer-based layout.
+Follow [React architecture guardrails](../../../../docs/guardrails/foundations/architecture.md)
+for layer direction, shared code promotion, naming, and FSD/hexagonal/workspace
+rules. Pattern-specific details:
 
-For Feature-Sliced Design, follow its layer import rules and expose slices
-through their public entry points. For hexagonal layouts, keep business rules
-in `domain/`, use cases in `application/use-cases/`, and interfaces for
-external dependencies in `application/ports/`, relative to the feature root.
-Dependencies from adapters point inward.
-
-Use kebab-case for route and feature directories where the framework permits,
-PascalCase for component files, and names such as `useOnlineStatus.ts`,
-`inventoryApi.ts`, `inventoryQueries.ts`, and `productFormSchema.ts` for
-hooks, request modules, queries, and schemas. Colocate tests with their subjects.
-
-Use `apps/<app>/` for independently deployable apps in a workspace and
-`packages/<package>/` for shared packages. A microfrontend workspace can use
-`apps/shell/` for the shell and `apps/<remote>/` for the remotes. Apply the
-source layout inside each app and follow its framework's rendering conventions.
+- In hexagonal layouts, keep business rules in `domain/`, use cases in
+  `application/use-cases/`, and external ports in `application/ports/` under
+  the feature root (`adapters/` pointing inward).
+- Name domain-scoped transport, query, and schema modules consistently
+  (`inventoryApi.ts`, `inventoryQueries.ts`, `productFormSchema.ts`).
+- In multi-app workspaces, place apps under `apps/<app>/` (`apps/shell/` and
+  `apps/<remote>/` for microfrontends) and shared libraries under
+  `packages/<package>/`, applying the chosen source layout inside each app.
 
 ## Verify and explain the decision
 
@@ -150,7 +137,5 @@ drove the decision, such as direct navigation, authenticated reads, or cache
 updates after a write. Use a performance trace when a performance claim
 affects the choice.
 
-Explain the recommendation in terms of the project's constraints, the tradeoff
-that decided it, any assumption still open, and what would trigger a revisit.
-Use the repository's decision record format if it has one. For an existing
-project, keep migration steps independently verifiable where practical.
+Record the decision using the repository's decision record format if present,
+keeping migration steps independently verifiable where practical.

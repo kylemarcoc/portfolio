@@ -23,3 +23,5 @@ workflow in [Web Vitals and profiling](references/measurement.md).
    or applicable tool is available, report the available evidence and keep
    expected effects qualified. Let the performance goal and the measured
    benefit justify any further complexity.
+
+For baseline preventive rules and minimal safe patterns during routine React work, see [React performance guardrails](../../../docs/guardrails/foundations/performance.md).

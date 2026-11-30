@@ -47,9 +47,9 @@ release independence, or business logic shared beyond the UI. Use the
 [state, requests, and forms guide](state-requests-and-forms.md) to assign owners
 for local UI state, shared client state, server data, and form drafts.
 
-Record the recommended pattern, the evidence and assumptions behind it, the
-tradeoff that drove the decision, and what would trigger a revisit. Include a
-small folder tree or route-to-feature mapping when it clarifies ownership.
+Record the decision in the format defined in
+[Recommend an architecture from a prompt](project-architecture.md#recommend-an-architecture-from-a-prompt),
+including a route-to-feature mapping when it clarifies ownership.
 
 ## Convert an HTML template
 
@@ -61,8 +61,8 @@ small folder tree or route-to-feature mapping when it clarifies ownership.
   Extract components where repeated markup or independently changing sections
   justify a boundary. Reuse compatible styles and assets, adapting paths and
   scoping global styles where they would affect other pages. When introducing
-  Tailwind CSS while preserving prototype styling, import theme and utilities
-  selectively or scope resets so Preflight does not clobber legacy layout rules.
+  Tailwind CSS while preserving prototype styling, guard Preflight per
+  [Tailwind CSS guardrails](../../../../docs/guardrails/framework-agnostic/tailwind-css.md#do).
 - Map route, UI state, and persistence owners before porting DOM event handlers
   so multi-screen prototypes do not collapse into a single entry module, then
   translate DOM-driven UI behavior into React event handlers and state where

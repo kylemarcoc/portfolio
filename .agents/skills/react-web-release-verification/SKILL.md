@@ -20,3 +20,5 @@ description: Prepare and verify React app releases in staging or production. Use
 
 - Report the expected and observed release, the checks that passed or failed, and any gaps in access or evidence. Before deployment, mark live checks as pending and identify what to verify once the release serves traffic.
 - Identify the last-known-good release from deployment history and note known rollback constraints, such as incompatible migrations, when relevant. Follow the app's runbook and the user's authorization for deployment or rollback.
+
+For baseline caching, rewrite, env, source-map, and routing defaults during routine React work, see [React release and deployment guardrails](../../../docs/guardrails/foundations/release-and-deployment.md) and [React routing and URL state guardrails](../../../docs/guardrails/foundations/routing-and-url-state.md).

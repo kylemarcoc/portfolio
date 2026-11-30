@@ -33,13 +33,9 @@ emerges. Judge by uncertainty, risk, and scope, even for a small diff.
 - Follow the [codebase navigation rules](RULES.md#navigate-the-codebase) when
   locating owners, tracing consumers across barrels, workspace exports, or
   aliases, or checking the blast radius of a change.
-- Check the [project learnings index](.agents/memory/README.md) (and any
-  relevant local agent memory) before choosing an approach, and verify every
-  applicable entry against live code, versions, and checks rather than treating
-  memory as ground truth. Before closing each task, follow the
-  [memory guardrails and workflow](RULES.md#learn-from-mistakes) to update or
-  retire contradicted entries and record only verified, secret-free lessons that
-  pass the write gate.
+- Follow the [project learnings index](.agents/memory/README.md) and
+  [memory workflow](RULES.md#learn-from-mistakes) across both git-tracked and
+  local agent memory before starting and before closing a task.
 - Use [Git Commit, Push, and Pull Request](.agents/skills/git-commit-push/SKILL.md)
   when asked to stage, commit, push, or open a pull request for the current
   task's changes. Use short lowercase commit subjects and follow
@@ -53,10 +49,18 @@ README rules. Before changing workspace or project-wide structure, assess its
 workflows, existing conventions, and deployment constraints. Use the
 [architecture reference](.agents/skills/react-web-engineering/references/project-architecture.md)
 to compare the options that fit and verify the chosen approach.
-Follow the [React app guardrails](docs/react-app-guardrails/README.md) for
-[architecture boundaries](docs/react-app-guardrails/architecture.md) and
-per-technology rules across React, TypeScript, Tailwind CSS, React Hook Form,
-and Zod.
+Follow the [tech guardrails](docs/guardrails/README.md) for
+[architecture boundaries](docs/guardrails/foundations/architecture.md),
+[security boundaries](docs/guardrails/foundations/security.md),
+[performance defaults](docs/guardrails/foundations/performance.md),
+[accessibility defaults](docs/guardrails/foundations/accessibility.md),
+[UI craft defaults](docs/guardrails/foundations/ui-craft.md),
+[testing defaults](docs/guardrails/foundations/testing.md),
+[error-handling defaults](docs/guardrails/foundations/error-handling.md),
+[routing and URL state defaults](docs/guardrails/foundations/routing-and-url-state.md),
+[release and deployment defaults](docs/guardrails/foundations/release-and-deployment.md),
+and per-technology rules across React, TypeScript, Tailwind CSS, Lucide React,
+React Hook Form, and Zod.
 
 - Use [React Web Engineering](.agents/skills/react-web-engineering/SKILL.md) for
   new workspace app setup, prototype-to-React migration, architecture decisions,
@@ -84,10 +88,11 @@ and Zod.
   changes to CI, hosting, routing, or environment configuration.
 
 Keep the monorepo's established stack—React 19, TypeScript, Tailwind CSS 4,
-`@portfolio/ui` tokens and primitives, Vite, React Router, React Hook Form, Zod,
-`i18next`, `@supabase/supabase-js` Realtime, `@tanstack/react-virtual`, Vitest,
-Storybook, Oxlint, and Prettier—and the committed root `package-lock.json`
-authoritative during routine changes. Do not introduce additional client-store,
-server-cache, or HTTP libraries unless explicitly requested; resolve the latest
-compatible stable releases only during new workspace scaffolding or an
-authorized upgrade.
+`@portfolio/ui` tokens and primitives, `lucide-react`, Vite, React Router,
+React Hook Form, Zod, `i18next`, `@supabase/supabase-js` Realtime,
+`@tanstack/react-virtual`, Vitest, Storybook, Oxlint, and Prettier—and the
+committed root `package-lock.json` authoritative during routine changes. Do not
+introduce additional client-store, server-cache, or HTTP libraries unless
+explicitly requested; follow
+[dependency version guidance](.agents/skills/react-web-engineering/references/dependency-versions.md)
+only during new workspace scaffolding or an authorized upgrade.

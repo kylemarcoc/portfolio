@@ -10,10 +10,11 @@
 | A React update seems expensive           | Record the same interaction in React DevTools Profiler. Compare commits and render durations. Use `<Profiler>` with `onRender` when programmatic timings are needed. Correlate the result with browser work.                            |
 | Requests repeat or render in a waterfall | Use Chrome DevTools Network for timing and initiators. Use TanStack Query Devtools, where available, to inspect cache and observer behavior.                                                                                            |
 
-Core Web Vitals good thresholds at the 75th percentile are LCP at or below
-2.5 s, INP at or below 200 ms, and CLS at or below 0.1. Segment by mobile and
-desktop where the data permits. Check route and sample coverage before using
-origin-level Chrome UX Report data to support a route-specific claim.
+Evaluate 75th-percentile Core Web Vitals against the thresholds in
+[React performance guardrails](../../../../docs/guardrails/foundations/performance.md#guardrails).
+Segment by mobile and desktop where the data permits, and check route and sample
+coverage before using origin-level Chrome UX Report data to support a
+route-specific claim.
 [Web Vitals](https://web.dev/articles/vitals),
 [Chrome UX Report](https://developer.chrome.com/docs/crux)
 

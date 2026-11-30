@@ -17,17 +17,16 @@ Look for horizontal overflow, clipping, overlapping controls, and text wrapping
 that hides content or shifts actions. Use long realistic content and exercise
 loading, empty, and error states where they affect the layout.
 
-Verify visual craft and restraint against the design reference or the project's
-existing tokens, typography, and spacing. Confirm clear visual hierarchy, a
-coherent focal point, and realistic domain copy, and flag decorative clutter,
-unrequested motion, or generic filler copy that does not serve clarity or
+Verify visual craft and restraint against that baseline and the
+[UI Craft guardrails](../../../docs/guardrails/foundations/ui-craft.md#guardrails),
+flagging visual regressions or decorative clutter that does not serve clarity or
 feedback.
 
 For visual fixes, capture before-and-after screenshots when browser tooling
-allows. Keep viewport, theme, data, and state comparable. Reuse existing
-components and tokens and verify the change in the rendered route. If a
-screenshot differs, check computed styles and layout bounds to confirm the cause
-before editing. Use the project's existing screenshot tests when available.
+allows. Keep viewport, theme, data, and state comparable, and verify the change
+in the rendered route. If a screenshot differs, check computed styles and layout
+bounds to confirm the cause before editing. Use the project's existing
+screenshot tests when available.
 
 Report findings with the route, viewport, UI state, and user-visible effect.
 Include captures when they help verify the result. If the app could only be

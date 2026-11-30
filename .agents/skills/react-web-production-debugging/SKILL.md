@@ -27,3 +27,5 @@ Use the observed symptom to choose the next check.
 - Reproduce the original workflow with the production build or in staging. Match the relevant deployment conditions, such as a previously cached page, direct navigation, or an authenticated session. Use [React Web Testing](../react-web-testing/SKILL.md) when choosing regression coverage and [React Web Performance](../react-web-performance/SKILL.md) when the symptom is a slowdown.
 - Run the same reproduction after the fix and check the nearest affected workflow. If production verification is authorized, confirm the intended release is serving traffic and check the original symptom or error signal there.
 - Report the affected release and workflow, the evidence supporting the cause, the fix or mitigation, and where it was verified. Mark any remaining hypotheses and missing evidence explicitly.
+
+For baseline preventive rules and minimal safe patterns during routine React work, see [React error-handling guardrails](../../../docs/guardrails/foundations/error-handling.md) and [React release and deployment guardrails](../../../docs/guardrails/foundations/release-and-deployment.md).

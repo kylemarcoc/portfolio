@@ -86,7 +86,7 @@ docs/                   repository guides
 Apps consume shared UI through [`@portfolio/ui`](./packages/ui/README.md) and
 keep app code in the owning workspace. Use an app-local `src/shared/` layer
 when multiple parts of one app need the same feature-independent code. See
-the [React architecture guardrails](./docs/react-app-guardrails/architecture.md)
+the [React architecture guardrails](./docs/guardrails/foundations/architecture.md)
 for workspace and feature boundaries.
 
 For app-specific rules, contracts, and release checks, see the
@@ -137,8 +137,8 @@ services in a single Vercel project. See the workspace release checks for
 
 ## Documentation
 
-- [React App Guardrails](./docs/react-app-guardrails/README.md) covers architecture,
-  React, TypeScript, Tailwind CSS, forms, and validation.
+- [Tech Guardrails](./docs/guardrails/README.md) covers engineering foundations,
+  React, Lucide React, TypeScript, Tailwind CSS, forms, and validation.
 - [Engineering rules](./RULES.md) cover code navigation, quality, and verification.
 - [Shared UI README](./packages/ui/README.md) lists package exports, tokens, and
   Storybook usage.
@@ -148,7 +148,7 @@ services in a single Vercel project. See the workspace release checks for
 ## Contributing
 
 Follow the [engineering rules](./RULES.md) and the
-[React architecture guardrails](./docs/react-app-guardrails/architecture.md).
+[React architecture guardrails](./docs/guardrails/foundations/architecture.md).
 Keep the root lockfile and add dependencies to the owning workspace. Update
 English and Filipino copy together in the portfolio.
 

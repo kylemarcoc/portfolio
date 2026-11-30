@@ -9,7 +9,7 @@ Inspect the target framework, dependency versions, existing integration
 points, and acceptance criteria. Choose the simplest implementation that
 preserves behavior and makes ownership of state, requests, and validation clear.
 Use the project's language, package manager, existing component and test
-conventions, and [React app guardrails](../../../docs/react-app-guardrails/README.md)
+conventions, and [tech guardrails](../../../docs/guardrails/README.md)
 when present.
 
 ## Choose the relevant reference
@@ -24,20 +24,16 @@ when present.
   adding dependencies, or migrating React, the framework, router, build tool,
   or another core dependency.
 - [React, Hooks, and Tailwind CSS](references/react-and-tailwind.md) for
-  components, effects, rendering, responsive styles, and accessibility.
+  components, effects, rendering, responsive styles, icons, and accessibility.
 - [State, requests, and forms](references/state-requests-and-forms.md) for
   integrating API-backed screens and deciding when to use Zustand, TanStack
   Query, React Hook Form, and Axios.
 
 ## Deliver the change
 
-1. Determine who owns each value. Use local React state for local interaction,
-   Zustand (or Redux Toolkit when established) for shared client state when
-   warranted, and the framework's data layer or TanStack Query (or RTK Query
-   when established) for remote data as appropriate. Let React Hook Form own the
-   draft when used, Zod validate untrusted runtime contracts where it fits the
-   project, and Axios handle the HTTP boundary when it is the project's
-   transport.
+1. Assign each value a single owner per
+   [State and data ownership](../../../docs/guardrails/README.md#state-and-data-ownership)
+   and the [state, requests, and forms guide](references/state-requests-and-forms.md).
 2. Implement through the feature's existing entry point. Handle relevant
    loading, empty, error, submission, and recovery paths. Explain material
    tradeoffs with code, measurements, or version-matched primary sources.

@@ -12,10 +12,23 @@ description: Audit browser accessibility or implement complex keyboard, focus, a
 
 ## Check affected behavior
 
-- **Semantics and names.** Prefer native elements with the required behavior, such as links for navigation and buttons for actions. Inspect rendered roles, names, and states. Associate visible labels with form controls and include visible control text in the accessible name. For a custom widget, follow the matching pattern's keyboard behavior alongside its roles and states. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | [APG patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)
-- **Keyboard and focus.** Complete the task with the keyboard. Check logical order, visible focus, and focus obscured by sticky content. Test the keys defined by the widget pattern. For a modal, check meaningful initial focus inside it, forward and reverse Tab wrapping, Escape, a visible close control, and an inert background. On close, return focus to the trigger by default or a logical destination if the trigger is gone or the workflow calls for it. [WCAG operability criteria](https://www.w3.org/TR/WCAG22/#operable) | [APG modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
-- **Forms and dynamic updates.** Trigger errors, then correct and resubmit. Make errors visible, associate field-specific messages with their controls, and check that the invalid state is conveyed. For status updates such as save results, use semantics that allow announcements without moving focus. Verify the actual update with a supported screen reader when available. [WAI form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/) | [WCAG status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
-- **Content and presentation.** Where affected, check headings, meaningful image alternatives, contrast, and cues that convey meaning without color alone. Test text resize and narrow reflow where applicable. For changed pointer interactions, check the applicable target-size and dragging criteria and their exceptions. [WAI Easy Checks](https://www.w3.org/WAI/test-evaluate/preliminary/) | [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+Verify behavior against [React accessibility guardrails](../../../docs/guardrails/foundations/accessibility.md#guardrails)
+(and [React Hook Form guardrails](../../../docs/guardrails/react-libraries/react-hook-form.md)
+for field error wiring):
+
+- **Rendered roles, names, and widget contracts:** inspect rendered semantics
+  and verify custom widgets end-to-end against [APG patterns](https://www.w3.org/WAI/ARIA/apg/patterns/).
+  [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- **Keyboard, forms, and live announcements:** complete tasks keyboard-only
+  (including error trigger, correction, and resubmission), and confirm dynamic
+  announcements with a supported screen reader when available.
+  [WCAG operability criteria](https://www.w3.org/TR/WCAG22/#operable) |
+  [WAI form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/) |
+  [WCAG status messages](https://www.w3.org/TR/WCAG22/Understanding/status-messages.html)
+- **Resize, reflow, and pointer input:** test text resize and narrow viewport
+  reflow where applicable, and check pointer dragging criteria and exceptions
+  for changed interactions.
+  [WAI Easy Checks](https://www.w3.org/WAI/test-evaluate/preliminary/)
 
 ## Verify and report
 
