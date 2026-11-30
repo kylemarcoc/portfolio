@@ -11,6 +11,7 @@ changing behavior.
   - `apps/portfolio` (`@portfolio/site`, [README](apps/portfolio/README.md)): Vite + React 19 SPA at `/portfolio/` (`src/app/`, `src/routes/`, `src/shared/`), using React Router (`BrowserRouter` basename), `i18next` (`en`/`fil`), React Hook Form, and Zod.
   - `apps/tic-tac-toe` (`@portfolio/tic-tac-toe`, [README](apps/tic-tac-toe/README.md)): Vite + React 19 SPA at `/portfolio/tic-tac-toe/` (`src/app/`, `src/features/tic-tac-toe/`, `src/shared/lib/`), with offline solo AI and optional `@supabase/supabase-js` Realtime online rooms/lobby (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` or `VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`).
   - `apps/storybook` (`@portfolio/storybook`): Storybook 10 (`@storybook/react-vite`) catalog for `@portfolio/ui` stories (`STORYBOOK_BASE_PATH` / Vercel `/portfolio/storybook/`).
+  - `packages/theme` (`@portfolio/theme`): Shared light/dark `ThemeProvider` and theme hook (`./src/index.ts`).
   - `packages/ui` (`@portfolio/ui`, [README](packages/ui/README.md)): Source-compiled shared UI primitives and theme tokens. Import strictly through declared `package.json` `exports` (`@portfolio/ui`, `@portfolio/ui/router`, `@portfolio/ui/virtualized`, `@portfolio/ui/styles.css`, `@portfolio/ui/base.css`)—never via relative paths into `packages/ui/src/*`.
   - `packages/tsconfig` (`@portfolio/tsconfig`): Shared strict TypeScript base config (`base.json`).
 - **Boundaries, aliases, and cross-app invariants:**
@@ -20,7 +21,7 @@ changing behavior.
   - Ignored/generated paths: `node_modules/`, `.turbo/`, `.vercel/`, workspace `dist/`, and `*.local` env files. Keep the root `package-lock.json` authoritative and add dependencies to the owning workspace.
 - **Verification commands** (run from repo root; use `npm.cmd` / `npx.cmd` on PowerShell when `.ps1` shims are blocked):
   - `npm run lint` (`oxlint .`) and `npm run format:check` (`npx --no-install prettier --write <changed-files>` to format edits).
-  - `npm run test` (or `npm run test --workspace=@portfolio/site`, `@portfolio/tic-tac-toe`, `@portfolio/ui`), `npm run typecheck`, and `npm run build` (matched in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+  - `npm run test` (or `npm run test --workspace=@portfolio/site`, `@portfolio/tic-tac-toe`, `@portfolio/theme`, `@portfolio/ui`), `npm run typecheck`, and `npm run build` (matched in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## Working guidance
 

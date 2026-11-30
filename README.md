@@ -78,6 +78,7 @@ apps/
                         shared/ language and storage helpers
   storybook/.storybook/ catalog configuration
 packages/
+  theme/src/            shared light/dark theme provider, hook, and tests
   ui/src/               shared components, styles, tests, and stories
   tsconfig/             shared TypeScript configuration
 docs/                   repository guides
@@ -97,15 +98,15 @@ and the [locale files](./apps/portfolio/src/app/locales/).
 
 ## Checks and builds
 
-| Command                | Purpose                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm run lint`         | Lint the repository with Oxlint                                  |
-| `npm run format:check` | Check formatting with Prettier                                   |
-| `npm run test`         | Run the portfolio, Tic Tac Toe, and shared UI suites with Vitest |
-| `npm run typecheck`    | Type-check the apps, Storybook, and shared UI                    |
-| `npm run build`        | Build the apps and Storybook with Turbo                          |
-| `npm run preview`      | Serve the built portfolio at `http://localhost:4173/portfolio/`  |
-| `npm run format`       | Format the repository with Prettier                              |
+| Command                | Purpose                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `npm run lint`         | Lint the repository with Oxlint                                         |
+| `npm run format:check` | Check formatting with Prettier                                          |
+| `npm run test`         | Run the portfolio, Tic Tac Toe, theme, and shared UI suites with Vitest |
+| `npm run typecheck`    | Type-check the apps, Storybook, and shared UI                           |
+| `npm run build`        | Build the apps and Storybook with Turbo                                 |
+| `npm run preview`      | Serve the built portfolio at `http://localhost:4173/portfolio/`         |
+| `npm run format`       | Format the repository with Prettier                                     |
 
 Build before previewing. To build one workspace, use `npm run build:portfolio`,
 `npm run build:tic-tac-toe`, or `npm run build:storybook`.
