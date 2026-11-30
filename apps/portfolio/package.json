@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@portfolio/theme": "*",
     "@portfolio/ui": "*",
     "i18next": "^26.7.2",
     "lucide-react": "^1.70.0",

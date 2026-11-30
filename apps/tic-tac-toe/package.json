@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@portfolio/theme": "*",
     "@portfolio/ui": "*",
     "@supabase/supabase-js": "^2.119.0",
     "i18next": "^26.7.2",
